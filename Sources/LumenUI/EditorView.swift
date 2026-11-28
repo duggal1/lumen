@@ -1,4 +1,6 @@
 import SwiftUI
+import UniformTypeIdentifiers
+import LumenExport
 import LumenCore
 import LumenProject
 
@@ -18,9 +20,12 @@ public struct EditorRoot: View {
                         PixelSymbol("exclamationmark.circle", size: 32).foregroundStyle(Tok.text2)
                         Text("This recording can’t be opened")
                             .font(AppType.title).foregroundStyle(Tok.text)
-                        Text("The video file wasn’t finished writing, so it can’t be played.")
+                        Text(failure ?? "This recording can’t be opened right now.")
                             .font(AppType.body).foregroundStyle(Tok.text2)
                             .multilineTextAlignment(.center)
+                        if !FileManager.default.fileExists(atPath: ProjectBundle(url: url).screenURL.path) {
+                            LButton(title: "Locate recording", kind: .primary, height: 32) { locateRecording() }
+                        }
                         HStack(spacing: 8) {
                             LButton(title: "Back to Library", kind: .secondary, height: 32) { dismiss() }
                             LButton(title: "Reveal in Finder", kind: .secondary, height: 32) {
@@ -45,6 +50,23 @@ public struct EditorRoot: View {
         }
         .frame(minWidth: Metrics.minW, minHeight: Metrics.minH)
         .task(id: attempt) { do { model = try await EditorModel.open(url: url) } catch { failure = friendlyError(error, url: url); detail = "\(error)" } }
+    }
+
+    private func locateRecording() {
+        let picker = NSOpenPanel()
+        picker.allowedContentTypes = [.movie]
+        picker.canChooseDirectories = false
+        picker.allowsMultipleSelection = false
+        guard picker.runModal() == .OK, let replacement = picker.url else { return }
+        Task { @MainActor in
+            do {
+                try await RecordingRelink.restoreScreen(in: ProjectBundle(url: url), from: replacement)
+                failure = nil; detail = nil; attempt += 1
+            } catch {
+                failure = error.localizedDescription
+                detail = "\(error)"
+            }
+        }
     }
 
     private var detailView: some View {

@@ -355,37 +355,70 @@ public extension ProjectBundle {
         let staging = fm.temporaryDirectory.appendingPathComponent("lumen-share-\(UUID().uuidString).lumen")
         defer { try? fm.removeItem(at: staging) }
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
-        let keep = ["project.json", "screen.mov", "mic.caf", "system.caf", "webcam.mov",
-                    "cursors.json", "events.bin", "ax.json", "frames.meta"]
-        for name in keep {
+        var file = try load()
+        let fixed = ["screen.mov", "mic.caf", "system.caf", "webcam.mov",
+                     "cursors.json", "events.bin", "ax.json", "frames.meta",
+                     "viewport.bin", "transcript.json", "markers.json", "app-usage.json"]
+        let extra = file.meta.additionalMicrophones.map { $0.track.file }
+        guard extra.allSatisfy({ !$0.isEmpty && !$0.contains("/") && $0 != "." && $0 != ".." }) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        let required = ["screen.mov"] + (file.meta.mic == nil ? [] : ["mic.caf"])
+            + (file.meta.system == nil ? [] : ["system.caf"])
+            + (file.meta.webcam == nil ? [] : ["webcam.mov"]) + extra
+        for name in required where !fm.fileExists(atPath: url.appendingPathComponent(name).path) {
+            throw CocoaError(.fileReadNoSuchFile)
+        }
+        for name in Set(fixed + extra) {
             let source = url.appendingPathComponent(name)
             guard fm.fileExists(atPath: source.path) else { continue }
             try fm.copyItem(at: source, to: staging.appendingPathComponent(name))
         }
-        var file = try load()
-        if !file.timeline.clips.isEmpty {
-            let clips = staging.appendingPathComponent("clips", isDirectory: true)
-            try fm.createDirectory(at: clips, withIntermediateDirectories: true)
-            for i in file.timeline.clips.indices {
-                let source = file.timeline.clips[i].url
-                guard fm.fileExists(atPath: source.path) else { continue }
-                let name = "\(file.timeline.clips[i].id.uuidString).\(source.pathExtension)"
-                try fm.copyItem(at: source, to: clips.appendingPathComponent(name))
-                file.timeline.clips[i].path = "clips/" + name
+        var copied: [URL: String] = [:]
+        func stageMedia(_ path: String) throws -> String {
+            let source = URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL
+            if let existing = copied[source] { return existing }
+            let attributes = try source.resourceValues(forKeys: [.isRegularFileKey])
+            guard attributes.isRegularFile == true else { throw CocoaError(.fileReadCorruptFile) }
+            let relative = "media/" + UUID().uuidString + (source.pathExtension.isEmpty ? "" : "." + source.pathExtension)
+            let target = staging.appendingPathComponent(relative)
+            try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fm.copyItem(at: source, to: target)
+            copied[source] = relative
+            return relative
+        }
+        for i in file.timeline.clips.indices {
+            file.timeline.clips[i].path = try stageMedia(file.timeline.clips[i].path)
+        }
+        for i in file.timeline.audio.lanes.indices {
+            if let path = file.timeline.audio.lanes[i].path {
+                file.timeline.audio.lanes[i].path = try stageMedia(path)
             }
+        }
+        if let path = file.timeline.audio.musicPath { file.timeline.audio.musicPath = try stageMedia(path) }
+        // Bundled wallpapers remain symbolic names, user-selected files travel
+        // with the project.
+        if let path = file.timeline.style.backgroundImagePath, path.hasPrefix("/") {
+            file.timeline.style.backgroundImagePath = try stageMedia(path)
+        }
+        if let path = file.timeline.webcam?.backdropImagePath, path.hasPrefix("/") {
+            file.timeline.webcam?.backdropImagePath = try stageMedia(path)
         }
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(file).write(to: staging.appendingPathComponent("project.json"), options: .atomic)
 
-        let zip = destination
-        try? fm.removeItem(at: zip)
+        let zip = destination.deletingLastPathComponent().appendingPathComponent(".lumen-share-\(UUID().uuidString).zip")
+        defer { try? fm.removeItem(at: zip) }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
         process.arguments = ["-c", "-k", "--sequesterRsrc", "--keepParent", staging.path, zip.path]
         try process.run()
         process.waitUntilExit()
         guard process.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
-        return zip
+        if fm.fileExists(atPath: destination.path) {
+            _ = try fm.replaceItemAt(destination, withItemAt: zip)
+        } else { try fm.moveItem(at: zip, to: destination) }
+        return destination
     }
 
     /// Expands a `.lumenshare` package into the library and returns the local
