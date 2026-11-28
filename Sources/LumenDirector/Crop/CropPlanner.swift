@@ -16,7 +16,8 @@ public struct CropInputs: Sendable {
     public static func make(events: [InputEvent], samples: [ViewportSample]) -> CropInputs {
         var keys: [Double] = [], clicks: [Double] = []
         var si = 0
-        for e in events {
+        let samples = samples.filter { $0.t.isFinite }.sorted { $0.t < $1.t }
+        for e in events.filter({ $0.t.isFinite }).sorted(by: { $0.t < $1.t }) {
             switch e.kind {
             case .keyDown where e.isTypingKey:
                 keys.append(e.t)
@@ -137,7 +138,8 @@ public enum CropPlanner {
         let samples = samples.enumerated().filter { $0.element.t.isFinite && $0.element.t >= 0 && $0.element.t <= duration }
             .sorted { a, b in a.element.t == b.element.t ? a.offset < b.offset : a.element.t < b.element.t }
             .map(\.element)
-        guard s.enabled, samples.count >= 2, source.isValid, duration.isFinite, duration > 0.5,
+        guard s.enabled, samples.count >= 2, samples.contains(where: { $0.front && $0.webValid && $0.web.isValid }),
+              source.isValid, duration.isFinite, duration > 0.5,
               duration * hz <= 10_368_000 else {
             let full = SIMD4<Float>(Float(source.x), Float(source.y), Float(source.w), Float(source.h))
             return ViewportCropPlan(

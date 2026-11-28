@@ -37,6 +37,7 @@ enum TypingFocus {
         var start: Double
         var end: Double
         var field: Field?
+        var lastVerified: Double? = nil
         var carets: [Caret] = []
     }
 
@@ -197,7 +198,8 @@ enum TypingFocus {
                 // A container and the field inside it are one subject. Keep the
                 // run open so the burst produces a single shot instead of a
                 // short container burst plus a zero-length field burst.
-                if (observed != nil && (current.field == nil || !sameSubject)) || event.t - current.end > gap {
+                let expired = observed == nil && current.lastVerified.map { event.t - $0 > 0.5 } == true
+                if expired || (observed != nil && (current.field == nil || !sameSubject)) || event.t - current.end > gap {
                     // A later field cannot retroactively aim an unresolved run.
                     finish()
                 }
@@ -206,13 +208,14 @@ enum TypingFocus {
                 current.end = event.t
                 if let observed {
                     if current.field == nil { current.field = observed }
+                    current.lastVerified = event.t
                     // Nested evidence can confirm, but never relocate, the first target.
                 }
                 if let caretSample { current.carets.append(caretSample) }
                 run = current
             } else {
                 run = Run(start: event.t, end: event.t, field: observed,
-                          carets: caretSample.map { [$0] } ?? [])
+                           lastVerified: observed == nil ? nil : event.t, carets: caretSample.map { [$0] } ?? [])
             }
         }
         finish()

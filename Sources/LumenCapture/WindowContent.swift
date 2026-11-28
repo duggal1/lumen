@@ -203,6 +203,7 @@ public enum WindowContent {
             // frame, then prefer the one whose title matches the captured one.
             let distance = abs(rect.minX - frame.minX) + abs(rect.minY - frame.minY)
                 + abs(rect.width - frame.width) + abs(rect.height - frame.height)
+            guard distance <= max(24, max(frame.width, frame.height) * 0.05) else { continue }
             var score = Double(distance)
             if let title, let own = attribute(element, kAXTitleAttribute) as? String, !title.isEmpty, own == title {
                 score -= 400
@@ -234,11 +235,15 @@ public enum WindowContent {
         var best: CGRect?
         var head = 0, visited = 0
         func area(_ r: CGRect?) -> Double { (r?.width ?? 0) * (r?.height ?? 0) }
-        while head < queue.count, visited < 600 {
+        let deadline = ProcessInfo.processInfo.systemUptime + 0.25
+        while head < queue.count, visited < 600, ProcessInfo.processInfo.systemUptime < deadline {
             let (element, depth) = queue[head]; head += 1; visited += 1
             AXUIElementSetMessagingTimeout(element, 0.06)
             if (attribute(element, kAXRoleAttribute) as? String) == "AXWebArea" {
-                if let rect = axFrame(element), area(rect) > area(best) { best = rect }
+                if let rect = axFrame(element) {
+                    let page = rect.intersection(frame)
+                    if !page.isNull, page.width > 8, page.height > 8, area(page) > area(best) { best = page }
+                }
                 continue
             }
             if depth < 14, let kids = attribute(element, kAXChildrenAttribute) as? [AXUIElement] {
