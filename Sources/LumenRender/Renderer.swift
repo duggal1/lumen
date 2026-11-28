@@ -74,27 +74,14 @@ public struct Geometry: Sendable {
         let zoom = state.cameraScale.isFinite ? max(Double(state.cameraScale), 1) : 1
         guard zoom > 1, state.layoutKind != .split, state.layoutKind != .cameraFullscreen,
               content.z > 0, content.w > 0 else { return (self, zoom) }
-        let crop = state.crop.isValid ? state.crop : (state.cropRect.isEmpty
-            ? PxRect(x: 0, y: 0, w: src.x, h: src.y)
-            : PxRect(x: state.cropRect.minX, y: state.cropRect.minY,
-                     w: state.cropRect.width, h: state.cropRect.height))
-        let view = CropSpace.baseView(crop: crop, aspect: content.z / content.w)
-        let center = Self.containedCenter(SIMD2<Double>(state.cameraCenter), crop: crop,
-                                          aspect: content.z / content.w, scale: zoom)
-        let travel = 1 - 1 / zoom
-        func weight(_ coordinate: Double, _ midpoint: Double, _ extent: Double) -> Double {
-            min(max(0.5 + (coordinate - midpoint) / max(extent * travel, 0.000001), 0), 1)
-        }
-        let right = weight(center.x, crop.cx, view.w)
-        let bottom = weight(center.y, crop.cy, view.h)
-        // One gutter of travel keeps some context on the opposite edge.
-        let gutterX = max(content.x, canvas.x - content.x - content.z)
-        let gutterY = max(content.y, canvas.y - content.y - content.w)
-        let growth = min(sqrt(zoom), 1 + max(0, gutterX / content.z, gutterY / content.w))
-        let dw = content.z * (growth - 1), dh = content.w * (growth - 1)
+        let cover = max(canvas.x / content.z, canvas.y / content.w, 1)
+        let growth = min(zoom, cover)
+        let progress = cover > 1 ? (growth - 1) / (cover - 1) : 0
+        let size = SIMD2(content.z, content.w) * growth
+        let restCenter = SIMD2(content.x + content.z / 2, content.y + content.w / 2)
+        let center = restCenter + (canvas / 2 - restCenter) * progress
         var framed = self
-        framed.content = SIMD4(content.x - dw * (1 - right), content.y - dh * (1 - bottom),
-                               content.z * growth, content.w * growth)
+        framed.content = SIMD4(center.x - size.x / 2, center.y - size.y / 2, size.x, size.y)
         framed.radius *= growth
         framed.radii *= growth
         return (framed, zoom / growth)

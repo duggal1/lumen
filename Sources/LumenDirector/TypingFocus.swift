@@ -52,8 +52,6 @@ enum TypingFocus {
 
         func matches(_ next: Field, backing: Double) -> Bool {
             guard compatibleContext(next) else { return false }
-            if let a = anchor, let b = next.anchor,
-               a.epoch != 0, a.epoch == b.epoch { return true }
             let overlap = rect.intersection(next.rect)
             return !overlap.isNull &&
                 overlap.width * overlap.height >= min(rect.width * rect.height,
@@ -193,7 +191,7 @@ enum TypingFocus {
                 // A container and the field inside it are one subject. Keep the
                 // run open so the burst produces a single shot instead of a
                 // short container burst plus a zero-length field burst.
-                if (observed != nil && !sameSubject) || event.t - current.end > gap { finish() }
+                if (current.field != nil && observed != nil && !sameSubject) || event.t - current.end > gap { finish() }
             }
             if var current = run {
                 current.end = event.t

@@ -133,12 +133,5 @@ struct LumenUIApp: App {
         .defaultSize(width: 1280, height: 820)
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
-
-        MenuBarExtra {
-            MenuBarContent(app)
-        } label: {
-            Label(app.phase == .recording ? (app.paused ? "Paused" : "Recording") : "Lumen",
-                  systemImage: app.phase == .recording ? (app.paused ? "pause.circle.fill" : "record.circle.fill") : "record.circle")
-        }
     }
 }

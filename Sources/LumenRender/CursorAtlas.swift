@@ -215,7 +215,7 @@ public final class CursorAtlas {
                                     space: CGColorSpace(name: CGColorSpace.displayP3)!,
                                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
             let k = CGFloat(px) / CGFloat(pts)
-            c.translateBy(x: 0, y: CGFloat(px)); c.scaleBy(x: k, y: -k)
+            c.scaleBy(x: k, y: k)
             c.interpolationQuality = .high
             c.draw(cg, in: CGRect(x: x0, y: y0, width: w, height: h))
         }
