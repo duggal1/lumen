@@ -65,13 +65,13 @@ enum CameraSolver {
                                     params: CameraParams, loop: Double?,
                                     kinds: [UUID: ZoomPlanner.IntentKind], cancelled: () -> Bool) -> CameraTrack? {
         let baked = assignChains(scenes, mergeHorizon: ctx.panThroughGap)
-        let (followX, followY) = globalFollow(cursor: cursor, baked: baked, ctx: ctx)
+        let followX = [Double](repeating: 0.5, count: ctx.n)
+        let followY = followX
         var followTracks: [(start: Int, centers: [SIMD2<Double>])?] = []
         followTracks.reserveCapacity(baked.count)
-        for (index, s) in baked.enumerated() {
+        for scene in baked {
             if cancelled() { return nil }
-            let continuous = supportsContinuousFollow(index, in: baked)
-            followTracks.append(pathCenters(s, ctx: ctx, continuous: continuous))
+            followTracks.append(safeZoneTrack(scene, cursor: cursor, ctx: ctx, cancelled: cancelled))
         }
         guard var track = bake(baked, ctx: ctx, followX: followX, followY: followY,
                                followTracks: followTracks, kinds: kinds, cancelled: cancelled) else { return nil }
@@ -478,29 +478,6 @@ enum CameraSolver {
         amplitude > 1e-3 ? 0.019 * rate * exp(1) / amplitude : 40
     }
 
-    /// Solve `(1 + x)e^-x = target` for x ≥ 0 by Newton.
-    private static func globalFollow(cursor: CursorTrack, baked: [Scene], ctx: Context) -> ([Double], [Double]) {
-        let needsCursor = baked.contains {
-            if case .follow = $0.segment.focus { return $0.path.count < 2 }
-            return false
-        }
-        var followX = [Double](repeating: 0.5, count: ctx.n), followY = followX
-        guard needsCursor, min(cursor.x.count, cursor.y.count) > 0 else { return (followX, followY) }
-        let halfZone = ctx.deadZoneHalf
-        let cx = min(cursor.x.count, cursor.y.count)
-        let rawX = (0..<ctx.n).map { i -> Double in
-            let j = min(Int(Double(i) * gridRate / ctx.rate), cx - 1), box = ctx.crop(at: i)
-            return (Double(cursor.x[j]) - box.x) / box.w
-        }
-        let rawY = (0..<ctx.n).map { i -> Double in
-            let j = min(Int(Double(i) * gridRate / ctx.rate), cx - 1), box = ctx.crop(at: i)
-            return (Double(cursor.y[j]) - box.y) / box.h
-        }
-        followX = causalSpring(centredPlay(rawX, halfZone: halfZone), omega: ctx.followOmega, dt: ctx.dt)
-        followY = causalSpring(centredPlay(rawY, halfZone: halfZone), omega: ctx.followOmega, dt: ctx.dt)
-        return (followX, followY)
-    }
-
     /// Continuous moving-target holds require a real quiet interval on
     /// both sides. A dense chain still has its established optical-leg
     /// handoff; mixing an independent pan spring into that handoff introduces
@@ -512,40 +489,69 @@ enum CameraSolver {
         return before && after
     }
 
-    private static func pathCenters(_ s: Scene, ctx: Context, continuous: Bool) -> (start: Int, centers: [SIMD2<Double>])? {
-        guard s.path.count >= 2 else { return nil }
-        let a = tickIndex(s.on, rate: ctx.rate, n: ctx.n)
-        let b = min(max(Int((s.off * ctx.rate).rounded()), a), ctx.n - 1)
-        guard b > a else { return nil }
-        let scale = exp(s.lz)
-        // Dense legacy optical handoffs were calibrated with this opening
-        // composition offset. Keep that path unchanged until the unified
-        // dense moving-target solver satisfies the full jerk contract.
-        let openingBias = continuous ? 0 : 0.12 / scale
-        var xs: [Double] = [], ys: [Double] = []
-        xs.reserveCapacity(b - a + 1); ys.reserveCapacity(b - a + 1)
-        var j = 0
-        for k in a...b {
-            let t = Double(k) / ctx.rate + ctx.look
-            while j + 1 < s.path.count, s.path[j + 1].t <= t { j += 1 }
-            var c = s.path[j].c
-            if j + 1 < s.path.count {
-                let from = s.path[j], to = s.path[j + 1], gap = to.t - from.t
-                if gap <= 0.30 { c = from.c + (to.c - from.c) * clamp((t - from.t) / max(gap, 1e-6), 0, 1) }
-            }
-            // Waypoints stay attached to their source pixels as the crop moves.
-            let box = ctx.crop(at: k)
-            xs.append((c.x * ctx.src.x - box.x) / box.w + openingBias)
-            ys.append((c.y * ctx.src.y - box.y) / box.h)
-        }
-        xs = causalSpring(centredPlay(xs, halfZone: 0.04 / scale), omega: ctx.followOmega, dt: ctx.dt)
-        ys = causalSpring(centredPlay(ys, halfZone: 0.06 / scale), omega: ctx.followOmega, dt: ctx.dt)
+    /// Per-shot, causal target track. The hold is stored in source pixels so
+    /// a crop move cannot transport it. A hidden cursor cannot acquire it.
+    private static func safeZoneTrack(_ scene: Scene, cursor: CursorTrack, ctx: Context,
+                                      cancelled: () -> Bool) -> (start: Int, centers: [SIMD2<Double>])? {
+        guard case .follow = scene.segment.focus else { return nil }
+        let first = tickIndex(scene.on, rate: ctx.rate, n: ctx.n)
+        let last = min(max(Int((scene.off * ctx.rate).rounded()), first), ctx.n - 1)
+        let scale = exp(scene.lz)
+        let cursorCount = min(cursor.x.count, cursor.y.count, cursor.opacity.count)
+        var target = scene.center * ctx.src
+        var position = target
+        var velocity = SIMD2<Double>.zero
+        var waypoint = 0
         var centres: [SIMD2<Double>] = []
-        centres.reserveCapacity(xs.count)
-        for (i, pair) in zip(xs, ys).enumerated() {
-            centres.append(clampCenter(SIMD2(pair.0, pair.1), s.lz, a + i, ctx: ctx))
+        centres.reserveCapacity(last - first + 1)
+        let initial = ctx.crop(at: first)
+        var wasVisible = false
+        if !initial.contains(target.x, target.y) { target = SIMD2(initial.cx, initial.cy); position = target }
+        for tick in first...last {
+            if tick & 255 == 0, cancelled() { return nil }
+            let time = Double(tick) / ctx.rate
+            let crop = ctx.crop(at: tick)
+            let view = CropSpace.baseView(crop: crop, aspect: ctx.viewAspect(at: tick, scale: scale))
+            let half = SIMD2(view.w, view.h) / (2 * scale)
+            // Use a fraction of the currently visible rectangle, rather than
+            // a fixed full-source threshold that shrinks incorrectly at 2x+.
+            let zone = half * (2 * ctx.deadZoneHalf)
+            var sample: SIMD2<Double>?
+            if !scene.path.isEmpty {
+                while waypoint + 1 < scene.path.count && scene.path[waypoint + 1].t <= time { waypoint += 1 }
+                if scene.path[waypoint].t <= time {
+                    sample = scene.path[waypoint].c * ctx.src
+                }
+            } else if cursorCount > 0 {
+                let index = min(Int(time * gridRate), cursorCount - 1)
+                if cursor.opacity[index] > 0.01 {
+                    sample = SIMD2(Double(cursor.x[index]), Double(cursor.y[index]))
+                }
+            }
+            let usable = sample.flatMap { point -> SIMD2<Double>? in
+                guard point.x.isFinite, point.y.isFinite, crop.contains(point.x, point.y) else { return nil }
+                return point
+            }
+            if let point = usable {
+                // Initialise from the actual visible cursor for a declared
+                // cursor-follow region, not from an unrelated old shot.
+                if !wasVisible, scene.path.isEmpty, tick == first {
+                    target = point; position = point
+                } else {
+                    target = SafeZoneTarget.update(held: target, subject: point, halfZone: zone)
+                }
+                wasVisible = true
+            }
+            let clamped = clampCenter(SIMD2((target.x - crop.x) / crop.w, (target.y - crop.y) / crop.h),
+                                      scene.lz, tick, ctx: ctx)
+            target = SIMD2(crop.x + clamped.x * crop.w, crop.y + clamped.y * crop.h)
+            springStep(&position.x, &velocity.x, target: target.x, omega: ctx.followOmega, dt: ctx.dt)
+            springStep(&position.y, &velocity.y, target: target.y, omega: ctx.followOmega, dt: ctx.dt)
+            let p = clampCenter(SIMD2((position.x - crop.x) / crop.w, (position.y - crop.y) / crop.h),
+                                scene.lz, tick, ctx: ctx)
+            centres.append(p)
         }
-        return (a, centres)
+        return (first, centres)
     }
 
     private struct Baker {
