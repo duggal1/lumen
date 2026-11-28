@@ -623,6 +623,14 @@ public final class AudioMixer: @unchecked Sendable {
     /// True when this project has anything to play. A silent project (no mic,
     /// no system track, no lanes, no music and no cues) must not be blocked on
     /// audio that does not exist.
+    /// Studio microphone preview must play the canonical processed program.
+    /// Neural work is prepared before transport starts, never on a refill deadline.
+    public func requiresCanonicalPreview(_ tl: Timeline) -> Bool {
+        let a = tl.audio
+        return a.micMode != .off && a.micClean && a.noiseReductionStrength > 0 &&
+            (micURL != nil || mic != nil || extraCount() > 0)
+    }
+
     public func hasProgram(_ tl: Timeline) -> Bool {
         let a = tl.audio
         if a.micMode != .off, micURL != nil || mic != nil || extraCount() > 0 { return true }
