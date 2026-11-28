@@ -1086,6 +1086,34 @@ public struct ProjectBundle: Sendable, Hashable {
         guard actualRevision >= 0, actualRevision <= Int.max - increment else { throw CocoaError(.fileWriteUnknown) }
         let nextRevision = actualRevision + increment
         var persisted = file
+        // A saved portable project remains portable after every subsequent
+        // Studio or agent edit. Runtime paths may be absolute; persisted paths
+        // for its own media are relative to the bundle.
+        let root = url.resolvingSymlinksInPath().standardizedFileURL.path + "/"
+        func relativeMedia(_ path: String) -> String {
+            guard path.hasPrefix("/") else { return path }
+            let candidate = URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path
+            guard candidate.hasPrefix(root) else { return path }
+            let relative = String(candidate.dropFirst(root.count))
+            return relative.hasPrefix("media/") || relative.hasPrefix("clips/") ? relative : path
+        }
+        for i in persisted.timeline.clips.indices {
+            persisted.timeline.clips[i].path = relativeMedia(persisted.timeline.clips[i].path)
+        }
+        for i in persisted.timeline.audio.lanes.indices {
+            if let path = persisted.timeline.audio.lanes[i].path, relativeMedia(path).hasPrefix("media/") {
+                persisted.timeline.audio.lanes[i].path = relativeMedia(path)
+            }
+        }
+        if let path = persisted.timeline.audio.musicPath, relativeMedia(path).hasPrefix("media/") {
+            persisted.timeline.audio.musicPath = relativeMedia(path)
+        }
+        if let path = persisted.timeline.style.backgroundImagePath, relativeMedia(path).hasPrefix("media/") {
+            persisted.timeline.style.backgroundImagePath = relativeMedia(path)
+        }
+        if let path = persisted.timeline.webcam?.backdropImagePath, relativeMedia(path).hasPrefix("media/") {
+            persisted.timeline.webcam?.backdropImagePath = relativeMedia(path)
+        }
         persisted.revision = nextRevision
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let bytes = try encoder.encode(persisted)
