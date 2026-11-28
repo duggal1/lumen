@@ -8,6 +8,7 @@ public struct MusicWaveform: Sendable {
     public let duration: Double
     public let secondsPerBin: Double
     private let levels: [[Float]]
+    public var storageBytes: Int { levels.reduce(0) { $0 + $1.count * MemoryLayout<Float>.stride } }
 
     public init(peaks: [Float], secondsPerBin: Double, duration: Double) {
         self.secondsPerBin = secondsPerBin.isFinite && secondsPerBin > 0 ? secondsPerBin : 0.01
