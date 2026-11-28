@@ -319,6 +319,7 @@ public enum Director {
                                            outDur: tm.outputDuration, loop: t.cursor.loop,
                                            crop: viewport, aspect: drawAspect,
                                            kinds: autoKinds, protectedVisual: protectedVisual,
+                                           framingCanvasAspect: t.webcam == nil ? t.style.aspectRatio : nil,
                                            follow: followPaths,
                                            cancelled: cancelled) else { return nil }
         let placement = WebcamPlacement.solve(t, tm: tm, cam: cam, cursor: cursor, src: size, vad: input.vad,

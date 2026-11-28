@@ -44,6 +44,7 @@ enum CameraSolver {
                       crop: DenseCropTrack = DenseCropTrack(), aspect: Double? = nil,
                       kinds: [UUID: ZoomPlanner.IntentKind] = [:],
                       protectedVisual: Set<UUID> = [],
+                      framingCanvasAspect: Double? = nil,
                       follow: [UUID: [(t: Double, c: SIMD2<Double>)]],
                       cancelled: () -> Bool) -> CameraTrack? {
         guard outDur.isFinite, outDur > 0, src.x.isFinite, src.y.isFinite, src.x > 0, src.y > 0 else {
@@ -52,7 +53,7 @@ enum CameraSolver {
         if cancelled() { return nil }
         let ctx = Context(rate: cameraRate, n: max(Int(outDur * cameraRate) + 1, 2), src: src,
                           cropAtTick: denseCropTicks(crop, tm: tm, rate: cameraRate, outDur: outDur, src: src),
-                          aspect: aspect, p: p)
+                          aspect: aspect, framingCanvasAspect: framingCanvasAspect, p: p)
         let scenes = buildScenes(zoom: zoom, tm: tm, ctx: ctx, kinds: kinds,
                                  protectedVisual: protectedVisual, follow: follow)
         if scenes.isEmpty, p.tilt != .reveal { return CameraTrack(count: 2, rate: cameraRate) }
@@ -255,6 +256,7 @@ enum CameraSolver {
         let cropAtTick: [PxRect]
         let full: PxRect
         let aspect: Double?
+        let framingCanvasAspect: Double?
         let look: Double
         let offset: SIMD2<Double>
         let omegaPan: Double
@@ -266,13 +268,15 @@ enum CameraSolver {
         let deadZoneHalf: Double
         let leadBase: Double
 
-        init(rate: Double, n: Int, src: SIMD2<Double>, cropAtTick: [PxRect], aspect: Double?, p: CameraParams) {
+        init(rate: Double, n: Int, src: SIMD2<Double>, cropAtTick: [PxRect], aspect: Double?,
+             framingCanvasAspect: Double? = nil, p: CameraParams) {
             self.rate = rate
             self.dt = 1 / rate
             self.src = src
             self.cropAtTick = cropAtTick
             full = PxRect(x: 0, y: 0, w: src.x, h: src.y)
             self.aspect = aspect
+            self.framingCanvasAspect = framingCanvasAspect
             self.n = n
             look = clamp(p.lookahead.isFinite ? p.lookahead : 0.12, 0, 0.5)
             offset = SIMD2(clamp(p.centerOffsetX, -0.25, 0.25), clamp(p.centerOffsetY, -0.25, 0.25))
@@ -299,6 +303,11 @@ enum CameraSolver {
 
         func crop(at tick: Int) -> PxRect {
             cropAtTick.isEmpty ? full : cropAtTick[tick]
+        }
+
+        func viewAspect(at tick: Int, scale: Double) -> Double? {
+            guard let canvas = framingCanvasAspect else { return aspect }
+            return CropSpace.framingAspect(rest: crop(at: tick).aspect, canvas: canvas, scale: scale)
         }
     }
 
@@ -328,8 +337,8 @@ enum CameraSolver {
 
     private static func clampCenter(_ c: SIMD2<Double>, _ lz: Double, _ k: Int, ctx: Context) -> SIMD2<Double> {
         let box = ctx.crop(at: k)
-        let base = CropSpace.baseView(crop: box, aspect: ctx.aspect)
         let z = exp(max(lz, 0))
+        let base = CropSpace.baseView(crop: box, aspect: ctx.viewAspect(at: k, scale: z))
         let hw = base.w / z / (2 * box.w), hh = base.h / z / (2 * box.h)
         return SIMD2(clamp(c.x, min(hw, 0.5), max(1 - hw, 0.5)),
                      clamp(c.y, min(hh, 0.5), max(1 - hh, 0.5)))
@@ -435,7 +444,10 @@ enum CameraSolver {
         var chainStart = baked[0].segment.start
         for i in 1..<baked.count {
             let gap = baked[i].segment.start - baked[i - 1].segment.end
-            let far = gap > mergeHorizon
+            let previous = baked[i - 1]
+            let next = baked[i]
+            let distance = max(abs(previous.center.x - next.center.x), abs(previous.center.y - next.center.y))
+            let far = gap > mergeHorizon || (distance > 0.32 && previous.segment.origin == .auto && next.segment.origin == .auto)
             let runOver = baked[i].segment.start - chainStart >= chainLimit
             // A long held response does not require a forced zoom-out
             // immediately before its next subject. Bridge at the boundary.
@@ -682,7 +694,7 @@ enum CameraSolver {
         let exactFixedWindow: (pivot: SIMD2<Double>, from: Int, to: Int)? = {
             // The analytic full-source pivot is not a crop-space pivot.
             // Use the normal crop-aware leg for cropped recordings.
-            guard ctx.cropAtTick.isEmpty, baked.count == 1,
+            guard ctx.cropAtTick.isEmpty, ctx.framingCanvasAspect == nil, baked.count == 1,
                   case let .fixed(fx, fy) = baked[0].segment.focus else { return nil }
             let scale = max(exp(baked[0].lz), 1.0001)
             let pivot = SIMD2((fx * scale - 0.5) / (scale - 1),
@@ -762,7 +774,7 @@ enum CameraSolver {
                     let inset = min(1.5e-3, 0.3 / max(ctx.src.x, 1))
                     let zEnd = exp(max(legTargetLog, 0))
                     let box = ctx.crop(at: k)
-                    let base = CropSpace.baseView(crop: box, aspect: ctx.aspect)
+                    let base = CropSpace.baseView(crop: box, aspect: ctx.viewAspect(at: k, scale: zEnd))
                     let hw = base.w / zEnd / (2 * box.w), hh = base.h / zEnd / (2 * box.h)
                     let mx = min(max(hw, 0), 0.5), my = min(max(hh, 0), 0.5)
                     legTargetCenter = mx + inset < 0.5 - inset

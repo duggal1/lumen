@@ -6,6 +6,18 @@ import LumenCore
 /// change WHICH source rect is "zoom 1" and how coordinates map into it.
 /// Ownership: none. Threading: all functions are pure and callable on any queue.
 public enum CropSpace {
+    /// Independent frame-fill envelope; never spends optical magnification.
+    public static func framingProgress(scale: Double) -> Double {
+        let u = min(max((scale - 1) / 0.20, 0), 1)
+        return u * u * u * (10 + u * (-15 + 6 * u))
+    }
+
+    public static func framingAspect(rest: Double, canvas: Double, scale: Double) -> Double {
+        guard rest.isFinite, canvas.isFinite, rest > 0, canvas > 0 else { return rest }
+        let u = framingProgress(scale: scale)
+        return exp(log(rest) + (log(canvas) - log(rest)) * u)
+    }
+
     /// Zoom-1 view inside the crop. `aspect == nil` means the frame follows the
     /// crop aspect (`.fit`); otherwise the crop is side/top-trimmed to the
     /// requested canvas aspect (`.fillFollow`).
