@@ -1457,7 +1457,9 @@ enum TimelineSelection: Equatable {
                                               total: 1000, notice: pr.notice))
                     }
                     if settings.kind == .gif {
-                        try await Exporter.gif(session: session, timeline: job.timeline, to: job.url, progress: jobReport)
+                        try await Exporter.gif(session: session, timeline: job.timeline, to: job.url,
+                                               options: GIFExportOptions(width: settings.gifWidth, fps: settings.gifFPS, loop: settings.gifLoop),
+                                               progress: jobReport)
                     } else {
                         try await Exporter.run(session: session, timeline: job.timeline, preset: job.preset, to: job.url,
                                                includeAudio: settings.includeAudio, audioBitrate: settings.audioBitrate,

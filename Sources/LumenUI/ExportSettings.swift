@@ -44,6 +44,9 @@ struct ExportSettings: Codable, Equatable, Sendable {
     var cursorLayer = false
     /// One click renders 16:9, 1:1 and 9:16. Each aspect is re-aimed by the Director.
     var batchAspects = false
+    var gifWidth = 800
+    var gifFPS = 15
+    var gifLoop = true
     var folder: String = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)
         .first?.path ?? NSHomeDirectory() + "/Movies"
     var filename = "Lumen export"
@@ -56,7 +59,7 @@ struct ExportSettings: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case kind, container, codec, quality, resolution, customWidth, customHeight, frameRate, includeAudio,
-             audioBitrate, alpha, cursorLayer, batchAspects, folder, filename
+             audioBitrate, alpha, cursorLayer, batchAspects, folder, filename, gifWidth, gifFPS, gifLoop
     }
     init() {}
     /// Older settings files predate alpha/cursor-layer delivery; missing keys
@@ -71,6 +74,7 @@ struct ExportSettings: Codable, Equatable, Sendable {
         audioBitrate = opt(.audioBitrate, audioBitrate); alpha = opt(.alpha, alpha)
         cursorLayer = opt(.cursorLayer, cursorLayer); batchAspects = opt(.batchAspects, batchAspects)
         folder = opt(.folder, folder); filename = opt(.filename, filename)
+        gifWidth = opt(.gifWidth, gifWidth); gifFPS = opt(.gifFPS, gifFPS); gifLoop = opt(.gifLoop, gifLoop)
     }
 
     static func load(defaultName: String) -> ExportSettings {
