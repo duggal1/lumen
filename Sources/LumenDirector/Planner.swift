@@ -155,7 +155,7 @@ enum ZoomPlanner {
             let area = (rect.width * rect.height) / (W * H)
             guard area >= 0.02, rect.width >= 0.08 * W, rect.height >= 0.08 * H,
                   rect.width <= 0.95 * W, rect.height <= 0.95 * H else { continue }
-            let rt = events.first(where: { $0.axFrameIndex == UInt32(i + 1) })?.t ?? f.sampledAt ?? -1
+            guard let rt = events.first(where: { $0.kind == .down && $0.axFrameIndex == UInt32(i + 1) })?.t else { continue }
             guard rt.isFinite, rt >= tm.trimStart, rt <= tm.trimEnd else { continue }
             if out.contains(where: { di in
                 abs(di.t - rt) < 0.35 && di.frameRect.map { dr in
@@ -163,38 +163,6 @@ enum ZoomPlanner {
                 } ?? false
             }) { continue }
             out.append(Intent(kind: .dialog, t: rt, tEnd: rt + 0.6,
-                              x: rect.midX, y: rect.midY, frameRect: rect))
-        }
-        // The elements a click or a keystroke actually targeted are controls or
-        // fields, never a newly opened dialog — even when they are large.
-        let targeted = Set(events.filter { $0.kind == .down || $0.kind == .keyDown }.map(\.axFrameIndex))
-        for (i, f) in ax.enumerated() where f.label?.hasPrefix("window|") != true {
-            guard f.anchor?.resolved == true else { continue }
-            guard f.x.isFinite, f.y.isFinite, f.w.isFinite, f.h.isFinite,
-                  f.w > 1, f.h > 1 else { continue }
-            let rect = CGRect(x: f.x, y: f.y, width: f.w, height: f.h)
-            let area = (rect.width * rect.height) / (W * H)
-            guard area >= 0.08, rect.width >= 0.15 * W, rect.height >= 0.14 * H,
-                  rect.width <= 0.85 * W, rect.height <= 0.85 * H else { continue }
-            guard !targeted.contains(UInt32(i + 1)) else { continue }
-            guard let st = f.sampledAt, st.isFinite, st >= tm.trimStart, st <= tm.trimEnd else { continue }
-            let appearedBefore = ax.enumerated().contains { (j, g) in
-                guard j != i, g.anchor?.resolved == true, let gt = g.sampledAt,
-                      gt.isFinite, gt < st - 0.05 else { return false }
-                let gr = CGRect(x: g.x, y: g.y, width: g.w, height: g.h)
-                return abs(gr.midX - rect.midX) < 0.04 * W &&
-                       abs(gr.midY - rect.midY) < 0.04 * H &&
-                       abs(gr.width - rect.width) < 0.15 * rect.width &&
-                       abs(gr.height - rect.height) < 0.15 * rect.height
-            }
-            if appearedBefore { continue }
-            // A marker may already have described this exact panel.
-            if out.contains(where: { di in
-                abs(di.t - st) < 0.35 && di.frameRect.map { dr in
-                    abs(dr.midX - rect.midX) < 0.04 * W && abs(dr.midY - rect.midY) < 0.04 * H
-                } ?? false
-            }) { continue }
-            out.append(Intent(kind: .dialog, t: st, tEnd: st + 0.6,
                               x: rect.midX, y: rect.midY, frameRect: rect))
         }
         return out.sorted { $0.t < $1.t }
@@ -211,10 +179,6 @@ enum ZoomPlanner {
         let t0 = sorted.first!.t, t1 = sorted.last!.t
         let dt = 1.0 / 60
         let n = max(Int((t1 - t0) / dt) + 1, 2)
-        func catmull(_ p0: Double, _ p1: Double, _ p2: Double, _ p3: Double, _ u: Double) -> Double {
-            let u2 = u * u, u3 = u2 * u
-            return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (-p0 + 3 * p1 - 3 * p2 + p3) * u3)
-        }
         var xs: [Double] = [], ys: [Double] = []
         xs.reserveCapacity(n); ys.reserveCapacity(n)
         var j = 0
@@ -224,10 +188,10 @@ enum ZoomPlanner {
             let a = sorted[j]
             if j + 1 < sorted.count, t > a.t {
                 let b = sorted[j + 1]
-                let p0 = sorted[max(j - 1, 0)].p, p1 = a.p, p2 = b.p, p3 = sorted[min(j + 2, sorted.count - 1)].p
                 let u = clamp((t - a.t) / max(b.t - a.t, 1e-6), 0, 1)
-                xs.append(catmull(p0.x, p1.x, p2.x, p3.x, u))
-                ys.append(catmull(p0.y, p1.y, p2.y, p3.y, u))
+                let point = a.p + (b.p - a.p) * (u * u * (3 - 2 * u))
+                xs.append(point.x)
+                ys.append(point.y)
             } else {
                 xs.append(a.p.x); ys.append(a.p.y)
             }
@@ -348,7 +312,7 @@ enum ZoomPlanner {
                 frame = CGRect(x: r.minX * W, y: r.minY * H, width: r.width * W, height: r.height * H)
             } else if let e = sorted.last(where: { ev in
                 ev.t <= m.start && m.start - ev.t <= 1.2 &&
-                    (ev.kind == .down || ev.kind == .keyDown)
+                    ev.kind == .down && ev.button == 0
             }) {
                 x = Double(e.x); y = Double(e.y)
             } else { continue }
@@ -357,13 +321,10 @@ enum ZoomPlanner {
                                   x: x, y: y, frameRect: frame))
         }
         intents += dialogIntents(ax: ax, events: sorted, markers: markers, tm: tm, W: W, H: H)
-        // Passive visual intents are lowest priority: the scene loop never lets
-        // a `.visual` intent displace a click/typing/dialog subject.
-        // F2: activity grids replace the old detector; click/typing still outrank
-        // these `.visual` shots. Do NOT also call VisualZoom.intents here.
-        let visual = VisualAutofocus.intents(shots: activityShots, input: intents, src: src, tm: tm)
-        // Only a corroborated result can replace its own initiating click.
-        // Never remove manual/marker/dialog/typing intent or an unrelated click.
+        // A visible response can refine the action that caused it. Passive
+        // motion (notifications, meters, media playback) cannot open a shot.
+        let responses = activityShots.filter { $0.actionTime != nil }
+        let visual = VisualAutofocus.intents(shots: responses, input: intents, src: src, tm: tm)
         let replacedClicks = Set(visual.compactMap(\.visualActionTime))
         intents.removeAll { $0.kind == .click && replacedClicks.contains($0.t) }
         intents += visual
@@ -506,159 +467,39 @@ enum ZoomPlanner {
             return s
         }
 
-        /// Start a new scene for `it`, or continue the open one.
-        ///
-        /// A camera has exactly one target at a time, so two segments may never
-        /// overlap: the solver holds them in an ordered pass, and an overlap
-        /// makes a later write stomp an earlier one mid-curve — the track then
-        /// jumps a third of the screen in one tick. When the new subject is too
-        /// close to the open shot's minimum length, it is not a separate shot at
-        /// all; the camera pans inside the current one.
-        func beginScene(_ it: Intent, _ want: Double, _ anchor: SIMD2<Double>, force: Bool = false) {
-            let tail = it.kind == .typing ? 0.1 : 0.0
-            // One resolved field is one shot. It must cover every keystroke of
-            // the interaction, so the burst duration is the floor, not a value
-            // to be clipped down to the cadence cap of a rapid click run.
-            let cap = it.kind == .typing
-                ? max(6.5, it.tEnd - it.t + 0.6)
-                : (it.sustainedVisual ? max(maxShot, it.tEnd - it.t + hold) : maxShot)
-            if var o = cur {
-                if force {
-                    // A dialog or a resolved typing field is a different
-                    // subject. It wins over the shot that was open.
-                    if it.t >= o.start + 0.2 {
-                        // Close where the previous action actually ended, not
-                        // at the new subject: the camera returns before it
-                        // re-aims instead of holding a stale target.
-                        close(at: min(last + hold, it.t, o.start + shotCap))
-                    } else {
-                        cur = nil                       // too short to keep
-                    }
-                } else {
-                    let cut = min(last + hold, o.start + shotCap, tm.trimEnd, it.t)
-                    if cut >= o.start + 0.2 {
-                        close(at: cut)
-                    } else {
-                        o.scale = want
-                        o.c = clampC(anchor, want)
-                        if let r = it.frameRect { o.frameRect = r }
-                        o = withPoint(o, it.t, anchor)
-                        o.kind = it.kind
-                        cur = o
-                        shotCap = max(shotCap, cap)
-                        prevScale = want
-                        last = min(max(it.t, it.tEnd + tail), o.start + shotCap - 0.15)
-                        return
-                    }
-                }
-            }
-            var fresh = Open(start: it.t, scale: want, c: clampC(anchor, want), kind: it.kind, frameRect: it.frameRect,
-                             visualSubjectID: it.visualSubjectID, visualEnd: it.visualEnd)
-            fresh = withPoint(fresh, it.t, anchor)
-            cur = fresh
-            shotCap = cap
-            prevScale = want
-            last = min(max(it.t, it.tEnd + tail), fresh.start + cap - 0.15)
-        }
-
-        for it in intents {
-            if let o = cur, let end = o.visualEnd, it.t >= end {
-                close(at: end)
-            }
-            if let o = cur {
-                if it.kind == .visual, o.kind != .visual {
-                    if it.t <= last + hold { continue }
-                    close(at: last + hold)
-                }
-                if o.kind == .typing, it.kind == .click, it.t <= last,
-                   o.frameRect?.contains(CGPoint(x: it.x, y: it.y)) == true { continue }
-                if o.kind == .visual, it.kind != .visual { close(at: it.t) }
-                if o.kind == .visual, it.kind == .visual,
-                   let old = o.visualSubjectID, let new = it.visualSubjectID, old != new {
-                    close(at: min(it.t, last + hold))
-                }
-            }
-            // A shot never outlives its action window, even under a dense run
-            // of clicks that would otherwise keep pushing `last` forward.
-            if let o = cur, it.t >= o.start + shotCap - 0.05 {
-                // End no later than the next subject's start: one camera, one
-                // target, no two shots claiming the same instant.
-                close(at: min(o.start + shotCap, it.t, tm.trimEnd))
-            }
-            let want = chooseScale(it, prev: prevScale)
-            let anchor = SIMD2(it.x, it.y)
-            let strong = it.kind == .click || it.kind == .typing || it.kind == .marker || it.kind == .dialog
-            // A resolved typing field or a newly opened dialog is a different
-            // subject: re-aim now, rather than folding it into the open shot.
-            // Only a *resolved* field is a new subject. The synthetic typing
-            // fallback (no field) anchors to the last click and stays one shot.
-            let reaim = it.kind == .typing || it.kind == .dialog
-            if want <= 1.001 {
-                if cur != nil { last = max(last, it.tEnd) }
-                continue
-            }
-            if reaim {
-                if it.kind == .typing, let o = cur, o.kind == .click, it.t <= last + hold,
-                   let point = o.path.last?.p, let rect = it.frameRect,
-                   rect.insetBy(dx: -8 * b, dy: -8 * b).contains(CGPoint(x: point.x * W, y: point.y * H)) {
-                    var joined = it
-                    joined.t = o.start
-                    cur = nil
-                    beginScene(joined, want, anchor)
+        // Cluster nearby presses around their first subject. A new field,
+        // marker, or distant click gets its own shot and cuts the previous hold.
+        for intent in intents {
+            let anchor = SIMD2(intent.x, intent.y)
+            if let open = cur {
+                let near = inside(anchor, open.c, open.scale, pad: 0.55)
+                let sameResponse = open.kind == .visual && intent.kind == .visual &&
+                    open.visualSubjectID == intent.visualSubjectID
+                let sameClicks = open.kind == .click && intent.kind == .click && near
+                if (sameClicks || sameResponse), intent.t - last <= min(2.5, gap),
+                   intent.t < open.start + shotCap, intent.t < (open.visualEnd ?? .infinity) {
+                    last = max(last, intent.tEnd)
+                    if sameResponse { cur = withPoint(open, intent.t, anchor) }
                     continue
                 }
-                beginScene(it, want, anchor, force: true)
-                continue
+                if open.kind == .dialog && intent.kind == .click &&
+                    intent.t <= last && open.frameRect?.contains(CGPoint(x: anchor.x, y: anchor.y)) == true { continue }
+                if open.kind == .typing && intent.kind == .click &&
+                    intent.t <= last && near { continue }
+                close(at: min(intent.t, last + hold))
             }
-            // The click that opened a dialog shares its AX slot and often its
-            // instant. It is not a second subject; keep the dialog framed.
-            if let o = cur, o.kind == .dialog, it.kind != .dialog, it.t <= o.start + 0.8 {
-                last = max(last, it.tEnd)
-                continue
-            }
-            if cur == nil { beginScene(it, want, anchor); continue }
-            guard let o = cur else { continue }
-            let gapOK = it.t - last <= gap
-            // Distance from where the camera is looking *now*, not from where
-            // the shot opened. A run of clicks walking across a toolbar stays
-            // one shot; a jump to the other side of the screen opens a new one.
-            let ref = o.path.last.map { SIMD2($0.p.x * W, $0.p.y * H) } ?? o.c
-            let moved = hypot(anchor.x - ref.x, anchor.y - ref.y) / max(half(want).x, 1)
-            if strong, !gapOK || moved > 0.55 {
-                beginScene(it, want, anchor)
-                continue
-            }
-            switch it.kind {
-            case .visual:
-                // Passive visual autofocus may steer an open visual scene, but
-                // never displaces an explicit click/typing/dialog subject.
-                if o.kind == .visual || inside(anchor, o.c, o.scale) {
-                    var n = o
-                    if o.kind != .click && o.kind != .typing && o.kind != .dialog { n.c = clampC(anchor, o.scale) }
-                    n = withPoint(n, it.t, anchor)
-                    cur = n
-                }
-            case .click, .typing, .marker:
-                if inside(anchor, o.c, o.scale) {
-                    var n = o
-                    n = withPoint(n, it.t, anchor)
-                    cur = n
-                } else {
-                    beginScene(it, want, anchor)
-                    continue
-                }
-            case .dialog:
-                beginScene(it, want, anchor, force: true)
-                continue
-            }
-            let locked = o.kind == .typing || o.kind == .dialog
-            if let o2 = cur, it.frameRect != nil, !locked { var n = o2; n.frameRect = it.frameRect; cur = n }
-            if let o2 = cur, !locked { var n = o2; n.kind = it.kind; cur = n }
-            last = min(max(last, it.tEnd + (it.kind == .typing ? 0.1 : 0)), o.start + shotCap - 0.15)
+            let scale = chooseScale(intent, prev: prevScale)
+            guard scale > 1.001 else { continue }
+            shotCap = intent.kind == .typing || intent.sustainedVisual
+                ? max(maxShot, intent.tEnd - intent.t + hold) : maxShot
+            let scene = Open(start: intent.t, scale: scale, c: clampC(anchor, scale),
+                             kind: intent.kind, frameRect: intent.frameRect,
+                             visualSubjectID: intent.visualSubjectID, visualEnd: intent.visualEnd)
+            cur = withPoint(scene, intent.t, anchor)
+            last = intent.tEnd
+            prevScale = scale
         }
-        if let o = cur {
-            close(at: min(last + hold, o.start + shotCap, tm.trimEnd))
-        }
+        close(at: min(last + hold, tm.trimEnd))
 
         // ---- 3. cursor paths ----
         let drags = sorted.filter { $0.kind == .drag && $0.x.isFinite && $0.y.isFinite && !tm.isCut($0.t) }

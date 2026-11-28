@@ -789,7 +789,7 @@ enum CameraSolver {
                 // duration that grows with the distance (quintic jerk ~ d/T³).
                 let rd = max(abs(legTargetCenter.x - legStartCenter.x),
                              abs(legTargetCenter.y - legStartCenter.y))
-                legReaimT = max(legRiseT, 0.35, pow(max(rd, 1e-4), 1.0 / 3.0) * 0.6)
+                legReaimT = max(legRiseT, 0.35, sqrt(max(rd, 0)) * 1.1)
             }
             let sel = tickTargets(baker, activeAt: activeAt, k: k,
                                   scaleSpring: scaleSpring,
