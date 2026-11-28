@@ -1,6 +1,6 @@
 # Lumen — Core recovery, plan first
 
-**Status: proposal only. Do not modify implementation, delete modules, or merge code until the owner approves this plan.** This section supersedes the earlier execution priorities below, which remain as historical context. Baseline: main `0089e18b41e47b3becd2e613c85ca9943e156138`. Recordly reference: `webadderallorg/Recordly@e17a6f7021eee9f9144737ce12b1cd2a1e6da58b`. Draft #77 is an unmerged, pre-approval experiment, not an accepted implementation. Do not continue it until approval.
+**Status: owner requested implementation continuation after the local Codex session ran out of usage.** The actual local .proof/plan.md was not committed; use merged PR #79, its supplied execution transcript, and this plan together. Owner requested no build/test runs for this continuation. Native acceptance remains open. This section supersedes the earlier execution priorities below, which remain as historical context. Baseline: main `0089e18b41e47b3becd2e613c85ca9943e156138`. Recordly reference: `webadderallorg/Recordly@e17a6f7021eee9f9144737ce12b1cd2a1e6da58b`. Draft #77 is an unmerged, pre-approval experiment, not an accepted implementation. Do not continue it until approval.
 
 ## 0. Product contract and non-negotiable scope
 
@@ -420,3 +420,13 @@ The user requested validation of the entire backend, not another camera-only rew
 No claim of flawless behavior or completion is made. The original 201-step checklist is retained; implementation-only steps are not marked verified.
 
 Additional audit repairs: Exporter now propagates cancellation into its mixer, reports reader/encoder failures rather than silently dropping audio, and stages GIF files before replacing the destination. ProjectSession now publishes analysis evidence only while holding the matching generation lock, including the final result. These code changes are not yet validated by the new CI run. Multi-file export sidecar atomicity, real hardware capture/recovery, and long-recording mastering remain open.
+
+
+## Continuation ledger — 2026-11-29
+
+- Recovered and retained merged local-agent PR #79: custom cursor orientation, full-fill card, roundness, black pixel timeline, slower long re-aim, viewport fallback and neural preview microphone processing.
+- Consolidated PR #77's parallel planner into the local agent's production planner. Explicit interactions only, anchored typing, no passive substitutions; normalize nested and outer AX timestamps across stop/editor/control. Preserve motion solver.
+- Browser window recording preserves raw chrome, resolves the selected window rather than the foreground app, maps current origin/scale and confines AX lookup to the intended window. Existing recordings with empty viewport observations still need additional evidence.
+- Prevent degraded neural output from poisoning model cache; invalidate previous entries, identify executable, stage and sign the helper, respect preview cleaning policy.
+- Keep waveform columns contiguous and avoid fake missing-media signals. No general UI redesign.
+- Native build, tests, screenshots, actual Chrome recording, M1 playback and listening remain unverified. No acceptance pass claimed; owner requested skipping tests.

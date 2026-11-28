@@ -62,13 +62,17 @@ enum TypingFocus {
     }
 
     static func field(_ frame: AXFrame, at time: Double, bounds: CGRect, backing: Double) -> Field? {
-        guard frame.label?.hasPrefix("window|") != true,
+        guard !frame.secure, frame.label?.hasPrefix("window|") != true,
               frame.anchor?.resolved != false,
               frame.x.isFinite, frame.y.isFinite, frame.w.isFinite, frame.h.isFinite,
               frame.w >= 4 * backing, frame.h >= 6 * backing,
               frame.w <= 0.95 * bounds.width, frame.h <= 0.95 * bounds.height else { return nil }
-        if let sampledAt = frame.anchor?.sampledAt, sampledAt > 0,
-           (!sampledAt.isFinite || sampledAt > time + 0.10 || time - sampledAt > 0.5) { return nil }
+        if let anchor = frame.anchor {
+            let sampledAt = anchor.sampledAt
+            guard sampledAt.isFinite, sampledAt <= time + 0.25, time - sampledAt <= 0.5 else { return nil }
+        } else if let sampledAt = frame.sampledAt {
+            guard sampledAt.isFinite, sampledAt <= time + 0.25, time - sampledAt <= 0.5 else { return nil }
+        }
         let rect = CGRect(x: frame.x, y: frame.y, width: frame.w, height: frame.h).intersection(bounds)
         guard !rect.isEmpty else { return nil }
         if let caret = frame.caret, caret.x.isFinite, caret.y.isFinite,

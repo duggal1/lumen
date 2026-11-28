@@ -344,12 +344,21 @@ public final class AudioMixer: @unchecked Sendable {
             publish(job, key: key, value: cached)
             return cached
         }
+        let trained = TrainedVoiceDenoiser(strength: plan.noiseReductionStrength)
         let processed = ProcessedVoiceCache.process(samples, plan: plan, keyTimes: keyTimes,
-                                                   denoiser: denoiser, cancelled: cancelled)
+                                                   denoiser: denoiser ?? trained, cancelled: cancelled)
         // A cancelled render produces no result at all: silence would be a lie.
         guard !(processed.isEmpty && cancelled?() == true) else {
             finish(job, key: key, value: nil)
             return nil
+        }
+        let degraded = denoiser == nil && plan.micClean && plan.noiseReductionStrength > 0 &&
+            DeepFilterNet.isAvailable && trained.lastEngine != .deepFilterNet
+        if degraded {
+            // Deliver the safe result to current waiters; the next request can
+            // retry instead of reusing a failed neural invocation forever.
+            finish(job, key: key, value: processed)
+            return processed
         }
         if let diskURL, cancelled?() != true { try? ProcessedVoiceCache.write(processed, rate: AudioIO.fs, to: diskURL) }
         publish(job, key: key, value: processed)
@@ -600,10 +609,12 @@ public final class AudioMixer: @unchecked Sendable {
         if let cached = mixCacheRead(signature: signature, n: n), mixSignature(tl, n: n) == signature {
             return cancelled?() == true ? nil : cached
         }
+        let fallbackBefore = VoiceProcessingDiagnostics.fallbackCount
         let out = render(tl, derived: d, n: n, range: .whole, cancelled: cancelled)
         // Never cache an old decode under a replacement file's identity.
         if let out, let signature, cancelled?() != true,
-           mixSignature(tl, n: n) == signature {
+           mixSignature(tl, n: n) == signature,
+           VoiceProcessingDiagnostics.fallbackCount == fallbackBefore {
             mixCacheWrite(signature: signature, mix: out)
         }
         return out
@@ -847,9 +858,11 @@ public final class AudioMixer: @unchecked Sendable {
         }
         // At this boundary the two channels contain only the mono microphone
         // bus. Clean it once per playback window, before adding stereo media.
-        if a.micMode != .off, left.contains(where: { $0 != 0 }) {
+        if a.micMode != .off, a.micClean, a.noiseReductionStrength > 0,
+           left.contains(where: { $0 != 0 }) {
             guard cancelled?() != true else { return nil }
-            let clean = denoiser.process(left)
+            let selected = hasCustomDenoiser ? denoiser : TrainedVoiceDenoiser(strength: a.noiseReductionStrength)
+            let clean = selected.process(left)
             guard cancelled?() != true else { return nil }
             if clean.count == count, clean.allSatisfy(\.isFinite) {
                 left = clean
@@ -939,7 +952,7 @@ public final class AudioMixer: @unchecked Sendable {
         guard cacheDir != nil else { return nil }
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
         var hash = SHA256()
-        hash.update(data: Data((ProcessedVoiceCache.mixRevision + "|\(n)|\(customDenoiser == nil ? "df3" : "custom")").utf8))
+        hash.update(data: Data((ProcessedVoiceCache.mixRevision + "|\(n)|\(customDenoiser == nil ? DeepFilterNet.cacheIdentity : "custom")").utf8))
         hash.update(data: Data(KeySoundLibraryCache.identity.utf8))
         if let d = try? encoder.encode(tl.audio) { hash.update(data: d) }
         if let d = try? encoder.encode(tl.timeMap) { hash.update(data: d) }

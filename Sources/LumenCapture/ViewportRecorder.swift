@@ -18,9 +18,12 @@ public final class ViewportRecorder: @unchecked Sendable {
         /// Global top-left origin of the captured area, in points.
         public var originPt: @Sendable () -> (x: Double, y: Double)
         public var pixelsPerPoint: Double
+        public var currentScale: (@Sendable () -> Double)?
 
-        public init(originPt: @escaping @Sendable () -> (x: Double, y: Double), pixelsPerPoint: Double) {
+        public init(originPt: @escaping @Sendable () -> (x: Double, y: Double), pixelsPerPoint: Double,
+                    currentScale: (@Sendable () -> Double)? = nil) {
             self.originPt = originPt; self.pixelsPerPoint = pixelsPerPoint
+            self.currentScale = currentScale
         }
     }
 
@@ -37,6 +40,10 @@ public final class ViewportRecorder: @unchecked Sendable {
     private let signpost = OSLog(subsystem: "com.lumen.studio", category: "viewport")
     private let writer: ViewportLog.Writer
     private let geometry: Geometry
+    private let selectedWindowID: CGWindowID?
+    private var selectedOrigin: CGPoint?
+    private var lastSelectedFrame: CGRect?
+    private var lastSelectedPage: CGRect?
     /// Source seconds; `nil` while paused or before the first video frame.
     private let now: @Sendable () -> Double?
     private var timer: DispatchSourceTimer?
@@ -48,8 +55,9 @@ public final class ViewportRecorder: @unchecked Sendable {
     private var lastFlush = 0.0
     private var warnedNoWeb = false
 
-    public init(writer: ViewportLog.Writer, geometry: Geometry, now: @escaping @Sendable () -> Double?) {
-        self.writer = writer; self.geometry = geometry; self.now = now
+    public init(writer: ViewportLog.Writer, geometry: Geometry, selectedWindowID: CGWindowID? = nil,
+                now: @escaping @Sendable () -> Double?) {
+        self.writer = writer; self.geometry = geometry; self.selectedWindowID = selectedWindowID; self.now = now
     }
 
     public func start() {
@@ -82,6 +90,9 @@ public final class ViewportRecorder: @unchecked Sendable {
         defer { os_signpost(.end, log: signpost, name: "viewport.poll") }
         let sys = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(sys, 0.05)
+        if let selectedWindowID {
+            return pollSelectedWindow(selectedWindowID, at: t, system: sys)
+        }
         guard let front = NSWorkspace.shared.frontmostApplication,
               let bid = front.bundleIdentifier, Self.browsers.contains(bid) else {
             cachedWeb = nil
@@ -124,6 +135,44 @@ public final class ViewportRecorder: @unchecked Sendable {
         emit(t, front: true, window: winFrame, web: webFrame, ui: ui)
     }
 
+    /// Selected-window recordings must not follow an unrelated foreground app.
+    private func pollSelectedWindow(_ id: CGWindowID, at t: Double, system: AXUIElement) {
+        guard let windows = CGWindowListCopyWindowInfo([.optionIncludingWindow], id) as? [[String: Any]],
+              let item = windows.first,
+              let pid = (item[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
+              let bid = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
+              Self.browsers.contains(bid),
+              let bounds = item[kCGWindowBounds as String] as? NSDictionary,
+              let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+              rect.width > 8, rect.height > 8 else {
+            selectedOrigin = nil; lastSelectedFrame = nil; lastSelectedPage = nil
+            return emit(t, front: false)
+        }
+        selectedOrigin = rect.origin
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.08)
+        if pid != enabledPID {
+            enabledPID = pid; lastSelectedPage = nil
+            if Self.chromium.contains(bid) {
+                _ = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+                _ = AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
+            }
+        }
+        if lastSelectedFrame != rect || t - lastSearch >= 0.5 {
+            lastSearch = t
+            lastSelectedFrame = rect
+            lastSelectedPage = WindowContent.resolveContent(windowID: id, processID: pid, frame: rect)?.rect
+        }
+        var ui = false
+        if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+           let page = lastSelectedPage,
+           let focus = element(system, kAXFocusedUIElementAttribute as CFString),
+           let f = frame(of: focus), rect.contains(CGPoint(x: f.midX, y: f.midY)) {
+            ui = !page.contains(CGPoint(x: f.midX, y: f.midY))
+        }
+        emit(t, front: true, window: rect, web: lastSelectedPage, ui: ui)
+    }
+
     private func emitWindowFallback(_ t: Double, pid: pid_t) {
         let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         for window in windows {
@@ -140,17 +189,26 @@ public final class ViewportRecorder: @unchecked Sendable {
     }
 
     private func emit(_ t: Double, front: Bool, window: CGRect? = nil, web: CGRect? = nil, ui: Bool = false) {
-        let o = geometry.originPt(), k = geometry.pixelsPerPoint
+        let origin = geometry.originPt()
+        let o = selectedOrigin ?? CGPoint(x: origin.x, y: origin.y)
+        let current = geometry.currentScale?() ?? geometry.pixelsPerPoint
+        let k = current.isFinite && current > 0 ? current : geometry.pixelsPerPoint
         func px(_ r: CGRect?) -> PxRect {
-            guard let r else { return PxRect(x: 0, y: 0, w: 0, h: 0) }
+            guard let r, !r.isNull, r.width.isFinite, r.height.isFinite else { return PxRect(x: 0, y: 0, w: 0, h: 0) }
             return PxRect(x: (r.minX - o.x) * k, y: (r.minY - o.y) * k,
                           w: r.width * k, h: r.height * k)
         }
         var flags: ViewportRecord.Flags = []
         if front { flags.insert(.browserFront) }
         if ui { flags.insert(.uiFocus) }
-        let w = px(web)
-        if w.w > 0 && w.h > 0 { flags.insert(.webValid) }
+        let boundedPage: CGRect? = {
+            guard let web, let window else { return nil }
+            let overlap = web.intersection(window)
+            guard !overlap.isNull, overlap.width > 8, overlap.height > 8 else { return nil }
+            return overlap
+        }()
+        let w = px(boundedPage)
+        if w.isValid { flags.insert(.webValid) }
         writer.append(ViewportRecord(t: t, flags: flags, window: px(window), web: w))
         if t - lastFlush >= 0.25 {
             writer.flush(sync: t - lastFlush >= 2.0)

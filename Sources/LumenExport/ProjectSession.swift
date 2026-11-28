@@ -273,8 +273,8 @@ public final class ProjectSession: @unchecked Sendable {
                                   prepareAudio shouldPrepare: Bool = true) async throws -> (ProjectSession, Timeline) {
         let file = try b.load(), meta = file.meta, origin = meta.clock.originHostSeconds
         let events = (try? b.events(origin: origin)) ?? []
-        var ax = (try? JSONDecoder().decode([AXFrame].self, from: Data(contentsOf: b.axURL))) ?? []
-        for i in ax.indices { if let time = ax[i].sampledAt { ax[i].sampledAt = time - origin } }
+        let ax = ((try? JSONDecoder().decode([AXFrame].self, from: Data(contentsOf: b.axURL))) ?? [])
+            .map { $0.relativeToRecording(origin: origin) }
         let micOff = (meta.mic?.startHostSeconds ?? origin) - origin
         let sysOff = (meta.system?.startHostSeconds ?? origin) - origin
         let tf = b.loadTranscript()

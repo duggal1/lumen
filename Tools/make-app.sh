@@ -106,6 +106,16 @@ if [ -z "$signing_identity" ]; then
         echo 'Using ad hoc signing. Set CODE_SIGN_IDENTITY for stable macOS permissions across builds.' >&2
     fi
 fi
+# Stage the pinned model executable at the explicit installed lookup path.
+df_source="$PWD/Sources/LumenAudio/Resources/DeepFilterNet"
+df_dest="$app/Contents/Resources/DeepFilterNet"
+if [ "$(uname -m)" = arm64 ]; then
+    [ -x "$df_source/deep-filter" ] || { echo 'Missing executable DeepFilterNet helper' >&2; exit 1; }
+    ditto "$df_source" "$df_dest"
+    chmod 755 "$df_dest/deep-filter"
+    codesign --force --sign "$signing_identity" "$df_dest/deep-filter"
+    codesign --verify --strict "$df_dest/deep-filter"
+fi
 codesign --force --sign "$signing_identity" --identifier com.lumen.studio "$app"
 codesign --verify --strict "$app"
 plutil -lint "$app/Contents/Info.plist"
