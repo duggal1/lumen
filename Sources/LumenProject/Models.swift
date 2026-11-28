@@ -1101,8 +1101,29 @@ public struct ProjectBundle: Sendable, Hashable {
         var file = generation.file
         // Shared packages store imported clips relative to the bundle. Resolve
         // them here so every consumer keeps seeing one absolute path.
-        for i in file.timeline.clips.indices where !file.timeline.clips[i].path.hasPrefix("/") {
-            file.timeline.clips[i].path = url.appendingPathComponent(file.timeline.clips[i].path).path
+        func resolveMedia(_ path: String) throws -> String {
+            if path.hasPrefix("/") { return path }
+            let root = url.resolvingSymlinksInPath().standardizedFileURL.path
+            let candidate = url.appendingPathComponent(path).resolvingSymlinksInPath().standardizedFileURL.path
+            guard candidate.hasPrefix(root + "/") else { throw CocoaError(.fileReadCorruptFile) }
+            return candidate
+        }
+        for i in file.timeline.clips.indices {
+            file.timeline.clips[i].path = try resolveMedia(file.timeline.clips[i].path)
+        }
+        for i in file.timeline.audio.lanes.indices {
+            if let path = file.timeline.audio.lanes[i].path, path.hasPrefix("media/") {
+                file.timeline.audio.lanes[i].path = try resolveMedia(path)
+            }
+        }
+        if let path = file.timeline.audio.musicPath, path.hasPrefix("media/") {
+            file.timeline.audio.musicPath = try resolveMedia(path)
+        }
+        if let path = file.timeline.style.backgroundImagePath, path.hasPrefix("media/") {
+            file.timeline.style.backgroundImagePath = try resolveMedia(path)
+        }
+        if let path = file.timeline.webcam?.backdropImagePath, path.hasPrefix("media/") {
+            file.timeline.webcam?.backdropImagePath = try resolveMedia(path)
         }
         return ProjectGeneration(file: file, recovered: generation.recovered)
     }
