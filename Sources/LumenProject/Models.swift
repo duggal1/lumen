@@ -1013,8 +1013,60 @@ public struct ProjectBundle: Sendable, Hashable {
     public var webcamURL: URL { f("webcam.mov") }
     public var cacheURL: URL { f("cache") }
 
-    /// Saves atomically under a per-project lock and optionally checks the prior revision.
-    // AGENT: the editor and MCP engine previously overwrote project.json without coordinating revisions.
+    public var previousProjectURL: URL { f("project.previous.json") }
+
+    /// The previous generation is a full, validated project, never a copy of
+    /// corrupt bytes. Missing/undecodable primary data may recover; permission
+    /// and other filesystem failures must propagate rather than bypass access.
+    public struct ProjectGeneration: Sendable {
+        public let file: ProjectFile
+        public let recovered: Bool
+    }
+
+    private func readGeneration() throws -> (file: ProjectFile, bytes: Data, recovered: Bool)? {
+        let decoder = JSONDecoder()
+        var primaryError: (any Error)?
+        do {
+            let bytes = try Data(contentsOf: projectURL)
+            do { return (try decoder.decode(ProjectFile.self, from: bytes), bytes, false) }
+            catch { primaryError = error }
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            primaryError = error
+        }
+        do {
+            let bytes = try Data(contentsOf: previousProjectURL)
+            return (try decoder.decode(ProjectFile.self, from: bytes), bytes, true)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            if let primaryError, !(primaryError is CocoaError) { throw primaryError }
+            return nil
+        } catch {
+            throw primaryError ?? error
+        }
+    }
+
+    /// Sync the staged file before its atomic rename. Sync the containing
+    /// directory where supported. No existing generation is modified in place.
+    private func durableReplace(_ data: Data, at destination: URL) throws {
+        let staged = f(".project-stage-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: staged) }
+        try data.write(to: staged, options: .withoutOverwriting)
+        let handle = try FileHandle(forWritingTo: staged)
+        defer { try? handle.close() }
+        try handle.synchronize()
+        guard Darwin.rename(staged.path, destination.path) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        let directory = open(url.path, O_RDONLY)
+        if directory >= 0 {
+            defer { close(directory) }
+            if fsync(directory) != 0 && errno != EINVAL && errno != ENOTSUP {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+        }
+    }
+
+    /// One revision-checked transaction under the existing cross-process lock.
+    /// Preserve a known-good primary before committing the next generation.
     @discardableResult
     public func save(_ file: ProjectFile, expectingRevision: Int? = nil) throws -> Int {
         let lockURL = f("project.lock")
@@ -1023,30 +1075,38 @@ public struct ProjectBundle: Sendable, Hashable {
         defer { close(lockFD) }
         guard flock(lockFD, LOCK_EX) == 0 else { throw CocoaError(.fileWriteUnknown) }
         defer { flock(lockFD, LOCK_UN) }
-        let actualRevision: Int
-        if FileManager.default.fileExists(atPath: projectURL.path) {
-            actualRevision = try load().revision ?? 0
-        } else {
-            actualRevision = 0
-        }
+        let current = try readGeneration()
+        let actualRevision = current?.file.revision ?? 0
         if let expectingRevision, expectingRevision != actualRevision {
             throw ProjectError.conflict(expected: expectingRevision, actual: actualRevision)
         }
+        // Recovery rolls back one generation; skip the lost revision so
+        // a stale editor holding that revision cannot overwrite the repair.
+        let increment = current?.recovered == true ? 2 : 1
+        guard actualRevision >= 0, actualRevision <= Int.max - increment else { throw CocoaError(.fileWriteUnknown) }
+        let nextRevision = actualRevision + increment
         var persisted = file
-        persisted.revision = actualRevision + 1
-        let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try e.encode(persisted).write(to: projectURL, options: .atomic)
-        return actualRevision + 1
+        persisted.revision = nextRevision
+        let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let bytes = try encoder.encode(persisted)
+        if let current, !current.recovered {
+            try durableReplace(current.bytes, at: previousProjectURL)
+        }
+        try durableReplace(bytes, at: projectURL)
+        return nextRevision
     }
-    public func load() throws -> ProjectFile {
-        var file = try JSONDecoder().decode(ProjectFile.self, from: Data(contentsOf: projectURL))
+
+    public func loadGeneration() throws -> ProjectGeneration {
+        guard let generation = try readGeneration() else { throw CocoaError(.fileReadNoSuchFile) }
+        var file = generation.file
         // Shared packages store imported clips relative to the bundle. Resolve
         // them here so every consumer keeps seeing one absolute path.
         for i in file.timeline.clips.indices where !file.timeline.clips[i].path.hasPrefix("/") {
             file.timeline.clips[i].path = url.appendingPathComponent(file.timeline.clips[i].path).path
         }
-        return file
+        return ProjectGeneration(file: file, recovered: generation.recovered)
     }
+    public func load() throws -> ProjectFile { try loadGeneration().file }
     /// events.bin stores absolute host seconds (crash-safe, append-only). Rebased here.
     public func events(origin: Double) throws -> [InputEvent] {
         var ev = EventCodec.decode(try Data(contentsOf: eventsURL))
