@@ -38,6 +38,7 @@ public enum RawFootageSweep {
     @discardableResult
     public static func deleteRaw(in bundle: ProjectBundle) -> [String] {
         let fm = FileManager.default
+        guard MediaDependencies.canRemove(bundle: bundle) else { return [] }
         var removed: [String] = []
         for name in rawFileNames {
             let url = bundle.url.appendingPathComponent(name)
@@ -74,6 +75,10 @@ public enum RawFootageSweep {
         for url in urls where url.pathExtension == "lumen" {
             let bundle = ProjectBundle(url: url)
             let name = url.lastPathComponent
+            guard MediaDependencies.canRemove(bundle: bundle) else {
+                report.retained.append(name)
+                continue
+            }
             let privacy = (try? bundle.load())?.timeline.overlays.privacy
             let interrupted = bundle.isUnfinished || !fm.fileExists(atPath: bundle.projectURL.path)
                 || fm.fileExists(atPath: bundle.failedMarkerURL.path)

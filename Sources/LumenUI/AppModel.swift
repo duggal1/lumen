@@ -441,6 +441,10 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
     // MARK: Destructive actions act first, then offer a 6 s undo.
 
     func trash(_ row: ProjectRow) -> URL? {
+        guard MediaDependencies.canRemove(bundle: ProjectBundle(url: row.url)) else {
+            error = "Another recording may depend on this project. Relink its media before removing it."
+            return nil
+        }
         var moved: NSURL?
         do {
             try FileManager.default.trashItem(at: row.url, resultingItemURL: &moved)

@@ -156,6 +156,7 @@ private struct RecordingRow: View {
                     Text("Recording didn’t finish").font(AppType.caption).foregroundStyle(Tok.text2)
                 }
                 Spacer(minLength: Space.s4)
+                LButton(title: "Recover", kind: .secondary, height: 28) { open() }
                 LButton(title: "Reveal in Finder", kind: .quiet, height: 28) { reveal() }
                 LButton(title: "Remove", kind: .quiet, height: 28) { delete() }
             }
