@@ -54,6 +54,11 @@ public final class ViewportRecorder: @unchecked Sendable {
     private var lastSearch = -10.0
     private var lastFlush = 0.0
     private var warnedNoWeb = false
+    private var lastAXEnable = -10.0
+    private var recordedSamples = 0
+    private var validSamples = 0
+    private var structuralPage: CGRect?
+    private var structuralFrame: CGRect?
 
     public init(writer: ViewportLog.Writer, geometry: Geometry, selectedWindowID: CGWindowID? = nil,
                 now: @escaping @Sendable () -> Double?) {
@@ -81,6 +86,7 @@ public final class ViewportRecorder: @unchecked Sendable {
             timer?.cancel(); timer = nil
             if let o = observer { NSWorkspace.shared.notificationCenter.removeObserver(o); observer = nil }
             writer.close()
+            logger.info("Viewport capture: \(self.validSamples, privacy: .public) valid page samples / \(self.recordedSamples, privacy: .public) total")
         }
     }
 
@@ -93,9 +99,17 @@ public final class ViewportRecorder: @unchecked Sendable {
         if let selectedWindowID {
             return pollSelectedWindow(selectedWindowID, at: t, system: sys)
         }
-        guard let front = NSWorkspace.shared.frontmostApplication,
+        var foreground = NSWorkspace.shared.frontmostApplication
+        if foreground == nil, let focused = element(sys, kAXFocusedApplicationAttribute as CFString) {
+            var focusedPID: pid_t = 0
+            if AXUIElementGetPid(focused, &focusedPID) == .success {
+                foreground = NSRunningApplication(processIdentifier: focusedPID)
+            }
+        }
+        guard let front = foreground,
               let bid = front.bundleIdentifier, Self.browsers.contains(bid) else {
             cachedWeb = nil
+            structuralPage = nil; structuralFrame = nil; lastSearch = -10
             lastWindow = nil
             return emit(t, front: false)
         }
@@ -103,30 +117,38 @@ public final class ViewportRecorder: @unchecked Sendable {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.08)
         if pid != enabledPID {
-            enabledPID = pid; cachedWeb = nil; warnedNoWeb = false
-            if Self.chromium.contains(bid) {
-                _ = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue as CFTypeRef)
-                _ = AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue as CFTypeRef)
-            }
+            enabledPID = pid; cachedWeb = nil; warnedNoWeb = false; lastAXEnable = -10
+            structuralPage = nil; structuralFrame = nil; lastSearch = -10
+        }
+        if Self.chromium.contains(bid), cachedWeb == nil, t - lastAXEnable >= 2 {
+            lastAXEnable = t
+            _ = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+            _ = AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
         }
         guard let win = element(app, kAXFocusedWindowAttribute as CFString) ?? element(app, kAXMainWindowAttribute as CFString),
               let winFrame = frame(of: win) else { return emitWindowFallback(t, pid: pid) }
-        if let lw = lastWindow, !CFEqual(lw, win) { cachedWeb = nil }
+        if let lw = lastWindow, !CFEqual(lw, win) {
+            cachedWeb = nil; structuralPage = nil; structuralFrame = nil; lastSearch = -10
+        }
         lastWindow = win
 
         var webFrame = cachedWeb.flatMap { frame(of: $0) }
-        if webFrame == nil || t - lastSearch > 2.0 {
+        if (webFrame == nil && t - lastSearch >= 0.5) || t - lastSearch > 2.0 {
             lastSearch = t
             if let found = findWebArea(in: win) { cachedWeb = found; webFrame = frame(of: found) }
             else { cachedWeb = nil; webFrame = nil }
         }
+        if webFrame == nil {
+            if structuralFrame != winFrame || t - lastSearch < 0.15 {
+                structuralFrame = winFrame
+                structuralPage = WindowContent.resolveContent(windowID: kCGNullWindowID, processID: pid, frame: winFrame)?.rect
+            }
+            webFrame = structuralPage
+        } else { structuralPage = nil; structuralFrame = nil }
         if webFrame == nil, !warnedNoWeb {
             warnedNoWeb = true
-            logger.warning("No AXWebArea for \(bid, privacy: .public); browser crop disabled for this window")
-        }
-        if webFrame == nil {
-            webFrame = WindowContent.resolveContent(windowID: kCGNullWindowID, processID: pid, frame: winFrame)?.rect
-        }
+            logger.warning("No verified page bounds for \(bid, privacy: .public); retaining full source until evidence arrives")
+        } else if webFrame != nil { warnedNoWeb = false }
         var ui = false
         if let wf = webFrame, let fe = element(sys, kAXFocusedUIElementAttribute as CFString), let ff = frame(of: fe),
            ff.width > 0, ff.height > 0 {
@@ -152,11 +174,12 @@ public final class ViewportRecorder: @unchecked Sendable {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.08)
         if pid != enabledPID {
-            enabledPID = pid; lastSelectedPage = nil
-            if Self.chromium.contains(bid) {
-                _ = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-                _ = AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
-            }
+            enabledPID = pid; lastSelectedPage = nil; lastAXEnable = -10
+        }
+        if Self.chromium.contains(bid), lastSelectedPage == nil, t - lastAXEnable >= 2 {
+            lastAXEnable = t
+            _ = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+            _ = AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
         }
         if lastSelectedFrame != rect || t - lastSearch >= 0.5 {
             lastSearch = t
@@ -208,7 +231,8 @@ public final class ViewportRecorder: @unchecked Sendable {
             return overlap
         }()
         let w = px(boundedPage)
-        if w.isValid { flags.insert(.webValid) }
+        recordedSamples += 1
+        if w.isValid { flags.insert(.webValid); validSamples += 1 }
         writer.append(ViewportRecord(t: t, flags: flags, window: px(window), web: w))
         if t - lastFlush >= 0.25 {
             writer.flush(sync: t - lastFlush >= 2.0)
@@ -222,8 +246,10 @@ public final class ViewportRecorder: @unchecked Sendable {
         var nodes: [(AXUIElement, Int)] = [(root, 0)]
         var best: (AXUIElement, Double)?
         var visited = 0, head = 0
-        while head < nodes.count, visited < 600 {
+        let deadline = ProcessInfo.processInfo.systemUptime + 0.25
+        while head < nodes.count, visited < 600, ProcessInfo.processInfo.systemUptime < deadline {
             let (el, depth) = nodes[head]; head += 1; visited += 1
+            AXUIElementSetMessagingTimeout(el, 0.04)
             if role(el) == "AXWebArea" {
                 if let f = frame(of: el), f.width * f.height > (best?.1 ?? 0) {
                     best = (el, f.width * f.height)

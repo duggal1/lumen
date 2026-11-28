@@ -672,7 +672,8 @@ public actor RecordingSession {
                         working.zoom = Director.planRecordingZoom(
                             events: recordedEvents, ax: ax, source: infoCopy, timeline: working,
                             markers: Director.directorMarkers(b.sourceMarkers(meta: finalMeta),
-                                                              source: infoCopy))
+                                                              source: infoCopy),
+                            viewportSamples: ViewportLog.read(b.url.appendingPathComponent("viewport.bin")).map(ViewportSample.init))
                     }
                 } catch {
                     os_log("finalize: event sidecar unreadable: %@", log: .default, type: .error, String(describing: error))

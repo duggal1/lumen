@@ -66,6 +66,7 @@ extension StockCursor {
 @MainActor public final class CursorCatalog {
     private var stock: [Int: UInt16] = [:], custom: [Int: UInt16] = [:]
     public private(set) var customs: [(id: UInt16, png: Data, hotX: Double, hotY: Double)] = []
+    private var logicalSizes: [UInt16: CGSize] = [:]
     private var lastIdentity: ObjectIdentifier?, lastValue: UInt16 = 0
     public init() {
         for s in StockCursor.allCases { if let h = Self.hash(s.ns) { stock[h] = s.rawValue } }
@@ -79,6 +80,7 @@ extension StockCursor {
         let identity = ObjectIdentifier(c)
         if identity == lastIdentity { return lastValue }
         let value = Self.classifyUncached(c, stock: stock, custom: &custom, customs: &customs)
+        if value >= 1000, logicalSizes[value] == nil { logicalSizes[value] = c.image.size }
         lastIdentity = identity
         lastValue = value
         return value
@@ -91,15 +93,22 @@ extension StockCursor {
         if let s = custom[h] { return s }
         guard customs.count < 24 else { return 0 }
         let id = UInt16(1000 + customs.count)
+        guard let tiff = c.image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+              let png = rep.representation(using: .png, properties: [:]) else { return 0 }
         custom[h] = id
-        if let tiff = c.image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) {
-            customs.append((id, png, c.hotSpot.x, c.hotSpot.y))
-        }
+        customs.append((id, png, c.hotSpot.x, c.hotSpot.y))
         return id
     }
     public func encodedSnapshot() -> Data? {
-        struct C: Codable { var id: UInt16; var png: Data; var hotX: Double; var hotY: Double }
-        let arr = customs.map { C(id: $0.id, png: $0.png, hotX: $0.hotX, hotY: $0.hotY) }
+        struct C: Codable {
+            var id: UInt16; var png: Data; var hotX: Double; var hotY: Double
+            var logicalWidth: Double?; var logicalHeight: Double?
+        }
+        let arr = customs.map {
+            C(id: $0.id, png: $0.png, hotX: $0.hotX, hotY: $0.hotY,
+              logicalWidth: logicalSizes[$0.id].map { Double($0.width) },
+              logicalHeight: logicalSizes[$0.id].map { Double($0.height) })
+        }
         return try? JSONEncoder().encode(arr)
     }
 }

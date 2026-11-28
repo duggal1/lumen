@@ -9,11 +9,11 @@ import AppKit
 @Suite("Timeline dither instrument")
 struct TimelineDitherTests {
 
-    @Test func bayerPatternIsTheCloveSixteenStepMatrix() throws {
+    @Test func timelineDoesNotReintroduceBayerOrGlow() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let src = try String(contentsOf: root.appendingPathComponent("Sources/LumenUI/TimelineDither.swift"), encoding: .utf8)
-        #expect(src.contains("[0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]"))
+        #expect(!src.contains("[0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]"))
         #expect(!src.contains("vImageBoxConvolve_ARGB8888"), "no viewport glow pass")
         #expect(!src.contains("Float.random"), "no particle randomness")
     }

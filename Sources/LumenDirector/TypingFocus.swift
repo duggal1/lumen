@@ -37,6 +37,7 @@ enum TypingFocus {
         var start: Double
         var end: Double
         var field: Field?
+        var lastVerified: Double? = nil
         var carets: [Caret] = []
     }
 
@@ -70,7 +71,9 @@ enum TypingFocus {
         if let anchor = frame.anchor {
             let sampledAt = anchor.sampledAt
             guard sampledAt.isFinite, sampledAt <= time + 0.25, time - sampledAt <= 0.5 else { return nil }
-        } else if let sampledAt = frame.sampledAt {
+        } else if let sampledAt = frame.sampledAt, sampledAt != 0 {
+            // Legacy unanchored projects used zero for an unknown sample time.
+            // Current anchored capture still requires event-local freshness.
             guard sampledAt.isFinite, sampledAt <= time + 0.25, time - sampledAt <= 0.5 else { return nil }
         }
         let rect = CGRect(x: frame.x, y: frame.y, width: frame.w, height: frame.h).intersection(bounds)
@@ -183,6 +186,7 @@ enum TypingFocus {
             }
             let index = Int(event.axFrameIndex) - 1
             let frame = ax.indices.contains(index) ? ax[index] : nil
+            if frame?.secure == true { finish(); continue }
             let observed = frame.flatMap { field($0, at: event.t, bounds: bounds, backing: b) }
             let caretSample: Caret? = {
                 guard let frame, let observed else { return nil }
@@ -196,25 +200,24 @@ enum TypingFocus {
                 // A container and the field inside it are one subject. Keep the
                 // run open so the burst produces a single shot instead of a
                 // short container burst plus a zero-length field burst.
-                if (current.field != nil && observed != nil && !sameSubject) || event.t - current.end > gap { finish() }
+                let expired = observed == nil && current.lastVerified.map { event.t - $0 > 0.5 } == true
+                if expired || (observed != nil && (current.field == nil || !sameSubject)) || event.t - current.end > gap {
+                    // A later field cannot retroactively aim an unresolved run.
+                    finish()
+                }
             }
             if var current = run {
                 current.end = event.t
                 if let observed {
-                    if let existing = current.field, existing.compatibleContext(observed), Self.nested(existing.rect, observed.rect),
-                       observed.rect.width * observed.rect.height < existing.rect.width * existing.rect.height {
-                        // The caret's smaller field is the subject; the parent
-                        // container is only evidence of which field it was in.
-                        current.field = observed
-                    } else if current.field == nil {
-                        current.field = observed
-                    }
+                    if current.field == nil { current.field = observed }
+                    current.lastVerified = event.t
+                    // Nested evidence can confirm, but never relocate, the first target.
                 }
                 if let caretSample { current.carets.append(caretSample) }
                 run = current
             } else {
                 run = Run(start: event.t, end: event.t, field: observed,
-                          carets: caretSample.map { [$0] } ?? [])
+                           lastVerified: observed == nil ? nil : event.t, carets: caretSample.map { [$0] } ?? [])
             }
         }
         finish()

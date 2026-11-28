@@ -430,3 +430,14 @@ Additional audit repairs: Exporter now propagates cancellation into its mixer, r
 - Prevent degraded neural output from poisoning model cache; invalidate previous entries, identify executable, stage and sign the helper, respect preview cleaning policy.
 - Keep waveform columns contiguous and avoid fake missing-media signals. No general UI redesign.
 - Native build, tests, screenshots, actual Chrome recording, M1 playback and listening remain unverified. No acceptance pass claimed; owner requested skipping tests.
+
+
+## Core acceptance continuation — PR #81
+
+- Causal typing: no backdating, no later-field relocation, bounded loss of evidence, secure fields excluded.
+- Crop-aware planning on capture, editor and MCP; geometry and secure/host context invalidate the planning cache.
+- Classic framing fills the canvas independently of optical depth with a quintic envelope; split and camera-only layouts retain their geometry. The Max zoom cap is optical.
+- Capture stores Retina cursor logical size; shared raster and asymmetric PNG regression exercise the top-left contract.
+- Canonical processed microphone mix is prepared off-main before transport; first playback may wait for processing rather than play raw audio. Persistent voice/mix cache still applies.
+- Browser discovery retries accessibility activation, bounds traversal, checks window geometry and logs valid samples. No evidence means full source, not invented crop coordinates.
+- Updated obsolete directional-gutter and Bayer assertions; added focus, clock, viewport, cursor and audio regression tests. Native CI and actual recordings remain acceptance requirements.

@@ -56,12 +56,12 @@ public struct ZoomTransform: Sendable {
             ? PxRect(x: 0, y: 0, w: source.x, h: source.y)
             : PxRect(x: state.cropRect.minX, y: state.cropRect.minY, w: state.cropRect.width, h: state.cropRect.height)
         let crop = state.crop.isValid ? state.crop : fallback
-        let aspect = placed.content.z / max(placed.content.w, 1)
+        let framing = placed.framing(state)
+        let aspect = framing.geometry.content.z / max(framing.geometry.content.w, 1)
         let base = CropSpace.baseView(crop: crop, aspect: aspect)
 
         self.source = source
         canvas = placed.canvas
-        let framing = placed.framing(state)
         videoRect = framing.geometry.content
         scale = framing.zoom
         cameraCenter = Geometry.containedCenter(timeline.derived == nil ? source / 2 : SIMD2<Double>(state.cameraCenter),

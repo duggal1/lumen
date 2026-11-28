@@ -84,28 +84,31 @@ func zoomTransformRespectsCanvasComposition(_ padding: Double, _ size: Double) {
     }
 }
 
-@Test func frameZoomConsumesTheGutterOnTheFocusedSide() {
+@Test func settledClassicZoomFillsCanvasWithoutSpendingOpticalScale() {
     let source = SIMD2<Double>(1600, 900)
-    let base = Geometry(canvas: SIMD2(1600, 900), src: source, style: Style())
-    var state = Timeline(duration: 2).evaluate(at: 0)
-    state.cameraScale = 2
-    for right in [false, true] {
-        state.cameraCenter = SIMD2(right ? 1200 : 400, 450)
-        let (framed, optical) = base.framing(state)
-        let rect = framed.content
-        #expect(rect.z > base.content.z)
-        #expect(abs(rect.z / base.content.z * optical - 2) < 1e-9)
-        if right {
-            #expect(rect.x > 0 && rect.x + rect.z >= 1599.99)
-        } else {
-            #expect(rect.x <= 0.01 && rect.x + rect.z < 1600)
+    for canvas in [SIMD2<Int>(1600, 900), SIMD2<Int>(900, 1600), SIMD2<Int>(1080, 1080)] {
+        var style = Style()
+        style.padding = 0.20
+        let base = Geometry(canvas: canvas, src: source, style: style)
+        var state = Timeline(duration: 2).evaluate(at: 0)
+        for zoom: Float in [1.2, 1.25, 2] {
+            state.cameraScale = zoom
+            for point in [SIMD2<Float>(400, 450), SIMD2<Float>(1200, 450)] {
+                state.cameraCenter = point
+                let (framed, optical) = base.framing(state)
+                #expect(abs(framed.content.x) < 0.001)
+                #expect(abs(framed.content.y) < 0.001)
+                #expect(abs(framed.content.z - Double(canvas.x)) < 0.001)
+                #expect(abs(framed.content.w - Double(canvas.y)) < 0.001)
+                #expect(abs(optical - Double(zoom)) < 0.0001)
+            }
         }
+        state.cameraScale = 1
+        #expect(base.framing(state).geometry.content == base.content)
     }
-    state.cameraScale = 1
-    #expect(base.framing(state).geometry.content == base.content)
 }
 
-@Test func movingCardShutterTracksPanAndReturn() {
+@Test func frameShutterTracksFillAndReturnNotFocusPan() {
     let source = SIMD2<Double>(1600, 900)
     let base = Geometry(canvas: SIMD2(1600, 900), src: source, style: Style())
     var state = Timeline(duration: 2).evaluate(at: 0)
@@ -114,9 +117,7 @@ func zoomTransformRespectsCanvasComposition(_ padding: Double, _ size: Double) {
     let left = base.framing(state).geometry
     state.cameraCenter = SIMD2(1200, 450)
     let right = base.framing(state).geometry
-    #expect(Geometry.edgeTravel(from: left, to: right) > 0)
-    #expect(Geometry.edgeTravel(from: left, to: right) == Geometry.edgeTravel(from: right, to: left))
-    #expect(Geometry.edgeTravel(from: right, to: right) == 0)
+    #expect(Geometry.edgeTravel(from: left, to: right) == 0)
     state.cameraScale = 1
     let rest = base.framing(state).geometry
     #expect(rest.content == base.content)

@@ -6,13 +6,24 @@ import simd
 import LumenCore
 import LumenProject
 
-public struct CustomCursor: Sendable { public var id: UInt16; public var png: Data; public var hot: SIMD2<Double> }
+public struct CustomCursor: Sendable {
+    public var id: UInt16; public var png: Data; public var hot: SIMD2<Double>
+    /// Capture-time AppKit logical dimensions; PNG pixels alone lose Retina scale.
+    public var logicalSize: SIMD2<Double>? = nil
+}
 
 public enum CursorLibrary {
-    private struct Row: Codable { var id: UInt16; var png: Data; var hotX: Double; var hotY: Double }
+    private struct Row: Codable {
+        var id: UInt16; var png: Data; var hotX: Double; var hotY: Double
+        var logicalWidth: Double?; var logicalHeight: Double?
+    }
     public static func load(from url: URL) -> [CustomCursor] {
         guard let d = try? Data(contentsOf: url), let rows = try? JSONDecoder().decode([Row].self, from: d) else { return [] }
-        return rows.map { CustomCursor(id: $0.id, png: $0.png, hot: [$0.hotX, $0.hotY]) }
+        return rows.map { row in
+            let size: SIMD2<Double>? = if let w = row.logicalWidth, let h = row.logicalHeight,
+                                           w.isFinite, h.isFinite, w > 0, h > 0 { SIMD2(w, h) } else { nil }
+            return CustomCursor(id: row.id, png: row.png, hot: [row.hotX, row.hotY], logicalSize: size)
+        }
     }
 }
 
@@ -164,13 +175,11 @@ public final class CursorAtlas {
         guard let t = device.makeTexture(descriptor: d) else { return nil }
         texture = t
         for (i, id) in ids.enumerated() {
-            var hot = SIMD2<Double>(3.5, 3.5)
-            let bytes = Self.raster { c in
-                if let s = StockCursor(rawValue: id) { hot = Self.art(c, pack, s, tint: ink) }
-            }
+            guard let shape = StockCursor(rawValue: id) else { continue }
+            let (bytes, hot) = Self.stockRaster(pack: pack, shape: shape, ink: ink)
             t.replace(region: MTLRegionMake2D(0, 0, Self.px, Self.px), mipmapLevel: 0, slice: i, withBytes: bytes,
                       bytesPerRow: Self.px * 4, bytesPerImage: Self.px * Self.px * 4)
-            map[id] = Entry(layer: i, hot: hot / Self.pts)
+            map[id] = Entry(layer: i, hot: hot)
         }
         // Captured system cursors that have no stock equivalent keep their real
         // artwork instead of silently falling back to the Lumen arrow.
@@ -188,7 +197,7 @@ public final class CursorAtlas {
 
     /// Uses the same rasterizer and arrow artwork as the exported cursor.
     public static func previewImage(pack: CursorPack, ink: RGBA? = nil) -> NSImage? {
-        let bytes = raster { context in _ = art(context, pack, .arrow, tint: ink) }
+        let (bytes, _) = stockRaster(pack: pack, shape: .arrow, ink: ink)
         guard let provider = CGDataProvider(data: Data(bytes) as CFData),
               let cg = CGImage(width: px, height: px, bitsPerComponent: 8, bitsPerPixel: 32,
                                bytesPerRow: px * 4, space: CGColorSpace(name: CGColorSpace.displayP3)!,
@@ -200,7 +209,7 @@ public final class CursorAtlas {
     /// Rasterizes one captured cursor PNG into the same 32 pt box as the stock
     /// art. The hotspot is remapped through the fit rect so the click point
     /// stays exact even when the bitmap is scaled.
-    private static func customRaster(_ cursor: CustomCursor) -> ([UInt8], SIMD2<Double>)? {
+    static func customRaster(_ cursor: CustomCursor) -> ([UInt8], SIMD2<Double>)? {
         guard let image = NSImage(data: cursor.png) else { return nil }
         var rect = CGRect(origin: .zero, size: image.size)
         guard let cg = image.cgImage(forProposedRect: &rect, context: nil, hints: nil) else { return nil }
@@ -219,13 +228,21 @@ public final class CursorAtlas {
             c.interpolationQuality = .high
             c.draw(cg, in: CGRect(x: x0, y: y0, width: w, height: h))
         }
-        let iwPt = max(image.size.width, 1), ihPt = max(image.size.height, 1)
-        let hx = (Double(cursor.hot.x) / Double(iwPt) * Double(w) + Double(x0)) / pts
-        let hy = (Double(cursor.hot.y) / Double(ihPt) * Double(h) + Double(y0)) / pts
+        let iwPt = max(cursor.logicalSize?.x ?? Double(image.size.width), 1)
+        let ihPt = max(cursor.logicalSize?.y ?? Double(image.size.height), 1)
+        let hx = (cursor.hot.x / iwPt * Double(w) + Double(x0)) / pts
+        let hy = (cursor.hot.y / ihPt * Double(h) + Double(y0)) / pts
         return (buf, SIMD2(min(max(hx, 0), 1), min(max(hy, 0), 1)))
     }
 
     public func entry(_ shape: UInt16) -> Entry? { map[shape] ?? map[StockCursor.arrow.rawValue] }
+
+    /// The atlas and preview use the identical top-left row and hotspot contract.
+    static func stockRaster(pack: CursorPack, shape: StockCursor, ink: RGBA? = nil) -> ([UInt8], SIMD2<Double>) {
+        var hot = SIMD2<Double>(3.5, 3.5)
+        let bytes = raster { hot = art($0, pack, shape, tint: ink) }
+        return (bytes, hot / pts)
+    }
 
     private static func raster(_ draw: (CGContext) -> Void) -> [UInt8] {
         var buf = [UInt8](repeating: 0, count: px * px * 4)
@@ -474,7 +491,16 @@ public final class CursorAtlas {
             func px(_ x: Int, _ y: Int) -> CGRect {
                 CGRect(x: 4 + CGFloat(x) * cell, y: 2 + CGFloat(y) * cell, width: cell, height: cell)
             }
-            return SIMD2<Double>(6 + Double(cell) / 2, 6 + Double(cell) / 2)
+            // The path used to calculate cells without painting them.
+            c.setFillColor(paper)
+            for (x, y) in points {
+                for dy in -1...1 {
+                    for dx in -1...1 { c.fill(px(x + dx, y + dy)) }
+                }
+            }
+            c.setFillColor(ink)
+            for (x, y) in points { c.fill(px(x, y)) }
+            return SIMD2<Double>(5, 3)
         }
         if pack == .outline {
             // A sharp hollow arrow, with a real tip and a distinct tail.
@@ -514,7 +540,7 @@ extension CursorAtlas {
     /// Per-shape preview for every stock shape: shape-preserving packs draw
     /// their own glyph, stylized packs draw theirs.
     public static func previewImage(pack: CursorPack, shape: StockCursor) -> NSImage? {
-        let bytes = raster { context in _ = art(context, pack, shape) }
+        let (bytes, _) = stockRaster(pack: pack, shape: shape)
         guard let provider = CGDataProvider(data: Data(bytes) as CFData),
               let cg = CGImage(width: px, height: px, bitsPerComponent: 8, bitsPerPixel: 32,
                                bytesPerRow: px * 4, space: CGColorSpace(name: CGColorSpace.displayP3)!,

@@ -23,7 +23,7 @@ import LumenProject
     /// Typing enters on the first keystroke; the shot extends `exitDebounce`
     /// past the last key (typing stops → zoom back out), and every keystroke's
     /// caret rect is carried on the shot.
-    @Test func typingShotCoversKeysAndCarriesCaretPath() {
+    @Test func typingShotCoversKeysAndCarriesCaretPath() throws {
         let events = [
             InputEvent(t: 1.0, kind: .keyDown, keyCode: 40, axFrameIndex: 1),
             InputEvent(t: 1.2, kind: .keyDown, keyCode: 41, axFrameIndex: 1),
@@ -34,7 +34,7 @@ import LumenProject
                                       W: TypingZoomFixtureTests.W, H: TypingZoomFixtureTests.H, b: 1,
                                       trimStart: 0, trimEnd: 10)
         #expect(shots.count == 1, "shots: \(shots)")
-        let shot = shots[0]
+        let shot = try #require(shots.first)
         #expect(abs(shot.t0 - 1.0) < 1e-9, "shot start \(shot.t0)")
         #expect(abs(shot.t1 - (1.4 + TypingFocus.exitDebounce)) < 1e-9, "shot end \(shot.t1)")
         #expect(shot.carets.count == 3, "carets: \(shot.carets)")

@@ -67,24 +67,25 @@ public struct Geometry: Sendable {
         result.content = SIMD4(center.x - size.x / 2, center.y - size.y / 2, size.x, size.y)
         return result
     }
-    /// Spend part of the existing camera magnification on the screen frame.
-    /// Multiplying frame growth by the remaining optical zoom preserves the
-    /// Director's requested magnification. Canvas and webcam stay independent.
+    /// Fill the frame independently of optical zoom, sampling a source
+    /// viewport of the resulting aspect rather than stretching pixels.
     func framing(_ state: FrameState) -> (geometry: Geometry, zoom: Double) {
         let zoom = state.cameraScale.isFinite ? max(Double(state.cameraScale), 1) : 1
         guard zoom > 1, state.layoutKind != .split, state.layoutKind != .cameraFullscreen,
-              content.z > 0, content.w > 0 else { return (self, zoom) }
-        let cover = max(canvas.x / content.z, canvas.y / content.w, 1)
-        let growth = min(zoom, cover)
-        let progress = cover > 1 ? (growth - 1) / (cover - 1) : 0
-        let size = SIMD2(content.z, content.w) * growth
+              content.z > 0, content.w > 0, canvas.x > 0, canvas.y > 0 else { return (self, zoom) }
+        let progress = CropSpace.framingProgress(scale: zoom)
+        let rest = SIMD2(content.z, content.w)
+        let bounds = rest + (canvas - rest) * progress
+        let aspect = CropSpace.framingAspect(rest: rest.x / rest.y, canvas: canvas.x / canvas.y, scale: zoom)
+        let width = min(bounds.x, bounds.y * aspect)
+        let size = SIMD2(width, width / aspect)
         let restCenter = SIMD2(content.x + content.z / 2, content.y + content.w / 2)
         let center = restCenter + (canvas / 2 - restCenter) * progress
         var framed = self
         framed.content = SIMD4(center.x - size.x / 2, center.y - size.y / 2, size.x, size.y)
-        framed.radius *= growth
-        framed.radii *= growth
-        return (framed, zoom / growth)
+        framed.radius *= 1 - progress
+        framed.radii *= 1 - progress
+        return (framed, zoom)
     }
 
     /// Maximum displacement of the actual drawn card corners. Optical zoom

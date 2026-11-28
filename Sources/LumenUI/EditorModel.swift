@@ -484,6 +484,9 @@ enum TimelineSelection: Equatable {
     private func scheduleIdleMaster() {
         masterDelayTask?.cancel()
         guard !wantsPlayback, resumeAfterScrub == nil else { return }
+        if session.mixer.requiresCanonicalPreview(timeline), !hasMixed, !isMixing, timeline.derived != nil {
+            remix()
+        }
         masterDelayTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(900))
             guard !Task.isCancelled, let self, !self.wantsPlayback else { return }
@@ -557,7 +560,7 @@ enum TimelineSelection: Equatable {
         resumeAfterScrub = wantsPlayback
         wantsPlayback = false
         cancelWindowRequests()
-        yieldMasterToTransport()
+        if !session.mixer.requiresCanonicalPreview(timeline) { yieldMasterToTransport() }
         if editIssue == "Preparing audio…" { editIssue = nil }
         clock.pause(at: HostClock.now())
         player.stop()
@@ -600,7 +603,7 @@ enum TimelineSelection: Equatable {
         if resumeAfterScrub != nil { resumeAfterScrub = true; endScrub(); return }
         if clock.playing || preparingPlayback { return }
         wantsPlayback = true
-        yieldMasterToTransport()
+        if !session.mixer.requiresCanonicalPreview(timeline) { yieldMasterToTransport() }
         cancelWindowRequests()
         let t = playhead >= duration - 0.02 ? 0 : playhead
         if audioReady(at: t) { startPlayback(t) }
@@ -622,6 +625,10 @@ enum TimelineSelection: Equatable {
     private func prepareFirstWindow() {
         let tl = timeline, mixer = session.mixer, gen = transportGeneration
         guard mixer.hasProgram(tl) else { return }
+        if mixer.requiresCanonicalPreview(tl) {
+            if !hasMixed, !isMixing { remix() }
+            return
+        }
         windowTask?.cancel()
         windowTask = Task { [weak self] in
             let worker = Task.detached(priority: .userInitiated) { mixer.previewWindow(tl, at: 0, cancelled: { Task.isCancelled }) }
@@ -634,7 +641,9 @@ enum TimelineSelection: Equatable {
     }
 
     private func audioReady(at t: Double) -> Bool {
-        !session.mixer.hasProgram(timeline) || player.contains(t)
+        if !session.mixer.hasProgram(timeline) { return true }
+        if session.mixer.requiresCanonicalPreview(timeline), !hasMixed { return false }
+        return player.contains(t)
     }
 
     private func startPlayback(_ t: Double) {
@@ -663,6 +672,28 @@ enum TimelineSelection: Equatable {
         editIssue = "Preparing audio…"
         let started = HostClock.now(), gen = transportGeneration
         let tl = timeline, mixer = session.mixer
+        if mixer.requiresCanonicalPreview(tl) {
+            if !hasMixed, !isMixing { remix() }
+            playbackTask = Task { [weak self] in
+                guard let self else { return }
+                // A changed edit generation can replace the master while this
+                // request waits. Never publish an obsolete mix or start raw.
+                while !self.hasMixed, self.isMixing {
+                    let pending = self.mixTask
+                    await pending?.value
+                    guard !Task.isCancelled, self.transportGeneration == gen, self.wantsPlayback else { return }
+                }
+                guard !Task.isCancelled, self.transportGeneration == gen, self.wantsPlayback else { return }
+                guard self.audioReady(at: t) else {
+                    self.wantsPlayback = false; self.preparingPlayback = false
+                    self.editIssue = "Studio audio could not be prepared."
+                    return
+                }
+                self.startPlayback(t)
+                self.lastStartLatency = max(HostClock.now() - started, self.lastStartLatency ?? 0)
+            }
+            return
+        }
         playbackTask = Task { [weak self] in
             let worker = Task.detached(priority: .userInitiated) { mixer.previewWindow(tl, at: t, cancelled: { Task.isCancelled }) }
             let window = await withTaskCancellationHandler { await worker.value } onCancel: { worker.cancel() }
@@ -681,8 +712,10 @@ enum TimelineSelection: Equatable {
     private func prepareNextWindow(at t: Double) {
         guard windowTask == nil, player.queuedThrough < duration - 0.001 else { return }
         let from = player.queuedThrough
-        guard from - t < 1.75 else { return }
+        guard from - t < 3 else { return }
         if hasMixed { _ = player.refill(); return }
+        // A microphone program is never admitted to the provisional queue.
+        guard !session.mixer.requiresCanonicalPreview(timeline) else { return }
         let tl = timeline, mixer = session.mixer, gen = transportGeneration
         windowTask = Task { [weak self] in
             let worker = Task.detached(priority: .userInitiated) { mixer.previewWindow(tl, at: from, cancelled: { Task.isCancelled }) }
