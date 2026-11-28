@@ -1,3 +1,118 @@
+# Lumen — Core recovery, plan first
+
+**Status: proposal only. Do not modify implementation, delete modules, or merge code until the owner approves this plan.** This section supersedes the earlier execution priorities below, which remain as historical context. Baseline: main `0089e18b41e47b3becd2e613c85ca9943e156138`. Recordly reference: `webadderallorg/Recordly@e17a6f7021eee9f9144737ce12b1cd2a1e6da58b`. Draft #77 is an unmerged, pre-approval experiment, not an accepted implementation. Do not continue it until approval.
+
+## 0. Product contract and non-negotiable scope
+
+Lumen must first produce accurate, intentional, naturally moving screen recordings. Prioritize correctness over additional controls, effects, agent features or architecture. The approved normal capture UI and floating recording bar remain unchanged except the status-item behavior. No Studio redesign; only requested timeline styling and functional roundness control. Preserve raw recordings, existing manual edits, project compatibility, timeline interaction, privacy, capture, shared preview/export and MCP contracts. No Electron migration.
+
+The proposed rewrite removes competing automatic focus planners and camera-target heuristics, not indiscriminately the complete LumenDirector module: layouts, captions, cursor tracks, speed mapping, SFX and other independent derivations must survive. Keep the observed smooth zoom motion as a baseline; retain its implementation only where it passes comparative proof. Do not interpret smoothness as evidence of correct target selection.
+
+## 1. Freeze evidence before changing anything
+
+- [ ] Pin current main and reference commits. Inventory every first-party Recordly and Lumen source/test file, read relevant contents with path and line-range coverage ledger; distinguish retrieved from inspected. Review the latest 20 Lumen PRs #57–76, then trace older audio changes and relevant regressions with git history. Do not claim exhaustive review unless evidenced.
+- [ ] Obtain the fourteen original screenshots listed by the owner and original `.lumen` projects with source video, event/AX/viewport sidecars and mic/system tracks. The remote environment cannot read /Users/harshitduggal/capture paths. Use uploaded files or a local Mac runner; redact private screen content from shared proof.
+- [ ] Record matched before/after sessions on M1 8 GB: typing left/right, search, Chrome tabs/address bar, click/drag, hover, silent page, notification, media playback, two opposite-side actions, dropdown, scrolling, multiple displays, window and region capture. Record source timestamps and human labels for intended zoom/abstain, subject rectangle and first/last action.
+- [ ] Freeze approved motion curves, raw cursor trajectory, preview/export frame hashes or visual clips, and actual display presentation cadence. Establish baselines and hold out footage that cannot be used to tune.
+- [ ] Re-run main CI: latest main run 46164804647 was cancelled, as were its six predecessors; last successful run 46134650273 predates #70–76. No claim of a verified green current main.
+- [ ] Reference audit: Recordly zoomSuggestionUtils.ts, cursorInteractionCandidates.ts, cursorPress.ts, zoomRegionUtils.ts, zoomTransition.ts, focusUtils.ts, cursorFollowCamera.ts, cameraTransform.ts, zoomTransform.ts, cursorViewport.ts, native cursor and ScreenCaptureKit capture, crop geometry and associated tests. Determine whether claimed Chrome toolbar cropping is actually automatic in the relevant Recordly path, not just manual crop or window capture. Recordly is AGPL-3.0: no copying code/assets into Lumen absent compatible licensing decision. Independently implement verified behavioral contracts in Swift/Metal. Reference does not establish actual product validation by itself.
+
+## 2. Fix source geometry and inverted cursor first
+
+A camera cannot be accurate if coordinates are wrong. Trace ScreenCaptureKit frame metadata, event tap, AX focused element/caret, window origin, viewport log, source dimensions, Retina scaling, project coordinates, cursor atlas, Metal UV, preview and export. One contract: source pixels, top-left origin, x right, y down, monotonic source seconds. Convert only at API boundaries; store explicit units and transforms; no unlabelled Y flips.
+
+- [ ] Isolate whether inversion is pointer artwork, pointer position, focus target, transform, or multiple failures. CursorAtlas.swift already uses a flipped Quartz CTM and shader quadVS emits top-down coordinates; this alone does not prove which boundary is wrong.
+- [ ] Asymmetric numbered four-corner fixture and non-symmetric cursor glyph with marked hotspot; map points and rectangles through every boundary and reverse mapping. Test stock arrow, hand, text beam, all three exposed packs, captured custom artwork; 1x/2x, negative monitor origins, display/window/region, crop, all aspect ratios and zoom depths.
+- [ ] Correct the first faulty boundary; keep texture orientation and hotspot consistent. Never patch the planner to compensate for a renderer inversion. Exact source-to-canvas and inverse agreement; cursor tip and click effect within one output pixel of independently known target. Preview and export must agree.
+- [ ] Measure static vertical drift and target error on both left/right and top/bottom. Stop here if the coordinate tests fail.
+
+## 3. Delete the legacy automatic targeting system and replace it
+
+### Evidence and intent
+
+Recordly's retrieved auto-suggestion path explicitly filters to explicit interaction candidates, discarding dwell-only heuristics. Lumen Planner.swift currently admits passive visual intents and can replace clicks with visual candidates; Director derives again after background analysis. These are concrete divergence points, not proof of every observed bug. Recordly is an interaction-based deterministic planner, not an AI intent oracle. Determinism is desirable; selecting the wrong target is not.
+
+- [ ] Trace every caller and test of ZoomPlanner, TypingFocus, VisualAutofocus, camera follow paths, activity grids, plan cache and recording-stop seed. Keep activity analysis only for unrelated features such as pause/speed editing. Remove legacy automatic target selection after replacement parity, not before.
+- [ ] One authoritative input stream: source-time mouse down/up, confirmed drag, explicit marker, verified focused editable element and keystroke timestamps. No audio/VAD/notification/hover/wandering pointer/pixel change alone may create or retarget a shot. Visual/AX evidence may corroborate an already-established interaction, never fabricate intent. Ignore synthetic SFX, playback and notification audio completely.
+- [ ] Use same event planner at recording stop and subsequent derivation. If delayed AX evidence revises a target, require exact window/focus identity and source timestamp; never show a speculative wrong-side shot before correction. Missing evidence = remain wide, not pick a random focus. Preserve manual zooms, manual suppression, stable IDs, undo, cuts, speed ramps, imported media and markers. Revalidate ID migration so deleted automatic zooms do not reappear.
+- [ ] Build typed interaction beats: click/press duration, typing burst, verified drag/selection, causal dialog, explicit marker. Filter navigation/control clicks when wide framing is more useful; treat unexplained context switch as abstention. Nearby same-subject beats merge; distant targets never average into an invented center. No per-frame score battle.
+- [ ] Typing: lock first verified field/caret, validate focus epoch, app/window, timestamp, geometry and secure input. Use event time, not stale last pointer position. Unresolved typing stays wide; repeated keystrokes extend same shot, no pan from caret blink or line wrap. New verified field or cut ends ownership. No retroactive unrelated target from pixels.
+- [ ] Define one shot model: stable ID, source interval, target point/rect, evidence kind, scale, origin and optional bounded subject path. Pure deterministic planner, no renderer, audio, GPU, UI or mutable global state. Report rejection reasons in debug-only local diagnostics. Keep existing serialized public schema or explicit migration; no duplicate production planner.
+- [ ] Explicit tests: audio-only and notification-only footage, hover, typing without focus, stale/wrong-window AX, two same-time events, drag across screen, repeated click, clicks at edges, deleted/duplicated/retimed source, manual reservation, long idle, focus loss, blocked/secure typing, sparse/invalid telemetry, partial capture. No tests removed merely to turn CI green; update obsolete passive-autofocus expectations explicitly.
+
+## 4. Preserve cinematic motion, not cinematic mistakes
+
+Separate what to frame from how to move there. Use the existing motion solver as measured baseline and simplify target-to-track interface; remove scene logic that can choose or silently reassign subjects. A shared deterministic trajectory is sampled at output time for live preview, seek and export. Anticipation in offline playback is based on recorded evidence, not guessed live intent.
+
+- [ ] Fixed subject at settled zoom: constant center and scale, no vertical drift or unsolicited follow. Smooth cursor independently of camera; safe-zone follow only during evidenced drag/manual follow, with bounded movement, frozen release target.
+- [ ] Keep critically damped / validated entry and exit shape. Compare with Recordly connected transitions, stable safe-zone framing, zoom envelope and motion blur. Ensure endpoints and first derivatives continuous; bounded velocity/acceleration, no overshoot, no forced teleport. Avoid time compression on distant left-right handoff: widen before re-aiming if both cannot fit. No post-action wrong-side correction.
+- [ ] Preserve independent manual classic and loupe semantics, depth, drag/resize, disable/remove and aspect reframe. Respect target rectangle and webcam avoidance without introducing secondary camera controllers.
+- [ ] Test 30/60/120 output sampling, arbitrary seeks, cuts, reverse scrubbing, pause/resume, variable speed, long sessions; output identical for same time/input. Actual presentation cadence, not only GPU encode timing. Motion blur derives from same transform derivatives and resets at discontinuities.
+- [ ] Require side-by-side approved before/after motion proof. Do not replace smoothness with snap-to-target in pursuit of accuracy.
+
+## 5. True full zoom and roundness
+
+Renderer.swift Geometry.framing currently limits card growth to one gutter and spends remaining zoom on optical magnification. This is a plausible direct cause of the observed partial zoom. Existing tests assert opposite gutter retention; that old contract conflicts with requested full-fill behavior.
+
+- [ ] Define overview as existing composed card, intentional full classic zoom as content covering its target composition viewport when geometrically feasible, and loupe as local magnification retaining surrounding context. Full-fill means no unintended wallpaper gutters within that target, not stretching the source. Explicit split/webcam layout safety exceptions; no accidental webcam/caption coverage.
+- [ ] Derive a single affine transform/crop and shared masking contract. Apply it to screen texture, cursor, highlights, shadows, click effects, privacy masks, manual focus hit-test and optical blur. Do not multiply card and optical zoom twice. Uniform scale, proper crop/aspect, pixel exact bounds and exact return to overview.
+- [ ] Roundness: existing Inspector Radius binds style.cornerRadius, but Style.radii prefers explicit cornerRadii. Expose clear video roundness with effective uniform value, handle old overrides intentionally, range proposed 0–100 pt (bounded by geometry), immediate preview, undo/save/reopen/export consistency. Radius zero truly square. Do not change unrelated Inspector styling.
+- [ ] Test full-fill at all feasible magnifications and centers, non-centered card, arbitrary padding, 16:9/1:1/9:16, zoomed Chrome crop, webcam overlay, split, loupe, return, radius 0/18/100 and mask/pointer alignment. No wrong geometry masked by black background.
+
+## 6. Chrome auto-crop that works on actual recordings
+
+Lumen already has ViewportRecorder polling AXWebArea, CropPlanner and DenseCropTrack; Director comments say offline planner removed. Existing code returns full source if samples missing/invalid/expired. Current failure is unlocalized until actual viewport logs and footage are available.
+
+- [ ] Verify capture selection, AX permission, Chromium accessibility initialization, current window identity, valid web-area and toolbar geometry, viewport sidecar timestamps/flags/sample count, recovery and project reopen. Selected window capture must not follow another foreground window. Exclude DevTools and nested iframes as primary page.
+- [ ] Preserve original capture. Reversible crop to actual content rect; no hardcoded Chrome bar height. Hide tabs/address bar in normal page interactions; reveal only explicit chrome interaction (including typing address and tab change), then return smoothly after interaction. Never crop unrelated apps or browser windows without supported evidence. For missing AX use a separately validated pixel-boundary fallback or remain wide with diagnostic; no silent invented crop.
+- [ ] Resolve crop before camera target containment. Make layout use crop aspect, keep page edges inside source and cursor projection consistent; no sampled source re-expansion reintroducing chrome. Prevent crop mode changes from causing gratuitous zoom or vertical oscillation.
+- [ ] Real fixtures: Chrome normal/fullscreen/maximized/windowed, browser UI variations, bookmarks, multiple tabs/windows, devtools, browser navigation, Retina, moved windows, browser-to-native app, permission denial, old projects without sidecar. Compare exact annotated page bounds and verify actual preview/export frames. Automated geometry tests alone insufficient.
+
+## 7. Requested minimal UI corrections
+
+- [ ] Single status item: remove redundant SwiftUI MenuBarExtra; existing FloatingBarMenuBarToggle must be sole cursor-icon owner. Clicking cursor icon toggles same floating panel; hide button then cursor icon restores it immediately, without opening a Record menu or starting recording. Verify idle/recording/paused, hotkeys, app activation, relaunch, headless, accessibility, monitor switching. Keep approved capture and floating UI appearance.
+- [ ] Timeline: opaque pure black background; eliminate Bayer/dither and empty-lane dots, not pixelated content. Bright solid color pixel blocks and continuous stair-stepped real amplitude. Adjacent waveform columns fill their full time-bin width, no horizontal or vertical cell holes. Quiet/silent recorded portions show minimal baseline; missing media stays distinguishable, no fake signal or painted waveform past actual clip bounds. Voice and music use actual samples, preserve timeline mapping and labels, cuts, playhead and all hit-testing. One raster path; no per-frame SwiftUI rebuild or expensive repeated decoding.
+- [ ] Visual pixel proof at 1x/2x and viewport zoom levels; check black/bright contrast, no empty-grid noise, full waveform continuity across actual recorded media, no change to editing semantics. Defer general Studio UI and editing redesign.
+
+## 8. Restore real on-device Studio audio only after visual core passes
+
+DeepFilterNet.swift already implements a DeepFilterNet3 subprocess and spectral-gate fallback; ProcessedVoice.swift calls it and persists caches. The existing model was not shown to have been removed. Need prove availability, packaged execution, selected route and actual audible quality. No additional modes, no cloud, no fake neural claims.
+
+- [ ] Read older audio PRs, resource manifests, Package.swift, packaging/signature pipeline and binary provenance. Check executable, arm64 architecture, bundled model/license/version, executable bits, runtime dependencies and valid input/output; exercise installed app, not only source checkout. Verify real model inference in release CI with noise fixture, exact sample count and known latency. Never claim spectral fallback is AI.
+- [ ] Single microphone processing pipeline: 48 kHz, finite normalized samples, conservative highpass, real DF3 enhancement, measured declick/dereverb only if needed, speech-preserving dynamics, loudness and limiter. No double denoise, no default voice pitch alteration or pumping. Keep raw track and mix routing; system audio/music/generated sounds must never be passed through mic denoiser. Preserve exact source sample alignment and original offset after latency compensation.
+- [ ] Identify why user hears unprocessed noise: fallback errors, bundle path, invalid output, timeout, stale preview cache, raw/processed switching or mix route. Log local engine/result/latency, include actual model identity in cache key, never persist a degraded result under a successful neural key, invalidate old cache correctly, handle replacement and retry without blocking UI. Distinguish failure from success; safe raw/fallback is preferable to damaged speech, but never label it cleaned.
+- [ ] Corpus: clean speech, fans, keyboard, HVAC, background room and hallway, competing speech, low/high levels, quiet intervals, short/long recordings, external mic. Paired clean/noisy mixtures for objective comparison and blind human listening, including actual owner recordings. Set targets against baseline: intelligibility and noise reduction without voice damage; exact length, no clipping, no timing drift, no uploads. Complete cancellation and bounded memory on M1. Perfect noise removal is not physically guaranteed when speech/noise overlap.
+- [ ] Preview/export/stem/transcription share correct processed source and cache semantics; acceptance requires installed application listening and independently measured improvement. User-facing experience remains one always-on Studio chain, no mode selector.
+
+## 9. Preserve the remainder of the core
+
+- [ ] Classic/manual/loupe editability, camera layouts (fullscreen/split/overlay/screen-only/cutout), face tracking, silence hiding, aspect reframing and captions remain regression-tested.
+- [ ] Capture display/window/region, mic/system/webcam, crash recovery, privacy, offline operation and export retain supported behavior. USB iPhone/iPad capture and device mockup must not be marketed as working until genuine hardware recording succeeds; earlier audit lists this as unsupported.
+- [ ] Transcript deletion, filler/pause removal, time-map edits, local transcription, captions, backgrounds/presets, agent edits and revision safety: keep non-destructive ownership; no broad rewrite unrelated to core failure. Verify manually after core work; report defects separately, not hide them behind this rewrite.
+
+## 10. Acceptance and release ledger
+
+Proposed targets, not measured results. Owner-approved footage is the release gate. Test suites complement, not replace, real recordings.
+
+| Gate | Proposed pass criterion |
+|---|---|
+| Intent precision / recall | >=95% precision, >=90% recall on held-out human-labeled intentional actions; report denominators, misses, uncertainty |
+| False shots | Zero in scripted audio-only, notification-only, hover-only, idle controls |
+| Typing | No wrong-side target on verified field; first keystroke within intended viewport, stable ownership, no unrelated migration |
+| Coordinates | All asymmetric corner/shape cases correct; hotspot within one output pixel |
+| Motion | No overshoot, visible jump or uncommanded settled drift; actual 1080p60 presentation p99 interval <=18 ms in controlled M1 run; owner compares smoothness |
+| Full zoom | No unintended uncovered viewport at intended feasible full-fill; exact overview recovery; preview/export parity |
+| Browser | Actual Chrome chrome absent in labeled page-work spans, revealed only when intentional, valid cursor/target mapping |
+| Waveform | No gaps inside valid media, real peaks, true silence and missing-media distinction, pure black no dot background |
+| Audio | Proven actual DF3 execution, exact sample length and sync, improved noise on paired corpus and blind listening without material voice degradation |
+| Integrity | Exact-head green native CI, old projects open, edits/undo/save/reopen, export and recovery; no silently skipped release proof |
+
+Execution order after approval: evidence + coordinate fixes → one planner replacement → motion/full-fill → Chrome crop → narrow UI fixes → real audio → full regression and native acceptance. One implementation branch and small independently reviewable changes, each with regression evidence; do not merge unverified code. Do not mark unchecked items complete or delete legacy systems until replacement and rollback are proven. No further feature additions until owner accepts the fundamental zoom/intent/motion behavior.
+
+---
+
+# Historical reconstruction ledger (retained verbatim)
+
 # Lumen 2.0 — Core backend reconstruction
 
 ## Mission
