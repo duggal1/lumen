@@ -176,7 +176,7 @@ private struct RecordingRow: View {
         HStack(spacing: Space.s3) {
             Button(action: open) {
                 HStack(spacing: Space.s3) {
-                    ProjectThumb(url: row.url)
+                    ProjectThumb(url: row.url, revision: row.revision)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(row.name).font(AppType.label).tracking(-0.1).foregroundStyle(Tok.text).lineLimit(1)
                         HStack(spacing: Space.s1) {

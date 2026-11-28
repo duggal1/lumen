@@ -29,6 +29,7 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
         let dropped: Int
         let unreadable: Bool
         let appUsage: [RecordedAppUsage]
+        var revision: Int = 0
         /// Capture pixels, named the way a person would name the output.
         var output: String {
             guard width > 0 else { return "—" }
@@ -223,7 +224,8 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
                               fps: meta?.source.fps ?? 0,
                               dropped: meta?.droppedFrames ?? 0,
                               unreadable: meta == nil || !FileManager.default.fileExists(atPath: u.appendingPathComponent("screen.mov").path),
-                              appUsage: (try? JSONDecoder().decode([RecordedAppUsage].self, from: Data(contentsOf: u.appendingPathComponent("app-usage.json")))) ?? [])
+                              appUsage: (try? JSONDecoder().decode([RecordedAppUsage].self, from: Data(contentsOf: u.appendingPathComponent("app-usage.json")))) ?? [],
+                              revision: file?.revision ?? 0)
                 }.sorted { $0.date > $1.date }
             }.value
             self.projects = rows
