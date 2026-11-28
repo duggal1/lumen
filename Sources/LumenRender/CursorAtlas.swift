@@ -491,7 +491,16 @@ public final class CursorAtlas {
             func px(_ x: Int, _ y: Int) -> CGRect {
                 CGRect(x: 4 + CGFloat(x) * cell, y: 2 + CGFloat(y) * cell, width: cell, height: cell)
             }
-            return SIMD2<Double>(6 + Double(cell) / 2, 6 + Double(cell) / 2)
+            // The path used to calculate cells without painting them.
+            c.setFillColor(paper)
+            for (x, y) in points {
+                for dy in -1...1 {
+                    for dx in -1...1 { c.fill(px(x + dx, y + dy)) }
+                }
+            }
+            c.setFillColor(ink)
+            for (x, y) in points { c.fill(px(x, y)) }
+            return SIMD2<Double>(5, 3)
         }
         if pack == .outline {
             // A sharp hollow arrow, with a real tip and a distinct tail.

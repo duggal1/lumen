@@ -444,10 +444,9 @@ enum CameraSolver {
         var chainStart = baked[0].segment.start
         for i in 1..<baked.count {
             let gap = baked[i].segment.start - baked[i - 1].segment.end
-            let previous = baked[i - 1]
-            let next = baked[i]
-            let distance = max(abs(previous.center.x - next.center.x), abs(previous.center.y - next.center.y))
-            let far = gap > mergeHorizon || (distance > 0.32 && previous.segment.origin == .auto && next.segment.origin == .auto)
+            // Keep the established continuous bridge for close interactions.
+            // Distance affects the pan duration, not whether we pump to 1x.
+            let far = gap > mergeHorizon
             let runOver = baked[i].segment.start - chainStart >= chainLimit
             // A long held response does not require a forced zoom-out
             // immediately before its next subject. Bridge at the boundary.
@@ -807,7 +806,9 @@ enum CameraSolver {
                 // duration that grows with the distance (quintic jerk ~ d/T³).
                 let rd = max(abs(legTargetCenter.x - legStartCenter.x),
                              abs(legTargetCenter.y - legStartCenter.y))
-                legReaimT = max(legRiseT, 0.35, sqrt(max(rd, 0)) * 1.1)
+                let typing = activeIndex >= 0 && activeIndex < baked.count &&
+                    kinds[baked[activeIndex].segment.id] == .typing
+                legReaimT = typing ? legRiseT : max(legRiseT, 0.35, sqrt(max(rd, 0)) * 1.1)
             }
             let sel = tickTargets(baker, activeAt: activeAt, k: k,
                                   scaleSpring: scaleSpring,
