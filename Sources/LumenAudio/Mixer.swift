@@ -758,7 +758,7 @@ public final class AudioMixer: @unchecked Sendable {
         for i in left.indices { left[i] += sfx.l[i]; right[i] += sfx.r[i] }
     }
 
-    /// Fast, bounded raw program for any seek position, while the canonical
+    /// Bounded program for any seek position, while the canonical
     /// enhanced mix is produced independently. Every sample is evaluated on
     /// the same output clock; no decode from the beginning of a long file.
     public func previewWindow(_ tl: Timeline, at time: Double, seconds: Double = 4,
@@ -843,6 +843,17 @@ public final class AudioMixer: @unchecked Sendable {
                 let source = extraSource(index)
                 mixRecorded(url: source.url, provided: source.samples, providedRight: nil, offset: source.offset,
                             gainDb: a.micGainDb + a.voiceBoostDb, mono: true, muteRamps: a.muteMicInRamps)
+            }
+        }
+        // At this boundary the two channels contain only the mono microphone
+        // bus. Clean it once per playback window, before adding stereo media.
+        if a.micMode != .off, left.contains(where: { $0 != 0 }) {
+            guard cancelled?() != true else { return nil }
+            let clean = denoiser.process(left)
+            guard cancelled?() != true else { return nil }
+            if clean.count == count, clean.allSatisfy(\.isFinite) {
+                left = clean
+                right = clean
             }
         }
         mixRecorded(url: systemURL, provided: sys, providedRight: sysRight, offset: sysOffset,

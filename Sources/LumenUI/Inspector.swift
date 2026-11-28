@@ -164,12 +164,7 @@ struct Inspector: View {
                 if m.timeline.style.paddingInsets == nil {
                     StudioSliderRow(label: "Padding", v: m.bind(\.style.padding), range: 0...0.2, fmt: { "\(Int($0 * 100))%" })
                 }
-                StudioSliderRow(label: "Video roundness", v: Binding(get: { m.timeline.style.cornerRadius }, set: { value in
-                    m.edit(coalesce: true) { timeline in
-                        timeline.style.cornerRadius = value
-                        timeline.style.cornerRadii = nil
-                    }
-                }), range: 0...100, fmt: { "\(Int($0)) pt" }, live: true)
+                StudioSliderRow(label: "Video corners", v: m.bind(\.style.uniformVideoRadius), range: 0...120, fmt: { "\(Int($0))" }, live: true)
                 StudioToggleRow(label: "Frame", on: m.bind(\.style.innerBorder))
                 if m.timeline.style.innerBorder {
                     StudioSliderRow(label: "Weight", v: m.bind(\.style.frameWeight), range: 0...4, fmt: { "\(Int($0)) pt" }, live: true)

@@ -47,6 +47,7 @@ struct TimelineStrip: View {
         }
         .frame(height: Lanes.total)
         .background(RoundedRectangle(cornerRadius: 16).fill(Color.black))
+        .environment(\.colorScheme, .dark)
     }
 
     private func timelineContent(width: CGFloat) -> some View {

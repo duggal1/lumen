@@ -133,6 +133,10 @@ public struct Style: Codable, Equatable, Sendable {
     public var backgroundImagePath: String? = "paintings/claude-monet/claude-monet_water-lilies-agapanthus_cma-136510.webp"
     public var aspectRatio: Double { customAspect ?? canvas.ratio }
     public var insets: EdgeInsetsN { paddingInsets ?? EdgeInsetsN(all: padding) }
+    public var uniformVideoRadius: Double {
+        get { cornerRadius }
+        set { cornerRadius = newValue; cornerRadii = nil }
+    }
     public var radii: CornerRadii { cornerRadii ?? CornerRadii(all: cornerRadius) }
     enum CodingKeys: String, CodingKey {
         case background, colors, gradientAngle, canvasPresetID, canvasSpeed, ditherCell, ditherDensity, contentScale, ditherSaturation, padding, cornerRadius, shadow, innerBorder, canvas, paddingInsets, cornerRadii, customAspect, wallpaperBlur, backgroundImagePath, imageOpacity, imageContrast, imageBrightness, frameWeight

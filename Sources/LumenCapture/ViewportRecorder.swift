@@ -82,11 +82,14 @@ public final class ViewportRecorder: @unchecked Sendable {
         defer { os_signpost(.end, log: signpost, name: "viewport.poll") }
         let sys = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(sys, 0.05)
-        guard let app = element(sys, kAXFocusedApplicationAttribute as CFString) else { return emit(t, front: false) }
-        var pid: pid_t = 0
-        _ = AXUIElementGetPid(app, &pid)
-        guard let bid = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
-              Self.browsers.contains(bid) else { return emit(t, front: false) }
+        guard let front = NSWorkspace.shared.frontmostApplication,
+              let bid = front.bundleIdentifier, Self.browsers.contains(bid) else {
+            cachedWeb = nil
+            lastWindow = nil
+            return emit(t, front: false)
+        }
+        let pid = front.processIdentifier
+        let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.08)
         if pid != enabledPID {
             enabledPID = pid; cachedWeb = nil; warnedNoWeb = false
@@ -96,7 +99,7 @@ public final class ViewportRecorder: @unchecked Sendable {
             }
         }
         guard let win = element(app, kAXFocusedWindowAttribute as CFString) ?? element(app, kAXMainWindowAttribute as CFString),
-              let winFrame = frame(of: win) else { return emit(t, front: true) }
+              let winFrame = frame(of: win) else { return emitWindowFallback(t, pid: pid) }
         if let lw = lastWindow, !CFEqual(lw, win) { cachedWeb = nil }
         lastWindow = win
 
@@ -110,12 +113,30 @@ public final class ViewportRecorder: @unchecked Sendable {
             warnedNoWeb = true
             logger.warning("No AXWebArea for \(bid, privacy: .public); browser crop disabled for this window")
         }
+        if webFrame == nil {
+            webFrame = WindowContent.resolveContent(windowID: kCGNullWindowID, processID: pid, frame: winFrame)?.rect
+        }
         var ui = false
         if let wf = webFrame, let fe = element(sys, kAXFocusedUIElementAttribute as CFString), let ff = frame(of: fe),
            ff.width > 0, ff.height > 0 {
             ui = !wf.contains(CGPoint(x: ff.midX, y: ff.midY))
         }
         emit(t, front: true, window: winFrame, web: webFrame, ui: ui)
+    }
+
+    private func emitWindowFallback(_ t: Double, pid: pid_t) {
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        for window in windows {
+            guard window[kCGWindowOwnerPID as String] as? pid_t == pid,
+                  window[kCGWindowLayer as String] as? Int == 0,
+                  let id = window[kCGWindowNumber as String] as? UInt32,
+                  let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+                  rect.width >= 240, rect.height >= 135 else { continue }
+            let page = WindowContent.contentRect(windowID: id, processID: pid, frame: rect)
+            return emit(t, front: true, window: rect, web: page)
+        }
+        emit(t, front: true)
     }
 
     private func emit(_ t: Double, front: Bool, window: CGRect? = nil, web: CGRect? = nil, ui: Bool = false) {

@@ -48,13 +48,6 @@ final class TimelineDitherRenderer {
     static let glowPad = 6
     private static let rowsPerLane = Int(laneHeight / pitch) // 10
     private static let space = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
-    /// Bayer 4×4, in the same order as Clove.
-    private static let bayer: [Float] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map { (Float($0) + 0.5) / 16 }
-
-    /// Clove's `StorageHue` set, expressed in the same Display P3 space the
-    /// pasted renderer draws into. Media roles keep their identity: clips
-    /// blue, imports green, zoom orange, clicks violet, voice cyan, music pink,
-    /// cuts rose, system grey.
     static let hues: [(Double, Double, Double)] = [
         (0.349, 0.612, 1.000), // 0 clip / blue
         (0.436, 0.855, 0.453), // 1 import / green
@@ -77,7 +70,7 @@ final class TimelineDitherRenderer {
     private let cols: Int
     private let rows: Int
     private let colors: [RGB]
-    private let empty: RGB, emptyAlpha: Float, seam: CGColor
+    private let seam: CGColor
 
     private let cellsWidth: Int, cellsHeight: Int
     private let cells: UnsafeMutablePointer<UInt8>
@@ -92,8 +85,6 @@ final class TimelineDitherRenderer {
         rows = Self.rowsPerLane * Self.lanes
         let palette = Self.hues
         colors = palette.map { RGB(r: Float($0.0 * 255), g: Float($0.1 * 255), b: Float($0.2 * 255)) }
-        empty = isDark ? RGB(r: 255, g: 255, b: 255) : RGB(r: 0, g: 0, b: 0)
-        emptyAlpha = isDark ? 18 : 24
         seam = isDark ? CGColor(gray: 1, alpha: 0.6) : CGColor(gray: 0, alpha: 0.22)
         cellsWidth = Int((self.width * self.scale).rounded())
         cellsHeight = Int((height * self.scale).rounded())
@@ -118,10 +109,7 @@ final class TimelineDitherRenderer {
         let pitch = Float(Self.pitch)
         let s = Float(scale)
         let px = s * pitch
-        let lit = max(2, Int((3 * s).rounded()))
-        let dim = max(1, Int((1.5 * s).rounded()))
-        let litOff = Int(((px - Float(lit)) / 2).rounded())
-        let dimOff = Int(((px - Float(dim)) / 2).rounded())
+        let block = max(1, Int(px.rounded()))
         memset(cells, 0, cellsWidth * cellsHeight * 4)
 
         // Per-lane column ownership, resolved once per frame.
@@ -140,33 +128,18 @@ final class TimelineDitherRenderer {
         for lane in 0..<Self.lanes {
             let owners = resolved[lane]
             if lane == 3 || lane == 4 {
-                // Preserve the lane's 40 pt height and 4 pt time lattice.
-                // A finer vertical amplitude grid makes the real waveform
-                // readable even at quiet levels, without inventing signal.
-                let cell = max(1, Int((2 * s).rounded()))
-                let gap = cell
-                let labelSpace: Float = lane == 4 ? 12 : 0
-                let middle = Int((topF + Float(lane) * laneF + laneF / 2 + labelSpace / 2) * s)
-                let maxSteps = max(1, Int((laneF / 2 - 2 - labelSpace / 2) * s) / gap)
-                let c = colors[lane == 3 ? 4 : 5]
+                let middle = Int((topF + Float(lane) * laneF + laneF / 2) * s)
+                let maxSteps = max(1, Int(laneF / pitch / 2))
+                let color = colors[lane == 3 ? 4 : 5]
                 let peaks = lane == 3 ? f.peaks : f.musicPeaks
-                for col in 0..<cols {
-                    guard owners[col] >= 0, col < peaks.count, peaks[col].isFinite else { continue }
-                    let peak = min(max(peaks[col], 0), 1)
+                for col in owners.indices where owners[col] >= 0 && col < peaks.count {
+                    guard peaks[col].isFinite else { continue }
+                    let steps = Int((sqrt(min(max(peaks[col], 0), 1)) * Float(maxSteps)).rounded())
                     let x = Int((insetF + Float(col) * pitch) * s)
-                    let nextX = Int((insetF + Float(col + 1) * pitch) * s)
-                    let steps = Int((peak * Float(maxSteps)).rounded(.up))
-                    for dx in stride(from: x, to: nextX, by: cell) {
-                        let side = min(cell, nextX - dx)
-                        if steps == 0 {
-                            // Silence is a baseline, not invented amplitude.
-                            put(dx, middle, side, c.r, c.g, c.b, 120)
-                        } else {
-                            for step in 0..<steps {
-                                put(dx, middle - (step + 1) * gap, side, c.r, c.g, c.b, 255)
-                                put(dx, middle + step * gap, side, c.r, c.g, c.b, 255)
-                            }
-                        }
+                    if steps == 0 {
+                        put(x, middle, block, color.r, color.g, color.b, 210, height: max(1, Int(s)))
+                    } else {
+                        put(x, middle - steps * block, block, color.r, color.g, color.b, 255, height: 2 * steps * block)
                     }
                 }
                 continue
@@ -174,21 +147,17 @@ final class TimelineDitherRenderer {
             for r in 0..<Self.rowsPerLane {
                 for col in 0..<cols {
                     var want = owners[col]
-                    var base: Float = 1
                     // Clicks are one tall violet slat in the events band.
-                    if lane == 2, f.clicks.contains(col) { want = 3; base = 1 }
+                    if lane == 2, f.clicks.contains(col) { want = 3 }
 
                     let xf = insetF + Float(col) * pitch
                     let x0 = Int(xf * s)
                     let laneTop = topF + Float(lane) * laneF
                     let yf = laneTop + Float(r) * pitch
                     let y0 = Int(yf * s)
-                    guard want >= 0 else { continue }
                     guard colors.indices.contains(want) else { continue }
                     let c = colors[want]
-                    // Bright, mirrored audio amplitude; the other lanes keep
-                    // their existing Bayer identity and media-role hues.
-                    put(x0 + litOff, y0 + litOff, lit, c.r, c.g, c.b, 255)
+                    put(x0, y0, block, c.r, c.g, c.b, 255)
                 }
             }
         }
@@ -239,11 +208,11 @@ final class TimelineDitherRenderer {
     }
 
     @_optimize(speed) @inline(__always)
-    private func put(_ x0: Int, _ y0: Int, _ size: Int, _ r: Float, _ g: Float, _ b: Float, _ a: Float) {
+    private func put(_ x0: Int, _ y0: Int, _ size: Int, _ r: Float, _ g: Float, _ b: Float, _ a: Float, height: Int? = nil) {
         let alpha = max(0, min(255, a)), f = alpha / 255
         let pr = UInt8(min(255, r * f)), pg = UInt8(min(255, g * f)), pb = UInt8(min(255, b * f))
         let pa = UInt8(alpha)
-        let xe = min(cellsWidth, x0 + size), ye = min(cellsHeight, y0 + size)
+        let xe = min(cellsWidth, x0 + size), ye = min(cellsHeight, y0 + (height ?? size))
         guard x0 >= 0, y0 >= 0, x0 < xe, y0 < ye else { return }
         for y in y0..<ye {
             var o = (y * cellsWidth + x0) * 4
