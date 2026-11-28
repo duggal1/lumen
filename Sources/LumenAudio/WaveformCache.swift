@@ -32,12 +32,25 @@ public actor MusicWaveformCache {
     private var order: [WaveformSourceVersion] = []
     private var jobs: [WaveformSourceVersion: Task<MusicWaveform, Error>] = [:]
     private var bytes = 0
+    private var latest: [String: WaveformSourceVersion] = [:]
 
     public init(byteBudget: Int = 24 * 1024 * 1024) { budget = max(0, byteBudget) }
 
     public func waveform(for version: WaveformSourceVersion) async throws -> MusicWaveform {
+        guard try WaveformSourceVersion.inspect(URL(fileURLWithPath: version.path)) == version else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        if let previous = latest[version.path], previous != version {
+            jobs[previous]?.cancel()
+            remove(previous)
+        }
+        latest[version.path] = version
         if let existing = values[version] { touch(version); return existing }
-        if let job = jobs[version] { return try await job.value }
+        if let job = jobs[version] {
+            let result = try await job.value
+            guard latest[version.path] == version else { throw CancellationError() }
+            return result
+        }
         let job = Task.detached(priority: .utility) {
             let url = URL(fileURLWithPath: version.path)
             guard try WaveformSourceVersion.inspect(url) == version else { throw CocoaError(.fileReadCorruptFile) }
@@ -46,15 +59,24 @@ public actor MusicWaveformCache {
             return waveform
         }
         jobs[version] = job
-        defer { jobs[version] = nil }
+        defer {
+            jobs[version] = nil
+            if latest[version.path] == version, values[version] == nil { latest[version.path] = nil }
+        }
         let result = try await job.value
-        // A path retains only its latest decoded version.
-        for old in order.filter({ $0.path == version.path && $0 != version }) { remove(old) }
+        guard latest[version.path] == version,
+              try WaveformSourceVersion.inspect(URL(fileURLWithPath: version.path)) == version else {
+            throw CancellationError()
+        }
+        // A path retains only its latest admitted decoded version.
         if result.storageBytes <= budget {
             values[version] = result
             bytes += result.storageBytes
             touch(version)
-            while bytes > budget, let oldest = order.first { remove(oldest) }
+            while bytes > budget, let oldest = order.first {
+                remove(oldest)
+                if jobs[oldest] == nil, latest[oldest.path] == oldest { latest[oldest.path] = nil }
+            }
         }
         return result
     }
