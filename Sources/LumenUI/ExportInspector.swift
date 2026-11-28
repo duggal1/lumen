@@ -100,6 +100,20 @@ struct ExportInspector: View {
                               options: ExportRate.allCases.map { ($0, $0.rawValue == "Source" ? "Source" : "\($0.rawValue) fps", Self.rateIcon($0)) })
                         .frame(width: 132)
                 }
+            } else {
+                StudioRow(label: "GIF size") {
+                    StudioPicker(sel: model.exportBinding(\.gifWidth),
+                                 options: [480, 640, 800, 1080].map { ($0, "\($0) px", "film") })
+                        .frame(width: 132)
+                }
+                StudioRow(label: "Frame rate") {
+                    StudioPicker(sel: model.exportBinding(\.gifFPS),
+                                 options: [10, 15, 20, 24, 30].map { ($0, "\($0) fps", "film") })
+                        .frame(width: 132)
+                }
+                StudioRow(label: "Loop") {
+                    StudioToggle(on: model.exportBinding(\.gifLoop), label: "Loop GIF")
+                }
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }

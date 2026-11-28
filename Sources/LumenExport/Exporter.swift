@@ -229,6 +229,11 @@ public enum Exporter {
         writer.startSession(atSourceTime: .zero)
         guard let pool = adaptor.pixelBufferPool else { throw ExportError.writer("no pixel buffer pool") }
 
+        // A held recording frame can be reused only when every visual
+        // input is invariant. Effects or uncertain evidence take the existing
+        // full renderer; output timestamps still advance at the selected FPS.
+        let route = ExportRenderRoute.select(tl)
+        var held: (sourceID: UInt64, latch: Latch, buffer: CVPixelBuffer)?
         var pending: [(Latch, CVPixelBuffer, Int)] = []
         func flush(_ item: (Latch, CVPixelBuffer, Int)) async throws {
             let waitStart = HostClock.now()
@@ -268,6 +273,11 @@ public enum Exporter {
             let (sf, wf) = try await reader.frames(atOutput: t, timeline: tl)
             os_signpost(.end, log: exportLog, name: "export.decode")
             decodeSeconds += HostClock.now() - readStart
+            if route == .heldFrameReuse, let held, held.sourceID == sf.id {
+                pending.append((held.latch, held.buffer, i))
+                if pending.count >= 3 { try await flush(pending.removeFirst()) }
+                continue
+            }
             var pbo: CVPixelBuffer?
             CVPixelBufferPoolCreatePixelBuffer(nil, pool, &pbo)
             guard let pb = pbo else { throw ExportError.render }
@@ -285,6 +295,7 @@ public enum Exporter {
             os_signpost(.end, log: exportLog, name: "export.composite")
             compositeSeconds += HostClock.now() - compositeStart
             pending.append((latch, pb, i))
+            if route == .heldFrameReuse { held = (sf.id, latch, pb) }
             // Metal has three in-flight uniform slots. Keep the encode queue full
             // without retaining an unbounded number of decoded pixel buffers.
             if pending.count >= 3 { try await flush(pending.removeFirst()) }
@@ -465,18 +476,21 @@ public enum Exporter {
         }
     }
 
-    /// GIF via ImageIO (its own palette quantization). Capped at 800 px wide and 15 fps.
+    /// GIF via ImageIO's native palette quantization. Smaller dimensions and
+    /// lower sampling rates are explicit user choices, never silent degradation.
     public static func gif(session: ProjectSession, timeline tl: Timeline, to url: URL,
+                           options: GIFExportOptions = GIFExportOptions(),
                            progress: @escaping @Sendable (ExportProgress) -> Void) async throws {
         guard tl.derived != nil else { throw ExportError.noTimeline }
-        let w = 800, h = (Int((Double(w) / tl.style.aspectRatio).rounded()) + 1) & ~1, fps = 15
+        let (w, h) = options.dimensions(aspect: tl.style.aspectRatio)
+        let fps = options.fps
         let total = max(Int(ceil(tl.compositionDuration * Double(fps) - 1e-8)), 1)
         let renderer = try Renderer(); renderer.setCustomCursors(session.cursors)
         let reader = try await session.makeExportFrameReader()
         let staged = url.deletingLastPathComponent().appendingPathComponent(".lumen-gif-\(UUID().uuidString).gif")
         defer { try? FileManager.default.removeItem(at: staged) }
         guard let dest = CGImageDestinationCreateWithURL(staged as CFURL, UTType.gif.identifier as CFString, total, nil) else { throw ExportError.writer("gif") }
-        CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+        CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: options.loop ? 0 : 1]] as CFDictionary)
         for i in 0..<total {
             try Task.checkCancellation()
             let pb = try await FrameImage.renderFrame(renderer: renderer, session: session, timeline: tl, t: Double(i) / Double(fps), canvas: SIMD2(w, h), fps: Double(fps), reader: reader)
