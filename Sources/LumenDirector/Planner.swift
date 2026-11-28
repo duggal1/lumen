@@ -458,7 +458,9 @@ enum ZoomPlanner {
                 // tighter than a control's so a sheet still reads as close.
                 s = adaptiveScale(r, at: i.t, marginW: 1.18, marginH: 1.18)
             case .click, .typing, .marker:
-                if let r = i.frameRect ?? i.rect, r.width > 1, r.height > 1 {
+                if let r = i.frameRect, r.width > 1, r.height > 1 {
+                    // Only a resolved subject rectangle controls depth. A broad
+                    // popup around an explicit click is not the clicked target.
                     // The whole field is the subject of a typing shot; the
                     // camera does not move during it, so every caret position
                     // inside the field must stay in the viewport.

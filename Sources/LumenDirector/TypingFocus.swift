@@ -71,7 +71,9 @@ enum TypingFocus {
         if let anchor = frame.anchor {
             let sampledAt = anchor.sampledAt
             guard sampledAt.isFinite, sampledAt <= time + 0.25, time - sampledAt <= 0.5 else { return nil }
-        } else if let sampledAt = frame.sampledAt {
+        } else if let sampledAt = frame.sampledAt, sampledAt != 0 {
+            // Legacy unanchored projects used zero for an unknown sample time.
+            // Current anchored capture still requires event-local freshness.
             guard sampledAt.isFinite, sampledAt <= time + 0.25, time - sampledAt <= 0.5 else { return nil }
         }
         let rect = CGRect(x: frame.x, y: frame.y, width: frame.w, height: frame.h).intersection(bounds)

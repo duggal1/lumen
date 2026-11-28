@@ -309,7 +309,7 @@ public enum Director {
         if cancelled() { return nil }
         let size = SIMD2(Double(src.width), Double(src.height))
         let viewport = DenseCropTrack(hz: viewportPlan.track.hz,
-                                      rects: viewportPlan.track.rects.count > 1 ? viewportPlan.track.rects : [])
+                                      rects: input.viewportSamples.isEmpty && viewportPlan.track.rects.count == 1 ? [] : viewportPlan.track.rects)
         // The camera clamps against the same aspect the renderer draws: the
         // renderer samples/draws `CropSpace.baseView(crop, drawAspect)`, so the
         // camera's view and clamp use the drawn quad's aspect — never the

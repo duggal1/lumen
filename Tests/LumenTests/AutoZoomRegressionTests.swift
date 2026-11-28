@@ -21,7 +21,7 @@ import LumenRender
     }
 }
 
-@Test func oversizedPopupDoesNotForceCursorFollow() {
+@Test func oversizedPopupDoesNotForceCursorFollow() throws {
     let src = SourceInfo(width: 1920, height: 1080, fps: 60, duration: 6, backingScale: 1, originX: 0, originY: 0)
     var tl = Timeline(duration: 6)
     tl.audio.speedRampsAuto = false
@@ -29,7 +29,8 @@ import LumenRender
     let popup = AXFrame(x: 0, y: 0, w: 960, h: 540)
     tl = Director.derive(tl, input: DirectorInput(events: [click], source: src, ax: [popup]), revision: 1)
     #expect(tl.zoom.count == 1)
-    if case .fixed(let x, let y) = tl.zoom[0].focus {
+    let shot = try #require(tl.zoom.first)
+    if case .fixed(let x, let y) = shot.focus {
         #expect(abs(x - 850.0 / 1920) < 0.001)
         #expect(abs(y - 300.0 / 1080) < 0.001)
     } else {

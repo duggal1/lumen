@@ -313,7 +313,7 @@ public enum CropPlanner {
                 let firstKey = inp.keys[first], lastKey = inp.keys[keyIndex - 1]
                 let reveal = s.uncrop == .chromeTyping ? min(st, firstKey) : firstKey
                 let release = s.uncrop == .chromeTyping ? max(last, lastKey) : lastKey
-                raw.append((reveal - s.uncropLead, release + s.holdAfterTyping))
+                raw.append((reveal - max(s.uncropLead, s.uncropDuration), release + s.holdAfterTyping))
             }
             start = nil
         }
@@ -330,7 +330,7 @@ public enum CropPlanner {
             var group: [Double] = []
             func flush() {
                 if group.count >= 4, let f = group.first, let l = group.last {
-                    raw.append((f - s.uncropLead, l + s.holdAfterTyping))
+                    raw.append((f - max(s.uncropLead, s.uncropDuration), l + s.holdAfterTyping))
                 }
                 group = []
             }
@@ -340,7 +340,7 @@ public enum CropPlanner {
             }
             flush()
         }
-        for c in inp.uiClicks { raw.append((c - s.uncropLead, c + s.holdAfterUIClick)) }
+        for c in inp.uiClicks { raw.append((c - max(s.uncropLead, s.uncropDuration), c + s.holdAfterUIClick)) }
         raw.sort { $0.0 < $1.0 }
         var merged: [(Double, Double)] = []
         let gap = s.uncropDuration + s.recropDuration + 0.4
