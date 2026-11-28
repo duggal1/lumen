@@ -154,6 +154,7 @@ enum TimelineSelection: Equatable {
     private let pipeline = DerivePipeline()
     private var published = -1.0
     private var replanTask: Task<Void, Never>?
+    private var thumbnailTask: Task<Void, Never>?
     private var analysisTask: Task<Void, Never>?
     private var analysisGeneration = 0
     private var transcriptGeneration = 0
@@ -330,6 +331,7 @@ enum TimelineSelection: Equatable {
             // Retain the existing immutable derived tracks on mix-only edits.
             // Publish the new audio settings before restarting playback work.
             session.save(new)
+            scheduleThumbnail()
             if audioChanged, !needsInitialMix {
                 invalidateAudio()
                 scheduleIdleMaster()
@@ -463,6 +465,7 @@ enum TimelineSelection: Equatable {
                 self.clock.seek(t)
             }
             if self.privacyAnalysisComplete { self.privacyScanning = false; self.privacyDeadline?.cancel() }
+            self.scheduleThumbnail()
         }
     }
 
@@ -1215,6 +1218,19 @@ enum TimelineSelection: Equatable {
             tl.zoom[i].focus = bounds
             tl.zoom[i].scale = targetScale
             tl.zoom[i].origin = .manual
+        }
+    }
+
+    private func scheduleThumbnail() {
+        thumbnailTask?.cancel()
+        guard privacyAnalysisComplete, privacyScanError == nil, !privacyScanning,
+              timeline.derived != nil else { return }
+        let snapshot = timeline, session = session
+        thumbnailTask = Task.detached(priority: .utility) {
+            do {
+                try await Task.sleep(for: .seconds(2))
+                try await CompositionThumbnail.write(session: session, timeline: snapshot)
+            } catch { /* A stale or failed thumbnail never changes the project. */ }
         }
     }
 
