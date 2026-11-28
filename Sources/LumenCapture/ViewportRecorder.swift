@@ -94,7 +94,8 @@ public final class ViewportRecorder: @unchecked Sendable {
         if pid != enabledPID {
             enabledPID = pid; cachedWeb = nil; warnedNoWeb = false
             if Self.chromium.contains(bid) {
-                AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue as CFTypeRef)
+                _ = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue as CFTypeRef)
+                _ = AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue as CFTypeRef)
             }
         }
         guard let win = element(app, kAXFocusedWindowAttribute as CFString) ?? element(app, kAXMainWindowAttribute as CFString),
@@ -106,7 +107,7 @@ public final class ViewportRecorder: @unchecked Sendable {
         if webFrame == nil || t - lastSearch > 2.0 {
             lastSearch = t
             if let found = findWebArea(in: win) { cachedWeb = found; webFrame = frame(of: found) }
-            else if webFrame == nil { cachedWeb = nil }
+            else { cachedWeb = nil; webFrame = nil }
         }
         if webFrame == nil, !warnedNoWeb {
             warnedNoWeb = true

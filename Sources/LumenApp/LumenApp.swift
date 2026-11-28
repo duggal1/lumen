@@ -133,5 +133,7 @@ struct LumenUIApp: App {
         .defaultSize(width: 1280, height: 820)
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
+
+        // The AppModel-owned cursor status item restores the floating panel.
     }
 }
