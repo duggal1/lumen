@@ -221,15 +221,16 @@ public enum WindowContent {
         let app = AXUIElementCreateApplication(processID)
         AXUIElementSetMessagingTimeout(app, 0.12)
         guard let windows = attribute(app, kAXWindowsAttribute) as? [AXUIElement] else { return nil }
-        var queue: [(AXUIElement, Int)] = []
+        var nearest: (AXUIElement, CGFloat)?
         for window in windows {
             AXUIElementSetMessagingTimeout(window, 0.08)
             guard let rect = axFrame(window) else { continue }
-            let overlap = rect.intersection(frame)
-            // Skip other displays/windows of the same app.
-            if overlap.width * overlap.height < frame.width * frame.height * 0.25 { continue }
-            queue.append((window, 0))
+            let distance = abs(rect.minX - frame.minX) + abs(rect.minY - frame.minY) +
+                abs(rect.width - frame.width) + abs(rect.height - frame.height)
+            if nearest == nil || distance < nearest!.1 { nearest = (window, distance) }
         }
+        guard let nearest, nearest.1 <= max(24, max(frame.width, frame.height) * 0.05) else { return nil }
+        var queue: [(AXUIElement, Int)] = [(nearest.0, 0)]
         var best: CGRect?
         var head = 0, visited = 0
         func area(_ r: CGRect?) -> Double { (r?.width ?? 0) * (r?.height ?? 0) }

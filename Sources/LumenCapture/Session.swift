@@ -292,11 +292,14 @@ public actor RecordingSession {
             if let info = e.info {
                 do {
                     let ox = info.originX, oy = info.originY, scale = info.backingScale
+                    let selectedWindow: CGWindowID? = if case .window(let id) = config.source { id } else { nil }
                     let paused = OSAllocatedUnfairLock(initialState: false)
                     let writer = try ViewportLog.Writer(url: b.url.appendingPathComponent("viewport.bin"))
                     let recorder = ViewportRecorder(
                         writer: writer,
-                        geometry: .init(originPt: { (x: ox, y: oy) }, pixelsPerPoint: scale),
+                        geometry: .init(originPt: { (x: ox, y: oy) }, pixelsPerPoint: scale,
+                                        currentScale: { e.info?.backingScale ?? scale }),
+                        selectedWindowID: selectedWindow,
                         now: { paused.withLock { $0 } ? nil : (e.firstPTS == nil ? nil : e.elapsed) })
                     viewportPaused = paused
                     viewport = recorder

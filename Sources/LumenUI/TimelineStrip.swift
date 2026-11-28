@@ -170,17 +170,22 @@ struct TimelineStrip: View {
             if let s = span(burst.start, burst.end, 3, 0.7) { lanes[2].append(s) }
         }
 
-        // 3 — the voice tape is gated by real peaks, one full-width run.
-        lanes[3].append(Span(0, vp.cols, 4))
+        // 3 — preserve real silence inside recorded spans, not fake media.
+        let wave = model.session.waveform
+        if !wave.isEmpty {
+            for segment in tl.recordingSegments {
+                if let s = span(segment.outputStart, segment.outputEnd, 4) { lanes[3].append(s) }
+            }
+        }
 
         // 4 — music source excerpts. Amplitudes are real decoded stereo
         // peaks, independent of output gain/ducking (like source clip waveforms).
         var musicPeaks = [Float](repeating: 0, count: vp.cols)
         for lane in musicLanes() {
             let start = lane.placement, end = start + musicDuration(for: lane)
-            guard let s = span(start, end, 5) else { continue }
+            guard let s = span(start, end, 5),
+                  let path = lane.path, let waveform = musicWaveforms[path] else { continue }
             lanes[4].append(s)
-            guard let path = lane.path, let waveform = musicWaveforms[path] else { continue }
             let trim = lane.trimStart ?? 0
             guard trim.isFinite else { continue }
             let lo = max(0, s.col0), hi = min(vp.cols, s.col1)
@@ -192,7 +197,6 @@ struct TimelineStrip: View {
             }
         }
 
-        let wave = model.session.waveform
         var peaks = [Float](repeating: 0, count: vp.cols)
         if !wave.isEmpty {
             for col in 0..<vp.cols {

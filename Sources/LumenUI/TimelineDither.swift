@@ -136,10 +136,12 @@ final class TimelineDitherRenderer {
                     guard peaks[col].isFinite else { continue }
                     let steps = Int((sqrt(min(max(peaks[col], 0), 1)) * Float(maxSteps)).rounded())
                     let x = Int((insetF + Float(col) * pitch) * s)
+                    let next = Int((insetF + Float(col + 1) * pitch) * s)
+                    let width = max(1, next - x)
                     if steps == 0 {
-                        put(x, middle, block, color.r, color.g, color.b, 210, height: max(1, Int(s)))
+                        put(x, middle, width, color.r, color.g, color.b, 210, height: max(1, Int(s)))
                     } else {
-                        put(x, middle - steps * block, block, color.r, color.g, color.b, 255, height: 2 * steps * block)
+                        put(x, middle - steps * block, width, color.r, color.g, color.b, 255, height: 2 * steps * block)
                     }
                 }
                 continue

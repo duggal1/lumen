@@ -195,7 +195,7 @@ public func cleanVoiceURL(for project: ProjectBundle, settings: AudioPlan? = nil
             guard engine.lastEngine == .deepFilterNet || !DeepFilterNet.isAvailable else {
                 // A degraded transcription may still be useful, but never
                 // publish it under the model's cache key.
-                let temporary = project.cacheURL.appendingPathComponent("caption-fallback-\(UUID().uuidString).wav")
+                let temporary = project.cacheURL.appendingPathComponent("caption-\(key)-degraded-16000.wav")
                 let fallback = try AudioIO.resampleMono(rendered, from: AudioIO.fs, to: 16_000)
                 try ProcessedVoiceCache.write(fallback, rate: 16_000, to: temporary)
                 return temporary

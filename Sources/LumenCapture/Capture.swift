@@ -539,11 +539,12 @@ public final class CaptureEngine: NSObject, SCStreamOutput, SCStreamDelegate, @u
             // then crop it off every frame. Nothing of the window chrome ever
             // reaches the writer.
             let pid = w.owningApplication?.processID ?? 0
-            let chrome = WindowContent.resolve(windowID: wid, processID: pid, frame: w.frame)?.topInset ?? 0
-            // AXWebArea/children are the first choice. Only when they yield no
-            // usable content do we let the pixel-based detector choose the band.
-            let axContent = WindowContent.resolveContent(windowID: wid, processID: pid, frame: w.frame)
-            let useVision = CaptureVisionFallback.shouldUseVision(axContent: axContent)
+            let isBrowser = w.owningApplication.map { WindowContent.webBrowsers.contains($0.bundleIdentifier) } ?? false
+            // Browser chrome is recoverable editing content. Keep the whole
+            // source and let viewport.bin drive reversible page framing.
+            let chrome = isBrowser ? 0 : (WindowContent.resolve(windowID: wid, processID: pid, frame: w.frame)?.topInset ?? 0)
+            let axContent = isBrowser ? nil : WindowContent.resolveContent(windowID: wid, processID: pid, frame: w.frame)
+            let useVision = !isBrowser && CaptureVisionFallback.shouldUseVision(axContent: axContent)
             visionFallback.withLock { $0 = useVision }
             visionPending.withLock { $0 = useVision }   // first complete frame detects
             windowTrack.withLock { $0 = WindowTrack(id: wid, pid: pid, frame: w.frame) }
