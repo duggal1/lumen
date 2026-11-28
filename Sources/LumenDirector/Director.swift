@@ -73,6 +73,7 @@ public struct DeriveCache: Sendable {
         var digest: UInt64
         var manual: [ZoomSegment]
         var source: SIMD3<Double>
+        var canvasAspect: Double
     }
     var planKey: PlanKey?
     var plan: ZoomPlanner.ZoomPlan?
@@ -169,12 +170,15 @@ public enum Director {
     /// plan from the full evidence set, so this is a seed, not the last word.
     public static func planRecordingZoom(events: [InputEvent], ax: [AXFrame],
                                          source: SourceInfo, timeline: Timeline,
-                                         markers: [DirectorMarker] = []) -> [ZoomSegment] {
+                                         markers: [DirectorMarker] = [], viewportSamples: [ViewportSample] = []) -> [ZoomSegment] {
         guard timeline.camera.autoZoom else { return timeline.zoom.filter { $0.origin == .manual } }
         let manual = timeline.zoom.filter { $0.origin == .manual }
         let avoid = manual.map { min($0.start, $0.end)...max($0.start, $0.end) }
         let suppressed = Set(timeline.suppressedAuto)
-        let automatic = ZoomPlanner.planSegments(events: events, ax: ax, typing: [], activity: [], src: source, p: timeline.camera, tm: timeline.timeMap, avoid: avoid, markers: markers)
+        let viewport = CropPlanner.plan(samples: viewportSamples,
+            inputs: CropInputs.make(events: events, samples: viewportSamples), duration: source.duration,
+            source: PxRect(x: 0, y: 0, w: Double(source.width), h: Double(source.height)), settings: timeline.cropSettings)
+        let automatic = ZoomPlanner.planSegments(events: events, ax: ax, typing: [], activity: [], src: source, p: timeline.camera, tm: timeline.timeMap, avoid: avoid, markers: markers, crop: viewport.track, canvasAspect: timeline.style.aspectRatio)
         return (manual + automatic.filter { !suppressed.contains($0.id.uuidString) }).sorted { $0.start < $1.start }
     }
 
@@ -255,12 +259,13 @@ public enum Director {
             let avoid = manual.map { min($0.start, $0.end)...max($0.start, $0.end) }
             let pkey = DeriveCache.PlanKey(camera: t.camera, activity: t.activity, crop: t.cropSettings,
                                            signature: tm.sourceSignature, digest: digest, manual: manual,
-                                           source: SIMD3(Double(src.width), Double(src.height), src.backingScale))
+                                           source: SIMD3(Double(src.width), Double(src.height), src.backingScale),
+                                           canvasAspect: t.style.aspectRatio)
             let planned: ZoomPlanner.ZoomPlan
             if cache.planKey == pkey, let cached = cache.plan {
                 planned = cached
             } else {
-                planned = ZoomPlanner.plan(events: input.events, ax: input.ax, typing: [], activity: [], src: src, p: t.camera, tm: tm, avoid: avoid, markers: input.markers)
+                planned = ZoomPlanner.plan(events: input.events, ax: input.ax, typing: [], activity: [], src: src, p: t.camera, tm: tm, avoid: avoid, markers: input.markers, crop: viewportPlan.track, canvasAspect: t.style.aspectRatio)
                 cache.planKey = pkey; cache.plan = planned
             }
             autoKinds = planned.kinds
@@ -501,7 +506,7 @@ public enum Director {
             h.combine(f.caret?.w); h.combine(f.caret?.h)
             h.combine(f.anchor?.epoch); h.combine(f.anchor?.sampledAt)
             h.combine(f.anchor?.resolved); h.combine(f.anchor?.appName)
-            h.combine(f.anchor?.windowID); h.combine(f.label)
+            h.combine(f.anchor?.windowID); h.combine(f.anchor?.host); h.combine(f.label); h.combine(f.secure)
             h.combine(f.sampledAt)
         }
         for t in input.typing {
@@ -529,8 +534,12 @@ public enum Director {
             grid.cells.withUnsafeBytes { h.combine(bytes: $0) }
         }
         h.combine(input.viewportSamples.count)
-        h.combine(input.viewportSamples.first?.t)
-        h.combine(input.viewportSamples.last?.t)
+        for sample in input.viewportSamples {
+            h.combine(sample.t); h.combine(sample.front); h.combine(sample.ui); h.combine(sample.webValid)
+            for rect in [sample.window, sample.web] {
+                h.combine(rect.x); h.combine(rect.y); h.combine(rect.w); h.combine(rect.h)
+            }
+        }
         for m in input.markers {
             h.combine(m.start); h.combine(m.end)
             h.combine(m.rect?.minX); h.combine(m.rect?.minY)

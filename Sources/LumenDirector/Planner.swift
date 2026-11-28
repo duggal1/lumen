@@ -216,16 +216,26 @@ enum ZoomPlanner {
     /// the continuous follow paths.
     static func planSegments(events: [InputEvent], ax: [AXFrame], typing: [TypingTrace], activity: [ActivityPoint],
                              src: SourceInfo, p: CameraParams, tm: TimeMap, avoid: [ClosedRange<Double>],
-                             markers: [DirectorMarker] = []) -> [ZoomSegment] {
+                             markers: [DirectorMarker] = [], crop: ViewportCropTrack? = nil,
+                             canvasAspect: Double? = nil) -> [ZoomSegment] {
         plan(events: events, ax: ax, typing: typing, activity: activity, src: src, p: p, tm: tm,
-             avoid: avoid, markers: markers).segments
+             avoid: avoid, markers: markers, crop: crop, canvasAspect: canvasAspect).segments
     }
 
     static func plan(events: [InputEvent], ax: [AXFrame], typing: [TypingTrace], activity: [ActivityPoint],
                      src: SourceInfo, p: CameraParams, tm: TimeMap, avoid: [ClosedRange<Double>],
-                     markers: [DirectorMarker] = [], activityShots: [VisualShot] = []) -> ZoomPlan {
+                     markers: [DirectorMarker] = [], activityShots: [VisualShot] = [],
+                     crop: ViewportCropTrack? = nil, canvasAspect: Double? = nil) -> ZoomPlan {
         let W = Double(src.width), H = Double(src.height), b = max(src.backingScale, 1)
         guard W > 0, H > 0 else { return ZoomPlan() }
+        let full = PxRect(x: 0, y: 0, w: W, h: H)
+        func activeCrop(_ time: Double) -> PxRect {
+            guard let rect = crop?.rect(at: time), rect.isValid else { return full }
+            return rect
+        }
+        func baseView(_ time: Double) -> PxRect {
+            CropSpace.baseView(crop: activeCrop(time), aspect: canvasAspect)
+        }
         if p.preset == .fixed {
             // maxScale is a hard cap even for the fixed camera: the Zoom-amount
             // slider can exceed Max-zoom, but the exported magnification must
@@ -303,13 +313,14 @@ enum ZoomPlanner {
                                                 W: W, H: H, b: b, timeMap: tm)
         // Clicking into a field immediately before typing is one subject, not
         // two shots competing for ownership of the first keystroke.
-        for var field in typingIntents {
+        for field in typingIntents {
             if let rect = field.frameRect,
                let index = intents.lastIndex(where: { click in
                    click.kind == .click && click.t <= field.t && field.t - click.t <= 0.6 &&
                    rect.contains(CGPoint(x: click.x, y: click.y))
                }) {
-                field.t = intents.remove(at: index).t
+                // Do not backdate typing evidence to the entry click.
+                intents.remove(at: index)
             }
             intents.append(field)
         }
@@ -368,12 +379,9 @@ enum ZoomPlanner {
         }
 
         // ---- 2. scenes ----
-        func half(_ s: Double) -> SIMD2<Double> { SIMD2(W, H) / (2 * s) }
-        func clampC(_ c: SIMD2<Double>, _ s: Double) -> SIMD2<Double> {
-            let h = half(s); return SIMD2(clamp(c.x, h.x, W - h.x), clamp(c.y, h.y, H - h.y))
-        }
-        func inside(_ p: SIMD2<Double>, _ c: SIMD2<Double>, _ s: Double, pad: Double = 0.75) -> Bool {
-            let h = half(s) * pad
+        func inside(_ p: SIMD2<Double>, _ c: SIMD2<Double>, _ s: Double, at time: Double, pad: Double = 0.75) -> Bool {
+            let view = baseView(time)
+            let h = SIMD2(view.w, view.h) / (2 * s) * pad
             return abs(p.x - c.x) <= h.x && abs(p.y - c.y) <= h.y
         }
         func withPoint(_ o: Open, _ t: Double, _ p: SIMD2<Double>) -> Open {
@@ -428,10 +436,11 @@ enum ZoomPlanner {
         /// subjects that already fill much of the screen. Only a genuinely
         /// small control reaches the user's maxScale; a panel or dialog gets a
         /// gentle move that leaves the whole thing inside the frame.
-        func adaptiveScale(_ r: CGRect, marginW: Double = 2.0, marginH: Double = 2.0) -> Double {
+        func adaptiveScale(_ r: CGRect, at time: Double, marginW: Double = 2.0, marginH: Double = 2.0) -> Double {
+            let view = baseView(time)
             let rw = max(r.width, 1), rh = max(r.height, 1)
-            let fit = min(W / (rw * marginW), H / (rh * marginH))
-            let span = clamp(max(rw / W, rh / H), 0, 1)
+            let fit = min(view.w / (rw * marginW), view.h / (rh * marginH))
+            let span = clamp(max(rw / view.w, rh / view.h), 0, 1)
             let ceiling = clamp(hi * (1 - 0.45 * span), lo, hi)
             // A minimum depth is a preference, not permission to cut off the subject.
             return min(clamp(ceiling, lo, hi), max(1, fit))
@@ -447,7 +456,7 @@ enum ZoomPlanner {
                 guard let r = i.frameRect ?? i.rect, r.width > 1, r.height > 1 else { return 1 }
                 // Frame the entire dialog, not a slice of it. The margin is
                 // tighter than a control's so a sheet still reads as close.
-                s = adaptiveScale(r, marginW: 1.18, marginH: 1.18)
+                s = adaptiveScale(r, at: i.t, marginW: 1.18, marginH: 1.18)
             case .click, .typing, .marker:
                 if let r = i.frameRect ?? i.rect, r.width > 1, r.height > 1 {
                     // The whole field is the subject of a typing shot; the
@@ -458,20 +467,14 @@ enum ZoomPlanner {
                     // field at the activity padFraction convention; the old
                     // 2.4/2.8 branch re-margined a rect that was already the
                     // subject and rejected common typing targets.
-                    s = adaptiveScale(r, marginW: typing ? 1.35 : 2.0,
+                    s = adaptiveScale(r, at: i.t, marginW: typing ? 1.35 : 2.0,
                                       marginH: typing ? 1.35 : 2.0)
                 } else {
                     // No resolved rect: keep the configured feel, but do not
                     // blindly hit the cap when a preset's base asks for more.
                     s = clamp(min(p.baseScale, hi * 0.92), lo, hi)
                 }
-                if i.frameRect == nil, i.kind == .click || i.kind == .marker {
-                    // The exact click is the subject. A gentler zoom near an
-                    // edge must not be feasibility-clamped away from it.
-                    let needX = W / max(2 * min(i.x, W - i.x), 1)
-                    let needY = H / max(2 * min(i.y, H - i.y), 1)
-                    s = min(hi, max(s, needX, needY))
-                }
+                // Edge containment belongs to camera geometry, not zoom depth.
             }
             guard s > 1.001 else { return 1 }
             // Only merge genuinely identical subjects. Snapping to the previous
@@ -484,8 +487,12 @@ enum ZoomPlanner {
         // marker, or distant click gets its own shot and cuts the previous hold.
         for intent in intents {
             let anchor = SIMD2(intent.x, intent.y)
+            let active = activeCrop(intent.t)
+            guard active.contains(anchor.x, anchor.y) else { continue }
+            if let rect = intent.frameRect,
+               !(active.contains(rect.minX, rect.minY) && active.contains(rect.maxX, rect.maxY)) { continue }
             if let open = cur {
-                let near = inside(anchor, open.c, open.scale, pad: 0.55)
+                let near = inside(anchor, open.c, open.scale, at: intent.t, pad: 0.55)
                 let sameResponse = open.kind == .visual && intent.kind == .visual &&
                     open.visualSubjectID == intent.visualSubjectID
                 let sameClicks = open.kind == .click && intent.kind == .click && near
@@ -506,7 +513,7 @@ enum ZoomPlanner {
             guard scale > 1.001 else { continue }
             shotCap = intent.kind == .typing || intent.sustainedVisual
                 ? max(maxShot, intent.tEnd - intent.t + hold) : maxShot
-            let scene = Open(start: intent.t, scale: scale, c: clampC(anchor, scale),
+            let scene = Open(start: intent.t, scale: scale, c: anchor,
                              kind: intent.kind, frameRect: intent.frameRect,
                              visualSubjectID: intent.visualSubjectID, visualEnd: intent.visualEnd)
             cur = withPoint(scene, intent.t, anchor)
@@ -532,7 +539,7 @@ enum ZoomPlanner {
             var k = dragStart
             while k < drags.count, drags[k].t <= s.end {
                 let p = SIMD2(Double(drags[k].x), Double(drags[k].y))
-                if p.x >= 0, p.x <= W, p.y >= 0, p.y <= H, inside(p, c, s.scale) {
+                if p.x >= 0, p.x <= W, p.y >= 0, p.y <= H, inside(p, c, s.scale, at: drags[k].t) {
                     if path.isEmpty {
                         path.append(FollowPoint(t: s.start, p: SIMD2(c.x / W, c.y / H)))
                     }
