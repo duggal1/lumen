@@ -104,6 +104,7 @@ enum TimelineSelection: Equatable {
     private(set) var sentences: [Sentence] = []
     var transcribeState = TranscribeState.idle
     private var transcribeTask: Task<Void, Never>?
+    private var recognitionGeneration = 0
     /// True while the clock is running. The strip reads it to choose between
     /// display-rate playhead animation and the exact paused position.
     var isPlaying = false
@@ -730,42 +731,75 @@ enum TimelineSelection: Equatable {
     func seekSource(_ s: Double) { seek(timeline.timeMap.output(atSource: s)) }
 
     func transcribe() {
-        guard session.meta.mic != nil else { return }
+        guard session.meta.mic != nil || session.meta.system != nil else { return }
         guard MoonshineRuntime.isAvailable, ModelStore.isInstalled(.current) else {
             transcribeState = .notInstalled
             return
         }
-        let b = session.bundle, off = session.micOffset, size = MoonshineSize.current
+        let bundle = session.bundle, size = MoonshineSize.current
+        let micOffset = session.micOffset
+        let systemOffset = (session.meta.system?.startHostSeconds ?? session.meta.clock.originHostSeconds) - session.meta.clock.originHostSeconds
+        let hasMic = session.meta.mic != nil, hasSystem = session.meta.system != nil
         let audioSettings = timeline.audio
+        recognitionGeneration += 1
+        let generation = recognitionGeneration
         transcribeState = .running(0); transcribeTask?.cancel()
         transcribeTask = Task { [weak self] in
-            let voiceURL: URL
-            do { voiceURL = try await cleanVoiceURL(for: b, settings: audioSettings) }
-            catch {
-                guard !Task.isCancelled else { return }
-                self?.transcribeState = .failed("Voice processing failed: \(error.localizedDescription)")
-                return
-            }
-            let res = await FileTranscriber.run(url: voiceURL, size: size) { p in Task { @MainActor in self?.transcribeState = .running(p) } }
-            guard let self, !Task.isCancelled else { return }
-            switch res {
-            case .success(let tr):
-                try? b.saveTranscript(TranscriptFile(engine: "moonshine-streaming-\(size.rawValue)", complete: true, transcript: tr))
-                let aligned = tr.shifted(by: off)
+            var microphone: Transcript?, system: Transcript?
+            let passes = Double((hasMic ? 1 : 0) + (hasSystem ? 1 : 0))
+            do {
+                if hasMic {
+                    let voice = try await cleanVoiceURL(for: bundle, settings: audioSettings)
+                    let result = await FileTranscriber.run(url: voice, size: size) { p in
+                        Task { @MainActor in
+                            guard let self, self.recognitionGeneration == generation else { return }
+                            self.transcribeState = .running(p / passes)
+                        }
+                    }
+                    microphone = try result.get()
+                }
+                try Task.checkCancellation()
+                if hasSystem {
+                    let completed = hasMic ? 1.0 : 0.0
+                    let result = await FileTranscriber.run(url: bundle.systemURL, size: size) { p in
+                        Task { @MainActor in
+                            guard let self, self.recognitionGeneration == generation else { return }
+                            self.transcribeState = .running((completed + p) / passes)
+                        }
+                    }
+                    system = try result.get()
+                }
+                try Task.checkCancellation()
+                guard let self, self.recognitionGeneration == generation else { return }
+                let aligned = TranscriptMerge.combine(microphone: microphone?.shifted(by: micOffset),
+                                                      system: system?.shifted(by: systemOffset))
+                // Keep the existing persisted microphone-relative clock; older
+                // readers and caption exporters require no format migration.
+                let saved = TranscriptFile(engine: "moonshine-streaming-\(size.rawValue)", complete: true,
+                                           transcript: aligned.shifted(by: -micOffset),
+                                           microphone: microphone, system: system)
+                try bundle.saveTranscript(saved)
+                let oldWords = self.transcript?.words ?? []
+                let captions = TranscriptMerge.remapEdits(self.timeline.captions, from: oldWords, to: aligned.words)
                 self.setTranscript(aligned)
                 self.session.updateTranscript(aligned)
+                self.edit { $0.captions = captions }
                 self.replan()
                 self.transcribeState = .idle
-            case .failure(let e): self.transcribeState = .failed(e.description)
+            } catch {
+                guard let self, !Task.isCancelled, self.recognitionGeneration == generation else { return }
+                self.transcribeState = .failed(error.localizedDescription)
             }
         }
     }
 
-    func cancelTranscribe() { transcribeTask?.cancel(); transcribeState = .idle }
+    func cancelTranscribe() {
+        recognitionGeneration += 1; transcribeTask?.cancel(); transcribeState = .idle
+    }
 
-    /// A live take that dropped audio (or never ran) gets re-transcribed from the file, automatically.
     func autoTranscribeIfNeeded() {
-        guard session.meta.mic != nil, session.transcriptFile?.complete != true,
+        guard session.meta.mic != nil || session.meta.system != nil,
+              session.transcriptFile?.complete != true,
               MoonshineRuntime.isAvailable, ModelStore.isInstalled(.current) else { return }
         transcribe()
     }
@@ -1167,10 +1201,25 @@ enum TimelineSelection: Equatable {
         await Task.detached(priority: .userInitiated) { loadPresets() }.value
     }
     func savePreset(_ name: String) {
-        let p = LookPreset(name: name, style: timeline.style, cursor: timeline.cursor, camera: timeline.camera, audio: timeline.audio)
-        try? JSONEncoder().encode(p).write(to: Self.presetsDir.appendingPathComponent("\(name).json"))
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, !title.contains("/"), title != ".", title != ".." else { return }
+        var audio = timeline.audio
+        audio.lanes = []; audio.musicPath = nil
+        let p = LookPreset(name: title, style: timeline.style, cursor: timeline.cursor, camera: timeline.camera, audio: audio)
+        do {
+            try JSONEncoder().encode(p).write(to: Self.presetsDir.appendingPathComponent("\(title).json"), options: .atomic)
+        } catch { editIssue = "Could not save preset: \(error.localizedDescription)" }
     }
-    func apply(_ p: LookPreset) { edit { $0.style = p.style; $0.cursor = p.cursor; $0.camera = p.camera; $0.audio = p.audio } }
+    func apply(_ p: LookPreset) {
+        edit { t in
+            t.style = p.style; t.cursor = p.cursor; t.camera = p.camera
+            // Presets are processing/appearance preferences, not another
+            // project's soundtrack, narration or imported audio files.
+            var audio = p.audio
+            audio.lanes = t.audio.lanes; audio.musicPath = t.audio.musicPath
+            t.audio = audio
+        }
+    }
 
     /// Auditions the selected click at the current click level without
     /// touching timeline playback.

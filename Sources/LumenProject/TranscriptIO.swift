@@ -6,8 +6,16 @@ public struct TranscriptFile: Codable, Sendable {
     public var engine: String
     public var complete: Bool
     public var transcript: Transcript
-    public init(engine: String, complete: Bool, transcript: Transcript) { self.engine = engine; self.complete = complete; self.transcript = transcript }
-    private enum CodingKeys: String, CodingKey { case version, engine, complete, transcript }
+    /// Original independent recognitions in their own file clocks.
+    public var microphone: Transcript?
+    public var system: Transcript?
+    public init(engine: String, complete: Bool, transcript: Transcript,
+                microphone: Transcript? = nil, system: Transcript? = nil) {
+        self.engine = engine; self.complete = complete; self.transcript = transcript
+        self.microphone = microphone; self.system = system
+        if microphone != nil || system != nil { version = 2 }
+    }
+    private enum CodingKeys: String, CodingKey { case version, engine, complete, transcript, microphone, system }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         // Projects written before the version field was added must still load.
@@ -15,6 +23,8 @@ public struct TranscriptFile: Codable, Sendable {
         engine = c.opt(.engine, "")
         complete = c.opt(.complete, false)
         transcript = try c.decode(Transcript.self, forKey: .transcript)
+        microphone = try c.decodeIfPresent(Transcript.self, forKey: .microphone)
+        system = try c.decodeIfPresent(Transcript.self, forKey: .system)
     }
 }
 
