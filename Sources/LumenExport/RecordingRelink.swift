@@ -25,7 +25,9 @@ public enum RecordingRelink {
         }
         let staged = bundle.url.appendingPathComponent(".relink-\(UUID().uuidString).mov")
         defer { try? fm.removeItem(at: staged) }
-        try await Task.detached(priority: .utility) { try fm.copyItem(at: candidate, to: staged) }.value
+        try await Task.detached(priority: .utility) { @Sendable in
+            try FileManager.default.copyItem(at: candidate, to: staged)
+        }.value
         try Task.checkCancellation()
         // moveItem refuses an existing destination, including a concurrent
         // successful relink. Keep the candidate's bytes intact.
