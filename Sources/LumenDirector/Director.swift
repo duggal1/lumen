@@ -174,7 +174,7 @@ public enum Director {
         let manual = timeline.zoom.filter { $0.origin == .manual }
         let avoid = manual.map { min($0.start, $0.end)...max($0.start, $0.end) }
         let suppressed = Set(timeline.suppressedAuto)
-        let automatic = InteractionDirector.plan(events: events, ax: ax, src: source, p: timeline.camera, tm: timeline.timeMap, avoid: avoid, markers: markers).segments
+        let automatic = ZoomPlanner.planSegments(events: events, ax: ax, typing: [], activity: [], src: source, p: timeline.camera, tm: timeline.timeMap, avoid: avoid, markers: markers)
         return (manual + automatic.filter { !suppressed.contains($0.id.uuidString) }).sorted { $0.start < $1.start }
     }
 
@@ -260,7 +260,7 @@ public enum Director {
             if cache.planKey == pkey, let cached = cache.plan {
                 planned = cached
             } else {
-                planned = InteractionDirector.plan(events: input.events, ax: input.ax, src: src, p: t.camera, tm: tm, avoid: avoid, markers: input.markers)
+                planned = ZoomPlanner.plan(events: input.events, ax: input.ax, typing: [], activity: [], src: src, p: t.camera, tm: tm, avoid: avoid, markers: input.markers)
                 cache.planKey = pkey; cache.plan = planned
             }
             autoKinds = planned.kinds

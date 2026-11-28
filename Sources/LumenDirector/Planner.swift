@@ -231,6 +231,7 @@ enum ZoomPlanner {
             // slider can exceed Max-zoom, but the exported magnification must
             // never go past what the user capped it at.
             let fixedScale = clamp(p.baseScale, 1.0, clamp(p.maxScale, 1.001, 6.0))
+            guard avoid.isEmpty else { return ZoomPlan() }
             let segment = ZoomSegment(id: stableID(tm.trimStart, tm.trimEnd), start: tm.trimStart, end: tm.trimEnd,
                                       scale: fixedScale, focus: .follow, origin: .auto)
             return ZoomPlan(segments: [segment])
@@ -298,8 +299,20 @@ enum ZoomPlanner {
         // One resolved field = one shot, beginning on the first keystroke.
         // Built entirely in TypingFocus; no caret follow and no last-click
         // invention (that synthesis is what produced the 2.0x block cascade).
-        intents += TypingFocus.intents(events: sorted, ax: ax, traces: typing,
-                                       W: W, H: H, b: b, timeMap: tm)
+        let typingIntents = TypingFocus.intents(events: sorted, ax: ax, traces: [],
+                                                W: W, H: H, b: b, timeMap: tm)
+        // Clicking into a field immediately before typing is one subject, not
+        // two shots competing for ownership of the first keystroke.
+        for var field in typingIntents {
+            if let rect = field.frameRect,
+               let index = intents.lastIndex(where: { click in
+                   click.kind == .click && click.t <= field.t && field.t - click.t <= 0.6 &&
+                   rect.contains(CGPoint(x: click.x, y: click.y))
+               }) {
+                field.t = intents.remove(at: index).t
+            }
+            intents.append(field)
+        }
         // Marker beats are explicit intent. An agent step carries the rect of
         // the thing it was about; a plain marker inherits the nearest recent
         // click as its location. Never invent a location from nothing.
@@ -323,11 +336,9 @@ enum ZoomPlanner {
         intents += dialogIntents(ax: ax, events: sorted, markers: markers, tm: tm, W: W, H: H)
         // A visible response can refine the action that caused it. Passive
         // motion (notifications, meters, media playback) cannot open a shot.
-        let responses = activityShots.filter { $0.actionTime != nil }
-        let visual = VisualAutofocus.intents(shots: responses, input: intents, src: src, tm: tm)
-        let replacedClicks = Set(visual.compactMap(\.visualActionTime))
-        intents.removeAll { $0.kind == .click && replacedClicks.contains($0.t) }
-        intents += visual
+        // Automatic focus is owned exclusively by explicit interactions. Visual
+        // changes may be useful to other analysis consumers, but cannot replace
+        // an observed click or launch a camera shot.
         intents = intents.filter { ok($0.t) && $0.tEnd.isFinite && $0.x.isFinite && $0.y.isFinite }
         intents.sort { a, b in
             if a.t != b.t { return a.t < b.t }
@@ -386,7 +397,8 @@ enum ZoomPlanner {
         func close(at end: Double) {
             guard let o = cur else { return }
             cur = nil
-            let e = min(end, o.start + shotCap, tm.trimEnd, o.visualEnd ?? .infinity)
+            let cutStart = tm.cuts.lazy.filter { $0.start > o.start }.map(\.start).min() ?? .infinity
+            let e = min(end, o.start + shotCap, tm.trimEnd, o.visualEnd ?? .infinity, cutStart)
             guard e - o.start > 0.02, o.scale > 1.001 else { return }
             let id = stableID(o.start, e)
             var path = o.path.filter { $0.t >= o.start - 1e-6 && $0.t <= e + 1e-6 }
@@ -421,7 +433,8 @@ enum ZoomPlanner {
             let fit = min(W / (rw * marginW), H / (rh * marginH))
             let span = clamp(max(rw / W, rh / H), 0, 1)
             let ceiling = clamp(hi * (1 - 0.45 * span), lo, hi)
-            return clamp(min(fit, ceiling), lo, hi)
+            // A minimum depth is a preference, not permission to cut off the subject.
+            return min(clamp(ceiling, lo, hi), max(1, fit))
         }
 
         func chooseScale(_ i: Intent, prev: Double?) -> Double {
@@ -463,7 +476,7 @@ enum ZoomPlanner {
             guard s > 1.001 else { return 1 }
             // Only merge genuinely identical subjects. Snapping to the previous
             // scale across different sizes is what made every shot read "2.0x".
-            if let prev, prev > 1.001, abs(log(s / prev)) < log(1.03) { return clamp(prev, lo, hi) }
+            if i.frameRect == nil, i.rect == nil, let prev, prev > 1.001, abs(log(s / prev)) < log(1.03) { return clamp(prev, lo, hi) }
             return s
         }
 
@@ -477,6 +490,7 @@ enum ZoomPlanner {
                     open.visualSubjectID == intent.visualSubjectID
                 let sameClicks = open.kind == .click && intent.kind == .click && near
                 if (sameClicks || sameResponse), intent.t - last <= min(2.5, gap),
+                   !tm.cuts.contains(where: { $0.start < intent.t && $0.end > last }),
                    intent.t < open.start + shotCap, intent.t < (open.visualEnd ?? .infinity) {
                     last = max(last, intent.tEnd)
                     if sameResponse { cur = withPoint(open, intent.t, anchor) }

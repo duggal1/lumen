@@ -873,8 +873,7 @@ public actor Engine {
         guard let session = h.session else {
             throw ToolError.failed("This project cannot be opened for replanning (no Metal device).")
         }
-        let ax = (try? JSONDecoder().decode([AXFrame].self, from: Data(contentsOf: h.bundle.axURL))) ?? []
-        let plan = Director.planRecordingZoom(events: session.input.events, ax: ax,
+        let plan = Director.planRecordingZoom(events: session.input.events, ax: session.input.ax,
                                              source: h.meta.source, timeline: h.timeline)
         // AGENT: a zoom the human deleted came back on the next replan; the
         // suppression list keeps their decision.

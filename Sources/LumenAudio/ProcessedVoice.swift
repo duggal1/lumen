@@ -10,11 +10,11 @@ struct ProcessedVoiceCache {
     /// Bump whenever the processing semantics change: every persisted voice
     /// and mix cache below is keyed by it, so an algorithm change can never
     /// be served a result produced by the old one.
-    static let revision = "voice-v20-evidence-gated-expansion"
+    static let revision = "voice-v21-model-provenance"
     /// Full-program mix cache. Keyed by revision + exact settings + time map.
     /// Bumped when key samples were trimmed to their acoustic attack: an older
     /// cached mix still carries the pre-strike silence and must not be reused.
-    static let mixRevision = "mix-v11-retro-exact-mechvibes"
+    static let mixRevision = "mix-v12-model-provenance"
 
     private struct Settings: Encodable {
         let noiseStrength: Double
@@ -28,7 +28,7 @@ struct ProcessedVoiceCache {
 
         init(_ plan: AudioPlan, hasKeys: Bool) {
             noiseStrength = plan.micClean ? (plan.noiseReductionStrength.isFinite ? clamp(plan.noiseReductionStrength, 0, 1) : 1) : 0
-            engine = noiseStrength > 0 && DeepFilterNet.isAvailable ? "df3" : (noiseStrength > 0 ? "spectral" : "off")
+            engine = noiseStrength > 0 ? DeepFilterNet.cacheIdentity : "off"
             declickDepth = plan.declick && hasKeys ? plan.declickDepthDb : 0
             dereverb = plan.dereverb.isFinite ? clamp(plan.dereverb, 0, 1) : 0
             clarity = plan.voiceClarity
@@ -188,9 +188,18 @@ public func cleanVoiceURL(for project: ProjectBundle, settings: AudioPlan? = nil
         if let cached = ProcessedVoiceCache.read(voiceURL, count: samples.count, rate: AudioIO.fs) {
             voice = cached
         } else {
-            let rendered = ProcessedVoiceCache.process(samples, plan: plan, keyTimes: keyTimes)
+            let engine = TrainedVoiceDenoiser(strength: plan.noiseReductionStrength)
+            let rendered = ProcessedVoiceCache.process(samples, plan: plan, keyTimes: keyTimes, denoiser: engine)
             try Task.checkCancellation()
             guard !rendered.isEmpty else { throw CancellationError() }
+            guard engine.lastEngine == .deepFilterNet || !DeepFilterNet.isAvailable else {
+                // A degraded transcription may still be useful, but never
+                // publish it under the model's cache key.
+                let temporary = project.cacheURL.appendingPathComponent("caption-fallback-\(UUID().uuidString).wav")
+                let fallback = try AudioIO.resampleMono(rendered, from: AudioIO.fs, to: 16_000)
+                try ProcessedVoiceCache.write(fallback, rate: 16_000, to: temporary)
+                return temporary
+            }
             try ProcessedVoiceCache.write(rendered, rate: AudioIO.fs, to: voiceURL)
             voice = rendered
         }

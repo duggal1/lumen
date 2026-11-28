@@ -965,6 +965,18 @@ public struct AXFrame: Codable, Sendable {
         self.label = label
         self.anchor = anchor
     }
+    /// AX sidecars persist host-clock timestamps. All planning consumers use
+    /// recording-relative seconds, including the nested focus provenance.
+    public func relativeToRecording(origin: Double) -> Self {
+        var result = self
+        if let sampledAt { result.sampledAt = sampledAt - origin }
+        if var anchor = result.anchor {
+            // Zero is the legacy unknown-time sentinel, not a host timestamp.
+            if anchor.sampledAt != 0 { anchor.sampledAt -= origin }
+            result.anchor = anchor
+        }
+        return result
+    }
     enum CodingKeys: String, CodingKey { case x, y, w, h, secure, label, caret, sampledAt, anchor }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)

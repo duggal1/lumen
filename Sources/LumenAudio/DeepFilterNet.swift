@@ -36,6 +36,14 @@ public enum DeepFilterNet {
         return candidates.first { fm.isExecutableFile(atPath: $0.path) }
     }
 
+    /// Distinguish binary replacements and unavailable engines in both voice
+    /// and full mix caches without hashing the executable on the hot path.
+    static var cacheIdentity: String {
+        guard isAvailable, let executable else { return "spectral" }
+        let values = try? executable.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        return "df3|\(executable.path)|\(values?.fileSize ?? 0)|\(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)"
+    }
+
     public static func process(_ samples: [Float]) throws -> [Float] {
         try process(samples, strength: 1)
     }

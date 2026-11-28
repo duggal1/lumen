@@ -662,7 +662,8 @@ public actor RecordingSession {
                 progress(0.1)
                 do {
                     let recordedEvents = try b.events(origin: origin)
-                    let ax = (try? JSONDecoder().decode([AXFrame].self, from: Data(contentsOf: b.axURL))) ?? []
+                    let ax = ((try? JSONDecoder().decode([AXFrame].self, from: Data(contentsOf: b.axURL))) ?? [])
+                        .map { $0.relativeToRecording(origin: origin) }
                     progress(0.4)
                     if !recordedEvents.isEmpty {
                         working.zoom = Director.planRecordingZoom(
