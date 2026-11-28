@@ -90,7 +90,7 @@ final class TimelineDitherRenderer {
         self.isDark = isDark
         cols = max(1, Int((self.width - 2 * Self.inset) / Self.pitch))
         rows = Self.rowsPerLane * Self.lanes
-        let palette = isDark ? Self.hues : Self.lightHues
+        let palette = Self.hues
         colors = palette.map { RGB(r: Float($0.0 * 255), g: Float($0.1 * 255), b: Float($0.2 * 255)) }
         empty = isDark ? RGB(r: 255, g: 255, b: 255) : RGB(r: 0, g: 0, b: 0)
         emptyAlpha = isDark ? 18 : 24
@@ -143,8 +143,8 @@ final class TimelineDitherRenderer {
                 // Preserve the lane's 40 pt height and 4 pt time lattice.
                 // A finer vertical amplitude grid makes the real waveform
                 // readable even at quiet levels, without inventing signal.
-                let cell = max(1, Int((1.5 * s).rounded()))
-                let gap = max(1, Int((2 * s).rounded()))
+                let cell = max(1, Int((2 * s).rounded()))
+                let gap = cell
                 let labelSpace: Float = lane == 4 ? 12 : 0
                 let middle = Int((topF + Float(lane) * laneF + laneF / 2 + labelSpace / 2) * s)
                 let maxSteps = max(1, Int((laneF / 2 - 2 - labelSpace / 2) * s) / gap)
@@ -153,17 +153,20 @@ final class TimelineDitherRenderer {
                 for col in 0..<cols {
                     guard owners[col] >= 0, col < peaks.count, peaks[col].isFinite else { continue }
                     let peak = min(max(peaks[col], 0), 1)
-                    let x = Int((insetF + Float(col) * pitch) * s) + dimOff
+                    let x = Int((insetF + Float(col) * pitch) * s)
+                    let nextX = Int((insetF + Float(col + 1) * pitch) * s)
                     let steps = Int((peak * Float(maxSteps)).rounded(.up))
-                    guard peak > 0.005, steps > 0 else {
-                        put(x, middle, cell, empty.r, empty.g, empty.b, 40)
-                        continue
-                    }
-                    for step in 0..<steps {
-                        let fraction = Float(step) / Float(max(maxSteps - 1, 1))
-                        let alpha: Float = 255 - 36 * fraction
-                        put(x, middle - (step + 1) * gap, cell, c.r, c.g, c.b, alpha)
-                        put(x, middle + step * gap, cell, c.r, c.g, c.b, alpha)
+                    for dx in stride(from: x, to: nextX, by: cell) {
+                        let side = min(cell, nextX - dx)
+                        if steps == 0 {
+                            // Silence is a baseline, not invented amplitude.
+                            put(dx, middle, side, c.r, c.g, c.b, 120)
+                        } else {
+                            for step in 0..<steps {
+                                put(dx, middle - (step + 1) * gap, side, c.r, c.g, c.b, 255)
+                                put(dx, middle + step * gap, side, c.r, c.g, c.b, 255)
+                            }
+                        }
                     }
                 }
                 continue
@@ -180,21 +183,12 @@ final class TimelineDitherRenderer {
                     let laneTop = topF + Float(lane) * laneF
                     let yf = laneTop + Float(r) * pitch
                     let y0 = Int(yf * s)
-                    guard want >= 0 else {
-                        put(x0 + dimOff, y0 + dimOff, dim, empty.r, empty.g, empty.b, emptyAlpha)
-                        continue
-                    }
+                    guard want >= 0 else { continue }
                     guard colors.indices.contains(want) else { continue }
                     let c = colors[want]
                     // Bright, mirrored audio amplitude; the other lanes keep
                     // their existing Bayer identity and media-role hues.
-                    let threshold = Self.bayer[(r & 3) * 4 + (col & 3)]
-                    let level: Float = 0.64 + 0.22 * base
-                    if level > threshold || (f.playing && col == f.head) {
-                        put(x0 + litOff, y0 + litOff, lit, c.r, c.g, c.b, 250)
-                    } else {
-                        put(x0 + dimOff, y0 + dimOff, dim, c.r, c.g, c.b, 90)
-                    }
+                    put(x0 + litOff, y0 + litOff, lit, c.r, c.g, c.b, 255)
                 }
             }
         }

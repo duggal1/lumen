@@ -134,11 +134,6 @@ struct LumenUIApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
 
-        MenuBarExtra {
-            MenuBarContent(app)
-        } label: {
-            Label(app.phase == .recording ? (app.paused ? "Paused" : "Recording") : "Lumen",
-                  systemImage: app.phase == .recording ? (app.paused ? "pause.circle.fill" : "record.circle.fill") : "record.circle")
-        }
+        // The AppModel-owned cursor status item restores the floating panel.
     }
 }

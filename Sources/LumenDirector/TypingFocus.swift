@@ -69,7 +69,8 @@ enum TypingFocus {
               frame.x.isFinite, frame.y.isFinite, frame.w.isFinite, frame.h.isFinite,
               frame.w >= 4 * backing, frame.h >= 6 * backing,
               frame.w <= 0.95 * bounds.width, frame.h <= 0.95 * bounds.height else { return nil }
-        if let sampledAt = frame.anchor?.sampledAt, sampledAt > 0, time - sampledAt > 2 { return nil }
+        if let sampledAt = frame.anchor?.sampledAt, sampledAt > 0,
+           (!sampledAt.isFinite || sampledAt > time + 0.10 || time - sampledAt > 0.5) { return nil }
         let rect = CGRect(x: frame.x, y: frame.y, width: frame.w, height: frame.h).intersection(bounds)
         guard !rect.isEmpty else { return nil }
         if let caret = frame.caret, caret.x.isFinite, caret.y.isFinite,
