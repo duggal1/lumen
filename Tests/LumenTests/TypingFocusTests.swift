@@ -61,7 +61,12 @@ import LumenProject
         var ax: [AXFrame] = []
         let firstKey = 2.0
         ax.append(field(rect, sampledAt: firstKey))
-        let ev = keys(10, from: firstKey, step: 0.11, index: 1)
+        let ev = keys(10, from: firstKey, step: 0.11, index: 1).enumerated().map { i, event in
+            var e = event
+            if i > 0 { ax.append(field(rect, sampledAt: e.t)) }
+            e.axFrameIndex = UInt32(i + 1)
+            return e
+        }
         let shots = TypingFocus.shots(events: ev, ax: ax, traces: [], W: W, H: H, b: 2,
                                       trimStart: 0, trimEnd: 12)
         #expect(shots.count == 1)
@@ -88,9 +93,11 @@ import LumenProject
         var ax: [AXFrame] = []
         ax.append(field(rect, sampledAt: 1.0))
         var ev: [InputEvent] = []
-        for k in 0..<40 { ev.append(InputEvent(t: 1.0 + Double(k) * 0.12,
-                                               kind: .keyDown, keyCode: UInt16(k % 40),
-                                               axFrameIndex: 1)) }
+        for k in 0..<40 {
+            let t = 1.0 + Double(k) * 0.12
+            if k > 0 { ax.append(field(rect, sampledAt: t)) }
+            ev.append(InputEvent(t: t, kind: .keyDown, keyCode: UInt16(k % 40), axFrameIndex: UInt32(k + 1)))
+        }
         let shots = TypingFocus.shots(events: ev, ax: ax, traces: [], W: W, H: H, b: 2,
                                       trimStart: 0, trimEnd: 16)
         #expect(shots.count == 1, "typing was split into \(shots.count) shots")
@@ -124,7 +131,8 @@ import LumenProject
         // Same field, 0.7 s pause: one shot ending on the last key.
         var ax2: [AXFrame] = []
         ax2.append(field(a, sampledAt: 1.0))
-        let ev2 = keys(4, from: 1.0, step: 0.1, index: 1) + keys(4, from: 2.6, step: 0.1, index: 1)
+        ax2.append(field(a, sampledAt: 2.6))
+        let ev2 = keys(4, from: 1.0, step: 0.1, index: 1) + keys(4, from: 2.6, step: 0.1, index: 2)
         let merged = TypingFocus.shots(events: ev2, ax: ax2, traces: [], W: W, H: H, b: 2,
                                        trimStart: 0, trimEnd: 8)
         #expect(merged.count == 1, "same field with a short pause became \(merged.count) shots")
@@ -152,7 +160,7 @@ import LumenProject
         var ax: [AXFrame] = []
         var ev: [InputEvent] = []
         for i in 0..<20 {
-            var f = field(rect, sampledAt: 3.0)
+            var f = field(rect, sampledAt: 3.0 + Double(i) * 0.18)
             let wrapped = i >= 14
             f.caret = AXFrame.Rect(x: 580 + Double(wrapped ? i - 14 : i) * 36,
                                    y: wrapped ? 466 : 430, w: 2, h: 28)
