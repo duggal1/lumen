@@ -1080,16 +1080,20 @@ public struct ProjectBundle: Sendable, Hashable {
         if let expectingRevision, expectingRevision != actualRevision {
             throw ProjectError.conflict(expected: expectingRevision, actual: actualRevision)
         }
-        guard actualRevision >= 0, actualRevision < Int.max else { throw CocoaError(.fileWriteUnknown) }
+        // Recovery rolls back one generation; skip the lost revision so
+        // a stale editor holding that revision cannot overwrite the repair.
+        let increment = current?.recovered == true ? 2 : 1
+        guard actualRevision >= 0, actualRevision <= Int.max - increment else { throw CocoaError(.fileWriteUnknown) }
+        let nextRevision = actualRevision + increment
         var persisted = file
-        persisted.revision = actualRevision + 1
+        persisted.revision = nextRevision
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let bytes = try encoder.encode(persisted)
         if let current, !current.recovered {
             try durableReplace(current.bytes, at: previousProjectURL)
         }
         try durableReplace(bytes, at: projectURL)
-        return actualRevision + 1
+        return nextRevision
     }
 
     public func loadGeneration() throws -> ProjectGeneration {

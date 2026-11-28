@@ -26,9 +26,10 @@ import LumenProject
         #expect(recovered.file.revision == 1)
         #expect(recovered.file.meta.name == "Recovery")
         #expect(try Data(contentsOf: bundle.projectURL) == damaged)
-        #expect(try bundle.save(recovered.file, expectingRevision: 1) == 2)
+        #expect(try bundle.save(recovered.file, expectingRevision: 1) == 3)
         #expect(try Data(contentsOf: bundle.previousProjectURL) == backup)
         #expect(try !bundle.loadGeneration().recovered)
+        #expect(throws: ProjectError.self) { try bundle.save(initial, expectingRevision: 2) }
     }
 
     @Test func missingPrimaryDoesNotEraseBackupOrResetRevision() throws {
@@ -39,6 +40,6 @@ import LumenProject
         try FileManager.default.removeItem(at: bundle.projectURL)
         #expect(try bundle.loadGeneration().recovered)
         #expect(throws: ProjectError.self) { try bundle.save(initial, expectingRevision: 0) }
-        #expect(try bundle.save(initial, expectingRevision: 1) == 2)
+        #expect(try bundle.save(initial, expectingRevision: 1) == 3)
     }
 }
