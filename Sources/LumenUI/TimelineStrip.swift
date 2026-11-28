@@ -23,6 +23,7 @@ struct TimelineStrip: View {
     @State var musicDurations: [UUID: Double] = [:]
     @State var musicWaveforms: [String: MusicWaveform] = [:]
     @State var musicPaths: [UUID: String] = [:]
+    @State private var waveformVersions: [String: WaveformSourceVersion] = [:]
     @State var musicDragOrigin: AudioLane?
     @State var hoveredCol: Int?   // event column under the pointer
     @State var scrubCol: Int?     // ghost line column
@@ -284,34 +285,45 @@ struct TimelineStrip: View {
         musicLanes().map { $0.id.uuidString + ":" + ($0.path ?? "") }.joined(separator: "|")
     }
 
-    /// One cancellable worker per missing file. Stale lane IDs/path changes
-    /// cannot publish old data, and removing a lane releases unused summaries.
+    /// Refresh source identity off the main actor. A generation that changed
+    /// during decode is never installed, even if the lane path is unchanged.
     func loadMusicDurations() async {
-        let lanes = musicLanes()
-        let active = Dictionary(lanes.compactMap { lane in
-            lane.path.map { (lane.id, $0) }
-        }, uniquingKeysWith: { first, _ in first })
-        musicDurations = musicDurations.filter { active[$0.key] == musicPaths[$0.key] && active[$0.key] != nil }
-        musicPaths = active
-        let activePaths = Set(active.values)
-        musicWaveforms = musicWaveforms.filter { activePaths.contains($0.key) }
-        for (id, path) in active {
-            if Task.isCancelled { return }
-            if let cached = musicWaveforms[path] { musicDurations[id] = cached.duration; continue }
-            let seconds = (try? await AVURLAsset(url: URL(fileURLWithPath: path)).load(.duration))?.seconds ?? 0
-            guard !Task.isCancelled, musicPaths[id] == path else { return }
-            if seconds.isFinite, seconds > 0 { musicDurations[id] = seconds }
-            let worker = Task.detached(priority: .utility) {
-                try MusicWaveform.read(URL(fileURLWithPath: path))
+        while !Task.isCancelled {
+            let lanes = musicLanes()
+            let active = Dictionary(lanes.compactMap { lane in
+                lane.path.map { (lane.id, $0) }
+            }, uniquingKeysWith: { first, _ in first })
+            musicPaths = active
+            let paths = Set(active.values)
+            let versions = await Task.detached(priority: .utility) {
+                Dictionary(uniqueKeysWithValues: paths.compactMap { path in
+                    (try? WaveformSourceVersion.inspect(URL(fileURLWithPath: path))).map { (path, $0) }
+                })
+            }.value
+            guard !Task.isCancelled, musicPaths == active else { return }
+            musicDurations = musicDurations.filter { id, _ in
+                guard let path = active[id], let version = versions[path] else { return false }
+                return waveformVersions[path] == version
             }
-            let result = await withTaskCancellationHandler {
-                try? await worker.value
-            } onCancel: { worker.cancel() }
-            guard !Task.isCancelled, musicPaths[id] == path else { return }
-            if let result {
-                musicWaveforms[path] = result
-                musicDurations[id] = result.duration
+            musicWaveforms = musicWaveforms.filter { path, _ in
+                guard let version = versions[path] else { return false }
+                return waveformVersions[path] == version
             }
+            waveformVersions = versions
+            for path in paths.sorted() {
+                guard !Task.isCancelled, let version = versions[path] else { continue }
+                if musicWaveforms[path] == nil {
+                    let result = try? await MusicWaveformCache.shared.waveform(for: version)
+                    guard !Task.isCancelled, musicPaths == active, waveformVersions[path] == version else { return }
+                    if let result { musicWaveforms[path] = result }
+                }
+                if let waveform = musicWaveforms[path] {
+                    for (id, candidate) in active where candidate == path { musicDurations[id] = waveform.duration }
+                }
+            }
+            // Recheck external file replacements without doing filesystem
+            // work in the per-frame SwiftUI body.
+            try? await Task.sleep(for: .seconds(2))
         }
     }
 
