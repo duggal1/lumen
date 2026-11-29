@@ -21,6 +21,16 @@ enum StudioInk {
     // Legacy route aliases are deliberately one interface accent.
     static let orange = blue, violet = bright, cyan = bright, pink = bright, green = bright, rose = bright
     static func ease(_ duration: Double) -> Animation { .smooth(duration: duration, extraBounce: 0) }
+    static let hoverIn = ease(0.16)
+    static let hoverOut = ease(0.24)
+    static let press = ease(0.09)
+    static let release = ease(0.23)
+    static let selection = ease(0.26)
+    static let route = ease(0.24)
+    static let panelMotion = ease(0.32)
+    static let toggleMotion = ease(0.25)
+    static let controlRadius: CGFloat = 10
+    static let panelRadius: CGFloat = 13
 }
 
 private struct StudioPresentationKey: EnvironmentKey { static let defaultValue = false }
@@ -83,13 +93,13 @@ struct StudioRailItem: View {
     var body: some View {
         Button(action: action) {
             PixelSymbol(IconSymbols.resolve(icon), size: 16)
-                .foregroundStyle(selected ? StudioInk.bright : StudioInk.secondary)
+                .foregroundStyle(selected ? StudioInk.bright : hover ? StudioInk.text : StudioInk.secondary)
                 .frame(width: 38, height: 38)
-                .background(RoundedRectangle(cornerRadius: 7).fill(selected ? StudioInk.selected : hover ? StudioInk.hover : .clear))
-        }.buttonStyle(.plain).onHover { hover = $0 }.clickable().studioFocus()
+        }.buttonStyle(StudioControlStyle(selected: selected, quiet: true))
+            .onHover { hover = $0 }.clickable().studioFocus()
             .help(title).accessibilityLabel(title).accessibilityAddTraits(selected ? .isSelected : [])
-            .animation(reduce ? nil : (hover ? Motion.hoverIn : Motion.hoverOut), value: hover)
-            .animation(reduce ? nil : Motion.selection, value: selected)
+            .animation(reduce ? nil : (hover ? StudioInk.hoverIn : StudioInk.hoverOut), value: hover)
+            .animation(reduce ? nil : StudioInk.selection, value: selected)
     }
 }
 struct StudioSection<Content: View>: View {
@@ -130,15 +140,16 @@ struct StudioControlStyle: ButtonStyle {
         @Environment(\.isEnabled) private var enabled
         var body: some View {
             let fill: Color = primary ? (configuration.isPressed ? StudioInk.bluePressed : hover ? StudioInk.blue.opacity(0.86) : StudioInk.blue)
-                : configuration.isPressed ? StudioInk.pressed : selected ? StudioInk.selected
+                : configuration.isPressed ? StudioInk.pressed : selected ? (hover ? StudioInk.pressed : StudioInk.selected)
                 : hover ? StudioInk.hover : quiet ? .clear : StudioInk.well
             configuration.label
-                .background(RoundedRectangle(cornerRadius: 8).fill(fill))
+                .background(RoundedRectangle(cornerRadius: StudioInk.controlRadius).fill(fill))
+                .contentShape(RoundedRectangle(cornerRadius: StudioInk.controlRadius))
                 .opacity(enabled ? 1 : 0.45)
                 .onHover { hover = enabled && $0 }
-                .animation(reduce ? nil : (hover ? Motion.hoverIn : Motion.hoverOut), value: hover)
-                .animation(reduce ? nil : (configuration.isPressed ? Motion.press : Motion.release), value: configuration.isPressed)
-                .animation(reduce ? nil : Motion.selection, value: selected)
+                .animation(reduce ? nil : (hover ? StudioInk.hoverIn : StudioInk.hoverOut), value: hover)
+                .animation(reduce ? nil : (configuration.isPressed ? StudioInk.press : StudioInk.release), value: configuration.isPressed)
+                .animation(reduce ? nil : StudioInk.selection, value: selected)
                 .focusEffectDisabled()
         }
     }
@@ -187,33 +198,55 @@ struct StudioSegments<T: Hashable>: View {
                         .lineLimit(1).frame(maxWidth: .infinity).frame(height: 30)
                         .background {
                             if sel == value {
-                                RoundedRectangle(cornerRadius: 6).fill(StudioInk.selected)
+                                RoundedRectangle(cornerRadius: 8).fill(StudioInk.selected)
                                     .matchedGeometryEffect(id: "selection", in: selection)
                             }
                         }
-                }.buttonStyle(.plain).clickable().studioFocus()
+                }.buttonStyle(StudioSegmentInteraction()).clickable().studioFocus()
                     .accessibilityAddTraits(sel == value ? .isSelected : [])
             }
-        }.padding(3).background(RoundedRectangle(cornerRadius: 9).fill(StudioInk.well))
-            .animation(reduce ? nil : Motion.slide, value: sel)
+        }.padding(3).background(RoundedRectangle(cornerRadius: 11).fill(StudioInk.well))
+            .animation(reduce ? nil : StudioInk.panelMotion, value: sel)
     }
 }
 
+private struct StudioSegmentInteraction: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        StudioSegmentFace(configuration: configuration)
+    }
+    private struct StudioSegmentFace: View {
+        let configuration: Configuration
+        @State private var hovered = false
+        @Environment(\.accessibilityReduceMotion) private var reduced
+        @Environment(\.isEnabled) private var enabled
+        var body: some View {
+            configuration.label
+                .background(RoundedRectangle(cornerRadius: 8).fill(configuration.isPressed ? StudioInk.pressed.opacity(0.7) : hovered ? StudioInk.hover.opacity(0.65) : .clear))
+                .opacity(enabled ? 1 : 0.45)
+                .onHover { hovered = enabled && $0 }
+                .animation(reduced ? nil : StudioInk.hoverIn, value: hovered)
+                .animation(reduced ? nil : StudioInk.release, value: configuration.isPressed)
+        }
+    }
+}
 struct StudioToggle: View {
     @Binding var on: Bool; let label: String
+    @State private var hovered = false
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.isEnabled) private var enabled
     var body: some View {
         Button { on.toggle() } label: {
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 7).fill(on ? StudioInk.blue : StudioInk.selected)
+                RoundedRectangle(cornerRadius: 10).fill(on ? (hovered ? StudioInk.bluePressed : StudioInk.blue) : (hovered ? StudioInk.pressed : StudioInk.selected))
                 StudioDitherMark(tint: on ? .white : StudioInk.secondary)
                     .frame(width: 15, height: 15).offset(x: on ? 23 : 4)
             }.frame(width: 42, height: 24)
                 .frame(height: 32).contentShape(Rectangle())
         }.buttonStyle(.plain).clickable(enabled).studioFocus()
+            .onHover { hovered = enabled && $0 }
+            .animation(reduce ? nil : StudioInk.hoverIn, value: hovered)
             .opacity(enabled ? 1 : 0.45)
-            .animation(reduce ? nil : Motion.toggle, value: on)
+            .animation(reduce ? nil : StudioInk.toggleMotion, value: on)
             .accessibilityLabel(label).accessibilityValue(on ? "On" : "Off")
             .accessibilityRepresentation { Toggle(label, isOn: $on) }
     }
@@ -276,6 +309,7 @@ struct StudioSliderRow: View {
                 StudioPixelTrack(unit: unit, emphasized: hovering || drag != nil)
                     .contentShape(Rectangle())
                     .onHover { hovering = enabled && $0 }
+                    .animation(reduce ? nil : StudioInk.hoverIn, value: hovering)
                     .studioGrab(active: drag != nil, enabled: enabled)
                     .gesture(DragGesture(minimumDistance: 0).updating($drag) { event, state, _ in
                         guard enabled else { return }
@@ -287,7 +321,7 @@ struct StudioSliderRow: View {
                     })
             }.frame(height: 28)
                 .accessibilityRepresentation { Slider(value: $v, in: range).accessibilityLabel(label) }
-        }.frame(minHeight: 48).opacity(enabled ? 1 : 0.45)
+        }.frame(minHeight: 50).opacity(enabled ? 1 : 0.45)
     }
     private func value(at x: CGFloat, width: CGFloat) -> Double {
         range.lowerBound + StudioPixelTrack.fraction(x, width: width) * (range.upperBound - range.lowerBound)

@@ -87,7 +87,7 @@ struct Inspector: View {
                         Spacer(minLength: 0)
                     }.frame(height: 48).padding(.horizontal, 20)
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 24) {
+                        VStack(alignment: .leading, spacing: 28) {
                             tabBody
                             if tab == .export && available.size.height < 560 {
                                 ExportInspector(model: model).pinned
@@ -103,13 +103,13 @@ struct Inspector: View {
                             .background(StudioInk.panel)
                     }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(StudioInk.panel))
+                    .background(RoundedRectangle(cornerRadius: StudioInk.panelRadius).fill(StudioInk.panel))
                 ScrollView {
                     VStack(spacing: 6) {
                         ForEach(Inspector.Tab.allCases, id: \.self) { route in
                             StudioRailItem(icon: Self.icon(route), title: Self.title(route),
                                            selected: tab == route, accent: StudioInk.bright) {
-                                withAnimation(reduceMotion ? nil : Motion.route) { tab = route }
+                                withAnimation(reduceMotion ? nil : StudioInk.route) { tab = route }
                             }
                         }
                     }.padding(.vertical, 8)

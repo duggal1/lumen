@@ -57,13 +57,17 @@ import AppKit
 private struct StudioGrabRegion: NSViewRepresentable {
     let active: Bool
     let enabled: Bool
-    func makeNSView(context: Context) -> StudioGrabView { StudioGrabView() }
+    func makeNSView(context: Context) -> StudioGrabView {
+        let view = StudioGrabView()
+        view.cursor = !enabled ? .arrow : active ? StudioCursors.closedGrab : StudioCursors.openGrab
+        return view
+    }
     func updateNSView(_ view: StudioGrabView, context: Context) {
         let next = !enabled ? NSCursor.arrow : active ? StudioCursors.closedGrab : StudioCursors.openGrab
         if view.cursor !== next {
             view.cursor = next
             view.window?.invalidateCursorRects(for: view)
-            if active, enabled { next.set() }
+            if let window = view.window, view.bounds.contains(view.convert(window.mouseLocationOutsideOfEventStream, from: nil)) { next.set() }
         }
     }
 }
