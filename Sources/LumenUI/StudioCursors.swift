@@ -7,6 +7,21 @@ import AppKit
 @MainActor enum StudioCursors {
     static let openGrab = make(closed: false)
     static let closedGrab = make(closed: true)
+    static let trim = makeTrim()
+
+    private static func makeTrim() -> NSCursor {
+        let image = NSImage(size: NSSize(width: 28, height: 28))
+        image.lockFocus()
+        let path = NSBezierPath()
+        path.move(to: NSPoint(x: 4, y: 14)); path.line(to: NSPoint(x: 24, y: 14))
+        path.move(to: NSPoint(x: 9, y: 9)); path.line(to: NSPoint(x: 4, y: 14)); path.line(to: NSPoint(x: 9, y: 19))
+        path.move(to: NSPoint(x: 19, y: 9)); path.line(to: NSPoint(x: 24, y: 14)); path.line(to: NSPoint(x: 19, y: 19))
+        path.lineCapStyle = .round; path.lineJoinStyle = .round
+        NSColor.white.setStroke(); path.lineWidth = 4; path.stroke()
+        NSColor.black.setStroke(); path.lineWidth = 1.8; path.stroke()
+        image.unlockFocus()
+        return NSCursor(image: image, hotSpot: NSPoint(x: 14, y: 14))
+    }
 
     private static func make(closed: Bool) -> NSCursor {
         let image = NSImage(size: NSSize(width: 28, height: 28))

@@ -158,6 +158,7 @@ struct WaveformPeaks: View {
     let peaks: [Float]
     var tint: Color
     var played: Double? = nil
+    var hue: Int = 0
 
     var body: some View {
         Canvas { c, size in
@@ -174,21 +175,22 @@ struct WaveformPeaks: View {
                 let b = min(peaks.count, max(a + 1, (col + 1) * peaks.count / cols))
                 let peak = peaks[a..<b].reduce(Float(0)) { max($0, $1.isFinite ? abs($1) : 0) }
                 let height = Int((sqrt(min(peak, 1)) * Float(steps)).rounded())
-                let color: Color = playedColumn.map { col < $0 ? StudioInk.bright : tint.opacity(0.35) } ?? tint
+                let opacity: Double = playedColumn.map { col < $0 ? 1 : 0.48 } ?? 1
+                let color = Color(hex: StudioPixelPalette.ramp(hue).mid).opacity(opacity)
                 if height == 0 {
                     c.fill(Path(CGRect(x: origin + CGFloat(col) * pitch, y: mid, width: cell, height: 1)),
                            with: .color(color.opacity(0.55)), style: FillStyle(antialiased: false))
                 } else {
                     for row in -height..<height {
                         c.fill(Path(CGRect(x: origin + CGFloat(col) * pitch, y: mid + CGFloat(row) * pitch, width: cell, height: cell)),
-                               with: .color(color), style: FillStyle(antialiased: false))
+                               with: .color(Color(hex: StudioPixelPalette.waveShade(row: row, steps: height, hue: hue)).opacity(opacity)), style: FillStyle(antialiased: false))
                     }
                 }
             }
             if let head = playedColumn, head < cols {
                 let x = origin + CGFloat(head) * pitch
                 c.fill(Path(CGRect(x: x, y: 0, width: 1, height: size.height)),
-                       with: .color(StudioInk.light), style: FillStyle(antialiased: false))
+                       with: .color(Color(hex: StudioPixelPalette.ramp(hue).tip), style: FillStyle(antialiased: false))
             }
         }.accessibilityHidden(true)
     }

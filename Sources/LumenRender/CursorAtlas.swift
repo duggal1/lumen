@@ -506,18 +506,11 @@ public final class CursorAtlas {
             // A sharp hollow arrow, with a real tip and a distinct tail.
             // The contrasting outer stroke stays readable on light and dark
             // footage; selected ink colors affect the inner outline only.
-            let p = CGMutablePath()
-            p.move(to: CGPoint(x: 4, y: 4))
-            p.addLine(to: CGPoint(x: 26, y: 16))
-            p.addLine(to: CGPoint(x: 16, y: 18))
-            p.addLine(to: CGPoint(x: 21, y: 27))
-            p.addLine(to: CGPoint(x: 16.5, y: 29))
-            p.addLine(to: CGPoint(x: 11.5, y: 20))
-            p.addLine(to: CGPoint(x: 4, y: 27))
-            p.closeSubpath()
-            c.setLineJoin(.miter); c.setMiterLimit(2)
-            c.setStrokeColor(paper); c.setLineWidth(3.8); c.addPath(p); c.strokePath()
-            c.setStrokeColor(ink); c.setLineWidth(1.7); c.addPath(p); c.strokePath()
+            let p = SVGPath.parse("M4 4 L25 17 Q26.2 17.8 24.6 18.3 L16.9 19.8 L21.5 27 Q22.1 28 21 28.6 L17.8 30 Q16.8 30.4 16.2 29.3 L11.7 21.9 L5.3 26.6 Q4 27.5 4 25.9 Z")
+            c.setLineJoin(.round); c.setLineCap(.round)
+            c.setFillColor(paper); c.setStrokeColor(paper); c.setLineWidth(3.1)
+            c.addPath(p); c.drawPath(using: .fillStroke)
+            c.setStrokeColor(ink); c.setLineWidth(1.5); c.addPath(p); c.strokePath()
             return [4, 4]
         }
         return [16, 16]

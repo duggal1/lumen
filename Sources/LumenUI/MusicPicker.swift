@@ -133,7 +133,7 @@ struct MusicPicker: View {
                     if added { PixelSymbol("checkmark", size: 12).foregroundStyle(StudioInk.bright) }
                 }
                 WaveformPeaks(peaks: active && !full.isEmpty ? full : prefix, tint: StudioInk.bright,
-                              played: active && !full.isEmpty ? progress : nil)
+                              played: active && !full.isEmpty ? progress : nil, hue: 5)
                     .frame(height: 42)
                     .overlay {
                         if active && !full.isEmpty {

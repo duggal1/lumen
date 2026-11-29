@@ -210,7 +210,7 @@ struct FocusRing: ViewModifier {
         content.overlay {
             if focused {
                 if studio {
-                    VStack { Spacer(minLength: 0); Rectangle().fill(StudioInk.bright).frame(width: 12, height: 2) }
+                    VStack { Spacer(minLength: 0); Rectangle().fill(StudioInk.secondary).frame(width: 10, height: 1) }
                         .padding(.bottom, 2).allowsHitTesting(false).accessibilityHidden(true)
                 } else {
                     Capsule().stroke(Tok.accent, lineWidth: 2).padding(-2)

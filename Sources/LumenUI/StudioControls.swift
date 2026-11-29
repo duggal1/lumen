@@ -9,9 +9,10 @@ enum StudioInk {
     static let rail = Color(light: 0xFFFFFF, dark: 0x000000)
     static let panel = Color(light: 0xFAFAFA, dark: 0x0A0A0A)
     static let well = panel
-    static let hover = Color(light: 0xF5F5F5, dark: 0x131313)
-    static let selected = Color(light: 0xE8E8E8, dark: 0x1C1C1C)
-    static let pressed = Color(light: 0xDADADA, dark: 0x262626)
+    static let hover = Color(light: 0xF0F0F0, dark: 0x161616)
+    static let selected = Color(light: 0xE4E4E4, dark: 0x202020)
+    static let selectedHover = Color(light: 0xDEDEDE, dark: 0x242424)
+    static let pressed = Color(light: 0xD5D5D5, dark: 0x2B2B2B)
     static let text = Color(light: 0x171717, dark: 0xF5F5F5)
     static let secondary = Color(light: 0x525252, dark: 0xA3A3A3)
     static let blue = Color(hex: 0x2563EB)
@@ -21,14 +22,14 @@ enum StudioInk {
     // Legacy route aliases are deliberately one interface accent.
     static let orange = blue, violet = bright, cyan = bright, pink = bright, green = bright, rose = bright
     static func ease(_ duration: Double) -> Animation { .smooth(duration: duration, extraBounce: 0) }
-    static let hoverIn = ease(0.16)
-    static let hoverOut = ease(0.24)
+    static let hoverIn = ease(0.14)
+    static let hoverOut = ease(0.20)
     static let press = ease(0.09)
     static let release = ease(0.23)
     static let selection = ease(0.26)
     static let route = ease(0.24)
     static let panelMotion = ease(0.32)
-    static let toggleMotion = ease(0.25)
+    static let toggleMotion = ease(0.22)
     static let controlRadius: CGFloat = 10
     static let panelRadius: CGFloat = 13
 }
@@ -47,7 +48,7 @@ struct StudioFocusMarker: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay(alignment: .bottom) {
             if focused {
-                Rectangle().fill(StudioInk.bright).frame(width: 12, height: 2)
+                Rectangle().fill(StudioInk.secondary).frame(width: 10, height: 1)
                     .padding(.bottom, 2).allowsHitTesting(false).accessibilityHidden(true)
             }
         }.focusEffectDisabled()
@@ -140,7 +141,7 @@ struct StudioControlStyle: ButtonStyle {
         @Environment(\.isEnabled) private var enabled
         var body: some View {
             let fill: Color = primary ? (configuration.isPressed ? StudioInk.bluePressed : hover ? StudioInk.blue.opacity(0.86) : StudioInk.blue)
-                : configuration.isPressed ? StudioInk.pressed : selected ? (hover ? StudioInk.pressed : StudioInk.selected)
+                : configuration.isPressed ? StudioInk.pressed : selected ? (hover ? StudioInk.selectedHover : StudioInk.selected)
                 : hover ? StudioInk.hover : quiet ? .clear : StudioInk.well
             configuration.label
                 .background(RoundedRectangle(cornerRadius: StudioInk.controlRadius).fill(fill))
@@ -162,7 +163,7 @@ struct StudioButton: View {
                 if let icon { PixelSymbol(IconSymbols.resolve(icon), size: 12) }
                 Text(title).font(AppType.label).lineLimit(1)
             }.foregroundStyle(kind == .primary ? Color.white : StudioInk.text)
-                .padding(.horizontal, 12).frame(minHeight: height)
+                .padding(.horizontal, 12).frame(minHeight: max(26, height - 4))
         }.buttonStyle(StudioControlStyle(primary: kind == .primary, quiet: kind == .quiet)).clickable().studioFocus().help(title)
     }
 }
@@ -178,7 +179,7 @@ struct StudioPicker<T: Hashable>: View {
                 Text(options.first { $0.value == sel }?.title ?? "Custom").lineLimit(1)
                 Spacer(minLength: 2)
                 PixelSymbol("chevron.down", size: 9).foregroundStyle(StudioInk.secondary)
-            }.font(AppType.body).foregroundStyle(StudioInk.text).padding(.horizontal, 12).frame(height: 34)
+            }.font(AppType.body).foregroundStyle(StudioInk.text).padding(.horizontal, 12).frame(height: 30)
         }.buttonStyle(StudioControlStyle()).clickable().studioFocus()
         .background(GeometryReader { g in
             Color.clear.onAppear { anchor = g.frame(in: .named("root")) }.onChange(of: g.frame(in: .named("root"))) { _, v in anchor = v }
@@ -195,7 +196,7 @@ struct StudioSegments<T: Hashable>: View {
                 Button { sel = value } label: {
                     Text(title).font(.system(size: 12, weight: .medium))
                         .foregroundStyle(sel == value ? StudioInk.text : StudioInk.secondary)
-                        .lineLimit(1).frame(maxWidth: .infinity).frame(height: 30)
+                        .lineLimit(1).frame(maxWidth: .infinity).frame(height: 27)
                         .background {
                             if sel == value {
                                 RoundedRectangle(cornerRadius: 8).fill(StudioInk.selected)
@@ -237,9 +238,10 @@ struct StudioToggle: View {
     var body: some View {
         Button { on.toggle() } label: {
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 10).fill(on ? (hovered ? StudioInk.bluePressed : StudioInk.blue) : (hovered ? StudioInk.pressed : StudioInk.selected))
-                StudioDitherMark(tint: on ? .white : StudioInk.secondary)
-                    .frame(width: 15, height: 15).offset(x: on ? 23 : 4)
+                RoundedRectangle(cornerRadius: 10).fill(on ? (hovered ? StudioInk.bluePressed : StudioInk.blue) : (hovered ? StudioInk.selectedHover : StudioInk.selected))
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(on ? Color.white : StudioInk.secondary)
+                    .frame(width: 16, height: 16).offset(x: on ? 22 : 4)
             }.frame(width: 42, height: 24)
                 .frame(height: 32).contentShape(Rectangle())
         }.buttonStyle(.plain).clickable(enabled).studioFocus()
@@ -260,31 +262,48 @@ struct StudioToggleRow: View {
 struct StudioPixelTrack: View {
     let unit: Double
     var emphasized = false
+    @Environment(\.accessibilityReduceMotion) private var reduced
     var body: some View {
-        Canvas { c, size in
+        GeometryReader { geometry in
             let fraction = min(max(unit.isFinite ? unit : 0, 0), 1)
-            let usable = max(0, size.width - 10)
+            let usable = max(0, geometry.size.width - 10)
             let center = 5 + CGFloat(fraction) * usable
-            let y = floor(size.height / 2)
-            let count = max(0, Int(usable / 4) + 1)
-            for i in 0..<count {
-                let x = 4 + CGFloat(i) * 4
-                let active = fraction > 0 && x <= center
-                let height: CGFloat = active ? 8 : 4
-                c.fill(Path(CGRect(x: x, y: y - height / 2, width: 3, height: height)),
-                    with: .color(active ? StudioInk.blue : StudioInk.pressed), style: FillStyle(antialiased: false))
+            Canvas { c, size in
+                let y = floor(size.height / 2)
+                let count = max(0, Int(usable / 4) + 1)
+                for i in 0..<count {
+                    let x = 4 + CGFloat(i) * 4
+                    let active = fraction > 0 && x <= center
+                    let height: CGFloat = active ? 8 : 4
+                    c.fill(Path(CGRect(x: x, y: y - height / 2, width: 3, height: height)),
+                        with: .color(active ? StudioInk.blue : StudioInk.pressed), style: FillStyle(antialiased: false))
+                }
             }
-            let x = center.rounded()
-            let h: CGFloat = emphasized ? 8 : 6
-            var thumb = Path()
-            thumb.addRect(CGRect(x: x - 2, y: y - h, width: 4, height: h * 2))
-            thumb.addRect(CGRect(x: x - 4, y: y - 3, width: 8, height: 6))
-            c.fill(thumb, with: .color(StudioInk.bright), style: FillStyle(antialiased: false))
+            .overlay {
+                // Only the local thumb dimensions animate. Offset and progress
+                // are intentionally outside the animated subview.
+                StudioTrackThumb(emphasized: emphasized)
+                    .animation(reduced ? nil : StudioInk.ease(0.16), value: emphasized)
+                    .position(x: center, y: geometry.size.height / 2)
+                    .allowsHitTesting(false)
+            }
         }.accessibilityHidden(true)
     }
 
     nonisolated static func fraction(_ x: CGFloat, width: CGFloat) -> Double {
         Double(min(max((x - 5) / max(width - 10, 1), 0), 1))
+    }
+}
+
+private struct StudioTrackThumb: View {
+    let emphasized: Bool
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 1.5).fill(StudioInk.light)
+                .frame(width: 4, height: emphasized ? 17 : 12)
+            RoundedRectangle(cornerRadius: 1.5).fill(StudioInk.light)
+                .frame(width: emphasized ? 9 : 7, height: 6)
+        }
     }
 }
 
@@ -309,7 +328,6 @@ struct StudioSliderRow: View {
                 StudioPixelTrack(unit: unit, emphasized: hovering || drag != nil)
                     .contentShape(Rectangle())
                     .onHover { hovering = enabled && $0 }
-                    .animation(reduce ? nil : StudioInk.hoverIn, value: hovering)
                     .studioGrab(active: drag != nil, enabled: enabled)
                     .gesture(DragGesture(minimumDistance: 0).updating($drag) { event, state, _ in
                         guard enabled else { return }
@@ -356,7 +374,7 @@ struct StudioCursorTile: View {
                     if selected { PixelSymbol("checkmark", size: 10).foregroundStyle(StudioInk.bright) }
                     Text(selected ? "In use" : "Use").font(AppType.caption)
                 }.foregroundStyle(selected ? StudioInk.bright : StudioInk.secondary)
-            }.foregroundStyle(selected ? StudioInk.text : StudioInk.secondary).padding(.vertical, 12).frame(maxWidth: .infinity)
+            }.foregroundStyle(selected ? StudioInk.text : StudioInk.secondary).padding(.vertical, 8).frame(maxWidth: .infinity)
         }.buttonStyle(StudioControlStyle(selected: selected)).clickable().studioFocus()
             .accessibilityAddTraits(selected ? .isSelected : [])
             .task(id: ink) { image = CursorAtlas.previewImage(pack: pack, ink: ink) }
@@ -370,7 +388,7 @@ struct StudioExportProgress: View {
         let fraction = min(max(value.isFinite ? value : 0, 0), 1)
         StudioProgressCells(fraction: fraction)
             .frame(height: 24)
-            .animation(reduce ? nil : Motion.settle, value: fraction)
+            .animation(reduce ? nil : StudioInk.ease(0.20), value: fraction)
     }
 }
 private struct StudioProgressCells: View, Animatable {

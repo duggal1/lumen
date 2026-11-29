@@ -187,8 +187,8 @@ public enum CursorPack: String, Codable, CaseIterable, Sendable {
     public var studioTitle: String {
         switch self {
         case .system: "Normal"
-        case .pixel: "Pixelated"
-        case .outline: "Outline"
+        case .pixel: "Retro"
+        case .outline: "Smooth"
         default: rawValue.capitalized
         }
     }

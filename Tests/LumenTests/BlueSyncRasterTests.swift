@@ -37,3 +37,21 @@ struct BlueSyncRasterTests {
         #expect(ClickSoundGrid.combed([0, 0.25, -0.5, 1], buckets: 2) == [0.25, 1])
     }
 }
+
+
+@Suite("BlueSync refined palette")
+struct BlueSyncPaletteTests {
+    @Test func exactOwnerColorsAndWaveShades() {
+        #expect(StudioPixelPalette.ramp(0).body == 0x1D57E6)
+        #expect(StudioPixelPalette.ramp(2).body == 0xD64C0C)
+        #expect(StudioPixelPalette.ramp(3).body == 0x8925E2)
+        #expect(StudioPixelPalette.ramp(4).body == 0x0376B4)
+        #expect(StudioPixelPalette.ramp(5).body == 0xB121C1)
+        #expect(StudioPixelPalette.waveShade(row: 0, steps: 4, hue: 4) == 0x0369A1)
+        #expect(StudioPixelPalette.waveShade(row: 1, steps: 4, hue: 4) == 0x0EA5E9)
+        #expect(StudioPixelPalette.waveShade(row: -4, steps: 4, hue: 4) == 0x7DD3FC)
+        #expect(StudioPixelPalette.waveShade(row: 3, steps: 4, hue: 4) == 0x7DD3FC)
+        #expect(StudioPixelPalette.waveShade(row: -1, steps: 1, hue: 5) == 0xD946EF)
+        #expect(StudioPixelPalette.mediaShade(row: 4, rows: 10, hue: 2) == 0xD64C0C)
+    }
+}
