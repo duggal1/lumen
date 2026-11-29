@@ -1,0 +1,21 @@
+{
+  "source": "https://jupiter.darkfunnel.pro/",
+  "duration": 10.28,
+  "poster": [
+    3840,
+    2160
+  ],
+  "video": [
+    1920,
+    1080
+  ],
+  "audio": false,
+  "events": [],
+  "direction": [
+    {
+      "start": 0.18,
+      "end": 0.88
+    }
+  ],
+  "directionNote": "Web presentation camera, not a native Lumen export"
+}
