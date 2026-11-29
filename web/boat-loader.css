@@ -1,0 +1,255 @@
+.dh-boat {
+  /* One square of the boat. Whole pixels, so the squares meet without gaps. */
+  --u: 0.25em;
+  --u: round(0.25em, 1px);
+  --dh-boat-sail: var(--dh-accent, #2563ff);
+  --dh-boat-jib: color-mix(in srgb, var(--dh-boat-sail) 45%, var(--dh-bg, #fff));
+  --dh-boat-deck: color-mix(in srgb, var(--dh-fg, #171717) 78%, var(--dh-bg, #fff));
+  display: inline-grid;
+  justify-items: center;
+  gap: calc(var(--u) * 2);
+  perspective: 40em;
+}
+/* The boat is three flat drawings that cross each other: one from the side, one
+   from the front and the deck from above. Turning them together reads as solid. */
+.dh-boat-model {
+  position: relative;
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 13);
+  transform-style: preserve-3d;
+  transform-origin: calc(var(--u) * 7.5) 50%;
+  animation: dh-boat-spin 3.2s linear infinite;
+}
+.dh-boat-model i {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+/* Each drawing is one hidden square whose shadows are the pixels. The square sits
+   one step up and left of the drawing, so every pixel is a shadow. */
+.dh-boat-model i::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--u) * -1);
+  left: calc(var(--u) * -1);
+  width: var(--u);
+  height: var(--u);
+}
+.dh-boat-side::before {
+  box-shadow:
+    calc(var(--u) * 8) calc(var(--u) * 1) var(--dh-fg, #171717),
+    calc(var(--u) * 8) calc(var(--u) * 2) var(--dh-fg, #171717),
+    calc(var(--u) * 8) calc(var(--u) * 3) var(--dh-fg, #171717),
+    calc(var(--u) * 8) calc(var(--u) * 4) var(--dh-fg, #171717),
+    calc(var(--u) * 8) calc(var(--u) * 5) var(--dh-fg, #171717),
+    calc(var(--u) * 8) calc(var(--u) * 6) var(--dh-fg, #171717),
+    calc(var(--u) * 8) calc(var(--u) * 7) var(--dh-fg, #171717),
+    calc(var(--u) * 8) calc(var(--u) * 8) var(--dh-fg, #171717),
+    calc(var(--u) * 8) calc(var(--u) * 9) var(--dh-fg, #171717),
+    calc(var(--u) * 8) calc(var(--u) * 10) var(--dh-fg, #171717),
+    calc(var(--u) * 9) calc(var(--u) * 1) var(--dh-fg, #171717),
+    calc(var(--u) * 10) calc(var(--u) * 1) var(--dh-fg, #171717),
+    calc(var(--u) * 9) calc(var(--u) * 3) var(--dh-boat-sail),
+    calc(var(--u) * 9) calc(var(--u) * 4) var(--dh-boat-sail),
+    calc(var(--u) * 10) calc(var(--u) * 4) var(--dh-boat-sail),
+    calc(var(--u) * 9) calc(var(--u) * 5) var(--dh-boat-sail),
+    calc(var(--u) * 10) calc(var(--u) * 5) var(--dh-boat-sail),
+    calc(var(--u) * 11) calc(var(--u) * 5) var(--dh-boat-sail),
+    calc(var(--u) * 9) calc(var(--u) * 6) var(--dh-boat-sail),
+    calc(var(--u) * 10) calc(var(--u) * 6) var(--dh-boat-sail),
+    calc(var(--u) * 11) calc(var(--u) * 6) var(--dh-boat-sail),
+    calc(var(--u) * 12) calc(var(--u) * 6) var(--dh-boat-sail),
+    calc(var(--u) * 9) calc(var(--u) * 7) var(--dh-boat-sail),
+    calc(var(--u) * 10) calc(var(--u) * 7) var(--dh-boat-sail),
+    calc(var(--u) * 11) calc(var(--u) * 7) var(--dh-boat-sail),
+    calc(var(--u) * 12) calc(var(--u) * 7) var(--dh-boat-sail),
+    calc(var(--u) * 13) calc(var(--u) * 7) var(--dh-boat-sail),
+    calc(var(--u) * 9) calc(var(--u) * 8) var(--dh-boat-sail),
+    calc(var(--u) * 10) calc(var(--u) * 8) var(--dh-boat-sail),
+    calc(var(--u) * 11) calc(var(--u) * 8) var(--dh-boat-sail),
+    calc(var(--u) * 12) calc(var(--u) * 8) var(--dh-boat-sail),
+    calc(var(--u) * 13) calc(var(--u) * 8) var(--dh-boat-sail),
+    calc(var(--u) * 9) calc(var(--u) * 9) var(--dh-boat-sail),
+    calc(var(--u) * 10) calc(var(--u) * 9) var(--dh-boat-sail),
+    calc(var(--u) * 11) calc(var(--u) * 9) var(--dh-boat-sail),
+    calc(var(--u) * 12) calc(var(--u) * 9) var(--dh-boat-sail),
+    calc(var(--u) * 13) calc(var(--u) * 9) var(--dh-boat-sail),
+    calc(var(--u) * 14) calc(var(--u) * 9) var(--dh-boat-sail),
+    calc(var(--u) * 7) calc(var(--u) * 5) var(--dh-boat-jib),
+    calc(var(--u) * 6) calc(var(--u) * 6) var(--dh-boat-jib),
+    calc(var(--u) * 7) calc(var(--u) * 6) var(--dh-boat-jib),
+    calc(var(--u) * 5) calc(var(--u) * 7) var(--dh-boat-jib),
+    calc(var(--u) * 6) calc(var(--u) * 7) var(--dh-boat-jib),
+    calc(var(--u) * 7) calc(var(--u) * 7) var(--dh-boat-jib),
+    calc(var(--u) * 4) calc(var(--u) * 8) var(--dh-boat-jib),
+    calc(var(--u) * 5) calc(var(--u) * 8) var(--dh-boat-jib),
+    calc(var(--u) * 6) calc(var(--u) * 8) var(--dh-boat-jib),
+    calc(var(--u) * 7) calc(var(--u) * 8) var(--dh-boat-jib),
+    calc(var(--u) * 3) calc(var(--u) * 9) var(--dh-boat-jib),
+    calc(var(--u) * 4) calc(var(--u) * 9) var(--dh-boat-jib),
+    calc(var(--u) * 5) calc(var(--u) * 9) var(--dh-boat-jib),
+    calc(var(--u) * 6) calc(var(--u) * 9) var(--dh-boat-jib),
+    calc(var(--u) * 7) calc(var(--u) * 9) var(--dh-boat-jib),
+    calc(var(--u) * 2) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 3) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 4) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 5) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 6) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 7) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 8) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 9) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 10) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 11) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 12) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 13) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 14) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 15) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 3) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 4) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 5) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 6) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 7) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 8) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 9) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 10) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 11) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 12) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 13) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 14) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 4) calc(var(--u) * 13) var(--dh-fg, #171717),
+    calc(var(--u) * 5) calc(var(--u) * 13) var(--dh-fg, #171717),
+    calc(var(--u) * 6) calc(var(--u) * 13) var(--dh-fg, #171717),
+    calc(var(--u) * 7) calc(var(--u) * 13) var(--dh-fg, #171717),
+    calc(var(--u) * 8) calc(var(--u) * 13) var(--dh-fg, #171717),
+    calc(var(--u) * 9) calc(var(--u) * 13) var(--dh-fg, #171717),
+    calc(var(--u) * 10) calc(var(--u) * 13) var(--dh-fg, #171717),
+    calc(var(--u) * 11) calc(var(--u) * 13) var(--dh-fg, #171717),
+    calc(var(--u) * 12) calc(var(--u) * 13) var(--dh-fg, #171717),
+    calc(var(--u) * 13) calc(var(--u) * 13) var(--dh-fg, #171717);
+}
+.dh-boat-front {
+  left: calc(var(--u) * 5) !important;
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 13);
+  transform: rotateY(90deg);
+}
+.dh-boat-front::before {
+  box-shadow:
+    calc(var(--u) * 3) calc(var(--u) * 1) var(--dh-fg, #171717),
+    calc(var(--u) * 3) calc(var(--u) * 2) var(--dh-fg, #171717),
+    calc(var(--u) * 3) calc(var(--u) * 3) var(--dh-boat-sail),
+    calc(var(--u) * 3) calc(var(--u) * 4) var(--dh-boat-sail),
+    calc(var(--u) * 3) calc(var(--u) * 5) var(--dh-boat-sail),
+    calc(var(--u) * 3) calc(var(--u) * 6) var(--dh-boat-sail),
+    calc(var(--u) * 3) calc(var(--u) * 7) var(--dh-boat-sail),
+    calc(var(--u) * 3) calc(var(--u) * 8) var(--dh-boat-sail),
+    calc(var(--u) * 3) calc(var(--u) * 9) var(--dh-boat-sail),
+    calc(var(--u) * 3) calc(var(--u) * 10) var(--dh-fg, #171717),
+    calc(var(--u) * 1) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 2) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 3) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 4) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 5) calc(var(--u) * 11) var(--dh-fg, #171717),
+    calc(var(--u) * 2) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 3) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 4) calc(var(--u) * 12) var(--dh-fg, #171717),
+    calc(var(--u) * 2) calc(var(--u) * 13) var(--dh-fg, #171717),
+    calc(var(--u) * 3) calc(var(--u) * 13) var(--dh-fg, #171717),
+    calc(var(--u) * 4) calc(var(--u) * 13) var(--dh-fg, #171717);
+}
+.dh-boat-deck {
+  top: calc(var(--u) * 8) !important;
+  left: calc(var(--u) * 1) !important;
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 5);
+  transform: rotateX(90deg);
+}
+.dh-boat-deck::before {
+  box-shadow:
+    calc(var(--u) * 3) calc(var(--u) * 1) var(--dh-boat-deck),
+    calc(var(--u) * 4) calc(var(--u) * 1) var(--dh-boat-deck),
+    calc(var(--u) * 5) calc(var(--u) * 1) var(--dh-boat-deck),
+    calc(var(--u) * 6) calc(var(--u) * 1) var(--dh-boat-deck),
+    calc(var(--u) * 7) calc(var(--u) * 1) var(--dh-boat-deck),
+    calc(var(--u) * 8) calc(var(--u) * 1) var(--dh-boat-deck),
+    calc(var(--u) * 9) calc(var(--u) * 1) var(--dh-boat-deck),
+    calc(var(--u) * 10) calc(var(--u) * 1) var(--dh-boat-deck),
+    calc(var(--u) * 11) calc(var(--u) * 1) var(--dh-boat-deck),
+    calc(var(--u) * 12) calc(var(--u) * 1) var(--dh-boat-deck),
+    calc(var(--u) * 2) calc(var(--u) * 2) var(--dh-boat-deck),
+    calc(var(--u) * 3) calc(var(--u) * 2) var(--dh-boat-deck),
+    calc(var(--u) * 4) calc(var(--u) * 2) var(--dh-boat-deck),
+    calc(var(--u) * 5) calc(var(--u) * 2) var(--dh-boat-deck),
+    calc(var(--u) * 6) calc(var(--u) * 2) var(--dh-boat-deck),
+    calc(var(--u) * 7) calc(var(--u) * 2) var(--dh-boat-deck),
+    calc(var(--u) * 8) calc(var(--u) * 2) var(--dh-boat-deck),
+    calc(var(--u) * 9) calc(var(--u) * 2) var(--dh-boat-deck),
+    calc(var(--u) * 10) calc(var(--u) * 2) var(--dh-boat-deck),
+    calc(var(--u) * 11) calc(var(--u) * 2) var(--dh-boat-deck),
+    calc(var(--u) * 12) calc(var(--u) * 2) var(--dh-boat-deck),
+    calc(var(--u) * 13) calc(var(--u) * 2) var(--dh-boat-deck),
+    calc(var(--u) * 1) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 2) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 3) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 4) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 5) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 6) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 7) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 8) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 9) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 10) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 11) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 12) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 13) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 14) calc(var(--u) * 3) var(--dh-boat-deck),
+    calc(var(--u) * 2) calc(var(--u) * 4) var(--dh-boat-deck),
+    calc(var(--u) * 3) calc(var(--u) * 4) var(--dh-boat-deck),
+    calc(var(--u) * 4) calc(var(--u) * 4) var(--dh-boat-deck),
+    calc(var(--u) * 5) calc(var(--u) * 4) var(--dh-boat-deck),
+    calc(var(--u) * 6) calc(var(--u) * 4) var(--dh-boat-deck),
+    calc(var(--u) * 7) calc(var(--u) * 4) var(--dh-boat-deck),
+    calc(var(--u) * 8) calc(var(--u) * 4) var(--dh-boat-deck),
+    calc(var(--u) * 9) calc(var(--u) * 4) var(--dh-boat-deck),
+    calc(var(--u) * 10) calc(var(--u) * 4) var(--dh-boat-deck),
+    calc(var(--u) * 11) calc(var(--u) * 4) var(--dh-boat-deck),
+    calc(var(--u) * 12) calc(var(--u) * 4) var(--dh-boat-deck),
+    calc(var(--u) * 13) calc(var(--u) * 4) var(--dh-boat-deck),
+    calc(var(--u) * 3) calc(var(--u) * 5) var(--dh-boat-deck),
+    calc(var(--u) * 4) calc(var(--u) * 5) var(--dh-boat-deck),
+    calc(var(--u) * 5) calc(var(--u) * 5) var(--dh-boat-deck),
+    calc(var(--u) * 6) calc(var(--u) * 5) var(--dh-boat-deck),
+    calc(var(--u) * 7) calc(var(--u) * 5) var(--dh-boat-deck),
+    calc(var(--u) * 8) calc(var(--u) * 5) var(--dh-boat-deck),
+    calc(var(--u) * 9) calc(var(--u) * 5) var(--dh-boat-deck),
+    calc(var(--u) * 10) calc(var(--u) * 5) var(--dh-boat-deck),
+    calc(var(--u) * 11) calc(var(--u) * 5) var(--dh-boat-deck),
+    calc(var(--u) * 12) calc(var(--u) * 5) var(--dh-boat-deck);
+}
+@keyframes dh-boat-spin {
+  from { transform: rotateX(-16deg) rotateY(0deg); }
+  to { transform: rotateX(-16deg) rotateY(360deg); }
+}
+/* The sea: five squares that light up one after another. */
+.dh-boat-sea {
+  display: flex;
+  gap: var(--u);
+}
+.dh-boat-sea i {
+  width: var(--u);
+  height: var(--u);
+  background: var(--dh-boat-sail);
+  opacity: 0.2;
+  animation: dh-boat-wave 1s steps(1) infinite;
+}
+.dh-boat-sea i:nth-child(2) { animation-delay: 0.2s; }
+.dh-boat-sea i:nth-child(3) { animation-delay: 0.4s; }
+.dh-boat-sea i:nth-child(4) { animation-delay: 0.6s; }
+.dh-boat-sea i:nth-child(5) { animation-delay: 0.8s; }
+@keyframes dh-boat-wave {
+  0%, 40% { opacity: 1; }
+  41%, 100% { opacity: 0.2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dh-boat-model { animation-duration: 16s; }
+  .dh-boat-sea i { animation-duration: 3s; }
+}
