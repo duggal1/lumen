@@ -87,7 +87,7 @@ public enum BundledAudioAssets {
         return ["calm", "epic", "futuristic", "tension", "upbeat"].flatMap { category -> [Music] in
             let dir = root.appendingPathComponent(category, isDirectory: true)
             guard let files = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return [] }
-            return files.filter { $0.pathExtension.lowercased() == "mp3" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+            return files.filter { ["mp3", "wav", "m4a", "aiff", "aif"].contains($0.pathExtension.lowercased()) }.sorted { $0.lastPathComponent < $1.lastPathComponent }
                 .map { file in
                     let stem = file.deletingPathExtension().lastPathComponent
                     return Music(category: category, title: musicTitles[stem] ?? cleanStem(stem), url: file)
