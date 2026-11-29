@@ -480,7 +480,7 @@ private struct StudioViewportSlider: View {
     let range: ClosedRange<Double>
     let label: String
     let enabled: Bool
-    let change: @MainActor @Sendable (Double) -> Void
+    let change: (Double) -> Void
     @GestureState private var dragging = false
     @State private var hovering = false
     var body: some View {
@@ -498,7 +498,7 @@ private struct StudioViewportSlider: View {
                 })
         }.frame(height: 28).opacity(enabled ? 1 : 0.35)
             .accessibilityRepresentation {
-                Slider(value: Binding(get: { value }, set: change), in: range)
+                Slider(value: Binding(get: { value }, set: { next in change(next) }), in: range)
                     .disabled(!enabled).accessibilityLabel(label)
             }
     }
