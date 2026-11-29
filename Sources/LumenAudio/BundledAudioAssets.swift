@@ -50,6 +50,12 @@ public enum BundledAudioAssets {
     /// filename; none of that belongs in the UI. A track without an entry
     /// falls back to a de-tagged version of its filename, never the raw dump.
     public static let musicTitles: [String: String] = [
+        "horizon-monolith": "Horizon Monolith",
+        "evergreen-open-road": "Evergreen (Open Road)",
+        "overdrive-signal-lost": "Overdrive Signal Lost",
+        "afterglow-vast": "Afterglow Vast",
+        "signal-lost": "Signal Lost",
+        "quiet-room": "Quiet Room",
         // calm
         "5. free ambient orchestral music (ferrn) [_K-joysFUIM]": "Still Air",
         "FREE｜ Orchestral Ambient Music ｜ Breathe [BVC73mCYc30]": "Breathe",
