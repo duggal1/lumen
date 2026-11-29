@@ -108,7 +108,7 @@ struct EditorView: View {
                 Spacer(minLength: 16)
                 StudioIconButton(icon: "waveform.and.mic", label: "Generate narration") { showsNarration = true }
                 StudioIconButton(icon: "sidebar.right", label: showsInspector ? "Hide inspector" : "Show inspector") {
-                    withAnimation(reduceMotion ? nil : Motion.slide) { showsInspector.toggle() }
+                    withAnimation(reduceMotion ? nil : StudioInk.panelMotion) { showsInspector.toggle() }
                 }
                 StudioButton(title: "Export", icon: "square.and.arrow.up",
                              kind: model.exportPanelActive ? .secondary : .primary, height: 36) {
@@ -170,7 +170,7 @@ struct EditorView: View {
         }
         .sheet(isPresented: $showsNarration) { NarrationPanel(model: model) }
         .onChange(of: model.exportPanelRequest) { _, _ in
-            withAnimation(reduceMotion ? nil : Motion.slide) { showsInspector = true; inspectorTab = .export }
+            withAnimation(reduceMotion ? nil : StudioInk.panelMotion) { showsInspector = true; inspectorTab = .export }
         }
         .focusable().focusEffectDisabled()
         .onKeyPress(.space) { model.togglePlay(); return .handled }
@@ -289,7 +289,7 @@ struct EditorView: View {
         return model.snapEnabled ? "Ready. Snap on: playhead, clip edges, cuts, clicks." : "Ready. Snap off."
     }
     private func openTools() {
-        withAnimation(reduceMotion ? nil : Motion.slide) { showsInspector = true; inspectorTab = .tools }
+        withAnimation(reduceMotion ? nil : StudioInk.panelMotion) { showsInspector = true; inspectorTab = .tools }
     }
     private func fmt(_ t: Double) -> String { String(format: "%d:%04.1f", Int(t) / 60, t.truncatingRemainder(dividingBy: 60)) }
 }
