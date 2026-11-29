@@ -55,7 +55,7 @@ for name in ['jupiter-wide','jupiter-detail']:
     path=OUT/(name+'.jpg');tmp=OUT/(name+'.webp')
     subprocess.run(['ffmpeg','-v','error','-y','-i',str(path),'-c:v','libwebp','-quality','92',str(tmp)],check=True)
     path.unlink()
-    dim=subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',str(path)],text=True).strip()
+    dim=subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',str(tmp)],text=True).strip()
     assert dim=='3840,2160',dim
 mp4=OUT/'jupiter-demo.mp4'
 subprocess.run(['ffmpeg','-v','error','-y','-ss',str(lead),'-i',str(raw),'-an','-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p','-g','12','-keyint_min','12','-sc_threshold','0','-movflags','+faststart',str(mp4)],check=True)
