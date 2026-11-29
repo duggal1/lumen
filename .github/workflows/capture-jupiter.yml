@@ -24,13 +24,13 @@ jobs:
         run: python Tools/capture-jupiter.py
       - name: Validate website script
         run: node --check web/main.js
+      - name: Commit verified media
+        run: |
+          git add -f web/media/jupiter-wide.webp web/media/jupiter-detail.webp web/media/jupiter-demo.mp4 web/media/jupiter-demo.webm web/media/capture.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Bundle genuine Jupiter browser footage and 4K stills'
+          git push origin HEAD:agent/lumen-cinematic-capture
       - name: Exercise real footage and layout
         run: |
           python -m http.server 8765 --directory web > /tmp/lumen-web.log 2>&1 &
           python Tools/verify-cinematic-web.py
-      - name: Commit verified media
-        run: |
-          git add -f web/media/jupiter-wide.webp web/media/jupiter-detail.webp web/media/jupiter-demo.mp4 web/media/capture.json
-          if git diff --cached --quiet; then exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Bundle genuine Jupiter browser footage and 4K stills'
-          git push origin HEAD:agent/lumen-cinematic-capture

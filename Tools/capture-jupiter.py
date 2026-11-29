@@ -60,6 +60,9 @@ for name in ['jupiter-wide','jupiter-detail']:
 mp4=OUT/'jupiter-demo.mp4'
 subprocess.run(['ffmpeg','-v','error','-y','-ss',str(lead),'-i',str(raw),'-an','-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p','-g','12','-keyint_min','12','-sc_threshold','0','-movflags','+faststart',str(mp4)],check=True)
 subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(mp4),'-f','null','-'],check=True)
+webm=OUT/'jupiter-demo.webm'
+subprocess.run(['ffmpeg','-v','error','-y','-i',str(mp4),'-an','-c:v','libvpx-vp9','-b:v','0','-crf','24','-deadline','realtime','-cpu-used','5','-g','12',str(webm)],check=True)
+subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(webm),'-f','null','-'],check=True)
 duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1',str(mp4)],text=True))
 assert duration>5
 (OUT/'capture.json').write_text(json.dumps({'source':chosen,'duration':duration,'poster':[3840,2160],'video':[1920,1080],'audio':False,'events':[],'direction':[{'start':.18,'end':.88}],'directionNote':'Web presentation camera, not a native Lumen export'},indent=2))

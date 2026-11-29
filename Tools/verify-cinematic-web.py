@@ -6,7 +6,11 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto('http://127.0.0.1:8765/',wait_until='load')
-    page.wait_for_function("document.querySelector('video').readyState>=2",timeout=20000)
+    try:
+        page.wait_for_function("document.querySelector('video').readyState>=2",timeout=20000)
+    except Exception:
+        print(page.locator('video').evaluate("(v)=>({src:v.currentSrc,state:v.readyState,network:v.networkState,error:v.error?.message,mp4:v.canPlayType('video/mp4'),webm:v.canPlayType('video/webm')})"))
+        raise
     assert page.locator('video').evaluate('(v)=>v.videoWidth')==1920
     page.evaluate("scrollTo(0,document.querySelector('#film').offsetTop+600)")
     page.wait_for_timeout(1300)
