@@ -1,0 +1,25 @@
+name: Import verified demo music
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'agent/demo-music-import'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/demo-music-import
+      - name: Download and verify pinned CC0 audio
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          bash Tools/import-demo-music.sh
+      - name: Commit verified audio to import branch
+        run: |
+          git add App/public/assets/music
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Bundle verified CC0 product demo music'
+          git push origin HEAD:agent/demo-music-import
