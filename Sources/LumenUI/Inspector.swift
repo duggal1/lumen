@@ -229,7 +229,7 @@ struct Inspector: View {
                 StudioToggleRow(label: "Loop cursor", on: Binding(get: { m.timeline.cursor.loop != nil },
                     set: { enabled in m.edit { $0.cursor.loop = enabled ? 1 : nil } }))
             }.frame(maxWidth: .infinity, alignment: .leading)
-            ClickSoundGrid(selected: m.timeline.audio.clickTone, onChoose: { sound in m.edit { $0.audio.clickTone = sound; $0.audio.clickSounds = true; $0.audio.soundEffectsEnabled = true } })
+            ClickSoundGrid(selected: m.timeline.audio.clickTone, onChoose: { sound in m.edit { $0.audio.clickTone = sound; $0.audio.clickSounds = true; $0.audio.soundEffectsEnabled = true } }, gainDb: m.bind(\.audio.clickGainDb))
             StudioSection("Pointer color") {
                 StudioColorSwatches(selected: m.timeline.cursor.ink) { color in m.edit { $0.cursor.ink = color } }
                 StudioButton(title: "Original color", icon: "arrow.counterclockwise", kind: .quiet) { m.edit { $0.cursor.ink = nil } }

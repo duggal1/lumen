@@ -12,7 +12,12 @@ import LumenProject
 /// only when it is on screen, and the result is cached in a bounded store.
 struct MusicPicker: View {
     let model: EditorModel
-    @State private var category = "calm"
+    @State private var category = "all"
+    @State private var query = ""
+    @State private var previewGainDb = -14.0
+    @State private var previewTime = 0.0
+    @State private var previewDuration = 0.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var playing: String?
     @State private var active: String?
     @State private var player: AVAudioPlayer?
@@ -20,9 +25,15 @@ struct MusicPicker: View {
     @State private var previewError: String?
     @State private var durations: [UUID: Double] = [:]
 
-    private static let moods = ["calm", "epic", "upbeat", "futuristic", "tension"]
+    private static let moods = ["all", "upbeat", "futuristic", "calm", "epic", "tension"]
     private var tracks: [BundledAudioAssets.Music] { BundledAudioAssets.music }
-    private var filtered: [BundledAudioAssets.Music] { tracks.filter { $0.category == category } }
+    private var filtered: [BundledAudioAssets.Music] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return tracks.filter {
+            (category == "all" || $0.category == category) &&
+            (term.isEmpty || $0.title.localizedCaseInsensitiveContains(term) || $0.category.localizedCaseInsensitiveContains(term))
+        }
+    }
     private var addedPaths: Set<String> { Set(model.timeline.audio.lanes.compactMap { $0.path }) }
     private var addedTracks: [AudioLane] { model.timeline.audio.lanes.filter { $0.role == .music } }
 
@@ -33,14 +44,31 @@ struct MusicPicker: View {
             HStack(spacing: 8) {
                 Text("Music").font(AppType.label).foregroundStyle(Tok.text)
                 Spacer(minLength: 8)
-                if active != nil {
-                    StudioIconButton(icon: "stop.fill", label: "Stop preview") { stop() }
-                }
+                StudioIconButton(icon: "stop.fill", label: "Stop preview") { stop() }
+                    .disabled(active == nil)
                 StudioButton(title: "Import…", icon: "plus", kind: .quiet) { importMusic() }
             }
-            StudioPicker(sel: $category, options: Self.moods.map { ($0, $0.capitalized, "music.note") })
+            if !addedTracks.isEmpty { addedSection }
+            StudioSliderRow(label: "Preview volume", v: $previewGainDb, range: -48...0,
+                            fmt: { "\(Int($0)) dB" }, live: true)
+            StudioPicker(sel: $category, options: Self.moods.map { ($0, $0 == "all" ? "All sounds" : $0.capitalized, "music.note") })
                 .frame(maxWidth: .infinity)
+            HStack(spacing: 8) {
+                PixelSymbol("magnifyingglass", size: 13).foregroundStyle(StudioInk.secondary)
+                TextField("Find music", text: $query).textFieldStyle(.plain)
+                    .font(AppType.body).studioFocus()
+                if !query.isEmpty {
+                    StudioIconButton(icon: "xmark", label: "Clear search") { query = "" }
+                }
+            }.padding(.horizontal, 10).frame(height: 34)
+                .background(RoundedRectangle(cornerRadius: 10).fill(StudioInk.selected))
+            Text("\(filtered.count) \(filtered.count == 1 ? "track" : "tracks")")
+                .font(AppType.caption).foregroundStyle(StudioInk.secondary).monospacedDigit()
             if let previewError { Text(previewError).font(AppType.caption).foregroundStyle(Tok.statusBad) }
+            if filtered.isEmpty {
+                Text(tracks.isEmpty ? "No bundled music. Import an audio file." : "No tracks match this search.")
+                    .font(AppType.body).foregroundStyle(StudioInk.secondary)
+            }
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(filtered, id: \.url) { track in
                     Sleeve(track: track,
@@ -48,22 +76,28 @@ struct MusicPicker: View {
                            playing: playing == track.url.path,
                            active: active == track.url.path,
                            progress: active == track.url.path ? progress : 0,
+                           elapsed: active == track.url.path ? previewTime : 0,
+                           duration: active == track.url.path ? previewDuration : 0,
+                           onSeek: { seekPreview($0, path: track.url.path) },
                            added: addedPaths.contains(track.url.path),
                            onPreview: { audition(track) },
                            onAdd: { add(track) },
                            onRemove: { remove(track) })
                 }
             }
-            if !addedTracks.isEmpty { addedSection }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: category) { _, _ in stop() }
+        .onChange(of: query) { _, _ in
+            if let active, !filtered.contains(where: { $0.url.path == active }) { stop() }
+        }
+        .onChange(of: previewGainDb) { _, value in player?.volume = StudioAuditionMath.volume(db: value) }
         .task(id: playing) {
             guard let path = playing else { return }
             while !Task.isCancelled, playing == path, let audio = player {
                 guard audio.isPlaying else { stop(); return }
-                progress = min(max(audio.currentTime / max(audio.duration, 0.001), 0), 1)
-                do { try await Task.sleep(for: .milliseconds(33)) } catch { return }
+                updateClock(audio)
+                do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
             }
         }
         .onDisappear { stop() }
@@ -77,6 +111,9 @@ struct MusicPicker: View {
         let playing: Bool
         let active: Bool
         let progress: Double
+        let elapsed: Double
+        let duration: Double
+        let onSeek: (Double) -> Void
         let added: Bool
         let onPreview: () -> Void
         let onAdd: () -> Void
@@ -95,9 +132,28 @@ struct MusicPicker: View {
                     Spacer(minLength: 0)
                     if added { PixelSymbol("checkmark", size: 12).foregroundStyle(StudioInk.bright) }
                 }
-                WaveformPeaks(peaks: active ? full : prefix, tint: StudioInk.bright,
+                WaveformPeaks(peaks: active && !full.isEmpty ? full : prefix, tint: StudioInk.bright,
                               played: active && !full.isEmpty ? progress : nil)
-                    .frame(height: 34)
+                    .frame(height: 42)
+                    .overlay {
+                        if active && !full.isEmpty {
+                            GeometryReader { g in
+                                Color.clear.contentShape(Rectangle())
+                                    .gesture(DragGesture(minimumDistance: 0).onChanged { event in
+                                        guard g.size.width > 0 else { return }
+                                        onSeek(min(max(Double(event.location.x / g.size.width), 0), 1))
+                                    })
+                            }
+                        }
+                    }
+                if active {
+                    HStack {
+                        Text(Self.clock(elapsed))
+                        Spacer(minLength: 0)
+                        Text(Self.clock(duration))
+                    }.font(AppType.mono).monospacedDigit().foregroundStyle(StudioInk.secondary)
+                    .accessibilityLabel("Preview \(Self.clock(elapsed)) of \(Self.clock(duration))")
+                }
                 if active && full.isEmpty {
                     Text(waveformFailed ? "Waveform unavailable" : "Loading waveform…")
                         .font(AppType.caption).foregroundStyle(StudioInk.secondary)
@@ -110,7 +166,7 @@ struct MusicPicker: View {
                 }
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 8).fill(active ? StudioInk.hover : StudioInk.well))
+            .background(RoundedRectangle(cornerRadius: 10).fill(active ? StudioInk.selected : StudioInk.well))
             .accessibilityElement(children: .contain)
             .accessibilityLabel(track.title)
             .task(id: track.url.path) { prefix = await WaveformStore.shared.peaks(for: track.url) }
@@ -132,6 +188,10 @@ struct MusicPicker: View {
                     waveformFailed = true
                 }
             }
+        }
+        private static func clock(_ seconds: Double) -> String {
+            let total = Int(max(0, seconds.isFinite ? min(seconds, 86_400) : 0))
+            return String(format: "%d:%02d", total / 60, total % 60)
         }
     }
 
@@ -182,7 +242,7 @@ struct MusicPicker: View {
         if active == track.url.path, let audio = player {
             if playing != nil {
                 audio.pause()
-                progress = min(max(audio.currentTime / max(audio.duration, 0.001), 0), 1)
+                updateClock(audio)
                 playing = nil
             } else if audio.play() { playing = track.url.path }
             else { stop(); previewError = "Could not resume preview." }
@@ -191,19 +251,34 @@ struct MusicPicker: View {
         stop()
         do {
             let audio = try AVAudioPlayer(contentsOf: track.url)
-            audio.volume = Float(pow(10, -14.0 / 20))
+            audio.volume = StudioAuditionMath.volume(db: previewGainDb)
             guard audio.play() else { previewError = "Could not play this track."; return }
             player = audio
             active = track.url.path
             playing = track.url.path
+            updateClock(audio)
         } catch { previewError = "Could not open this audio track." }
     }
 
+    private func updateClock(_ audio: AVAudioPlayer) {
+        previewTime = audio.currentTime
+        previewDuration = audio.duration
+        progress = StudioAuditionMath.fraction(time: previewTime, duration: previewDuration)
+    }
+
+    private func seekPreview(_ fraction: Double, path: String) {
+        guard active == path, let audio = player, fraction.isFinite else { return }
+        audio.currentTime = min(max(fraction, 0), 1) * max(audio.duration - 0.001, 0)
+        updateClock(audio)
+    }
+
     private func stop() {
-        player?.stop(); player = nil; playing = nil; active = nil; progress = 0
+        player?.stop(); player = nil; playing = nil; active = nil
+        progress = 0; previewTime = 0; previewDuration = 0
     }
 
     private func add(_ track: BundledAudioAssets.Music) {
+        guard !addedPaths.contains(track.url.path) else { return }
         let start = model.playhead
         model.edit { $0.audio.lanes.append(AudioLane(role: .music, path: track.url.path, placement: start, gainDb: -18)) }
         stop()
