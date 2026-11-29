@@ -27,11 +27,12 @@ with sync_playwright() as p:
     shutil.rmtree(OUT/'raw',ignore_errors=True)
     context=browser.new_context(viewport={'width':1920,'height':1080},device_scale_factor=2,record_video_dir=str(OUT/'raw'),record_video_size={'width':1920,'height':1080})
     page=context.new_page()
+    recording_start=time.monotonic()
     res=page.goto(chosen,wait_until='domcontentloaded',timeout=25000)
     page.evaluate('document.fonts.ready')
     page.wait_for_timeout(700)
-    page.screenshot(path=str(OUT/'jupiter-wide.webp'),type='jpeg',quality=96) # converted to WebP below
-    start=time.monotonic()
+    page.screenshot(path=str(OUT/'jupiter-wide.jpg'),type='jpeg',quality=96)
+    lead=max(0,time.monotonic()-recording_start-.25)
     events=[]
     page.mouse.move(960,540)
     page.wait_for_timeout(800)
@@ -41,7 +42,7 @@ with sync_playwright() as p:
         page.evaluate('(y)=>window.scrollTo(0,y)',distance*q)
         page.wait_for_timeout(25)
     page.wait_for_timeout(500)
-    page.screenshot(path=str(OUT/'jupiter-detail.webp'),type='jpeg',quality=96)
+    page.screenshot(path=str(OUT/'jupiter-detail.jpg'),type='jpeg',quality=96)
     page.wait_for_timeout(900)
     for i in range(1,81):
         v=i/80; q=v*v*(3-2*v)
@@ -51,13 +52,13 @@ with sync_playwright() as p:
     raw=Path(page.video.path())
     context.close();browser.close()
 for name in ['jupiter-wide','jupiter-detail']:
-    path=OUT/(name+'.webp');tmp=OUT/(name+'.tmp.webp')
+    path=OUT/(name+'.jpg');tmp=OUT/(name+'.webp')
     subprocess.run(['ffmpeg','-v','error','-y','-i',str(path),'-c:v','libwebp','-quality','92',str(tmp)],check=True)
-    tmp.replace(path)
+    path.unlink()
     dim=subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',str(path)],text=True).strip()
     assert dim=='3840,2160',dim
 mp4=OUT/'jupiter-demo.mp4'
-subprocess.run(['ffmpeg','-v','error','-y','-i',str(raw),'-an','-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p','-g','12','-keyint_min','12','-sc_threshold','0','-movflags','+faststart',str(mp4)],check=True)
+subprocess.run(['ffmpeg','-v','error','-y','-ss',str(lead),'-i',str(raw),'-an','-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p','-g','12','-keyint_min','12','-sc_threshold','0','-movflags','+faststart',str(mp4)],check=True)
 subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(mp4),'-f','null','-'],check=True)
 duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1',str(mp4)],text=True))
 assert duration>5
