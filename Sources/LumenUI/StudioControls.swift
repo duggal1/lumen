@@ -236,7 +236,7 @@ struct StudioPixelTrack: View {
             let count = max(0, Int(usable / 4) + 1)
             for i in 0..<count {
                 let x = 4 + CGFloat(i) * 4
-                let active = x <= center
+                let active = fraction > 0 && x <= center
                 let height: CGFloat = active ? 8 : 4
                 c.fill(Path(CGRect(x: x, y: y - height / 2, width: 3, height: height)),
                     with: .color(active ? StudioInk.blue : StudioInk.pressed), style: FillStyle(antialiased: false))
@@ -250,7 +250,7 @@ struct StudioPixelTrack: View {
         }.accessibilityHidden(true)
     }
 
-    static func fraction(_ x: CGFloat, width: CGFloat) -> Double {
+    nonisolated static func fraction(_ x: CGFloat, width: CGFloat) -> Double {
         Double(min(max((x - 5) / max(width - 10, 1), 0), 1))
     }
 }
@@ -297,12 +297,12 @@ struct StudioColorSwatches: View {
     let selected: RGBA?; let choose: (RGBA) -> Void
     private let colors: [UInt32] = [0xFFFFFF,0x171717,0x599CFF,0x55D3F1,0x6FDB73,0xFF8E3B,0xF267B0,0xA373FF]
     var body: some View {
-        HStack(spacing: 6) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 26, maximum: 32), spacing: 6)], spacing: 8) {
             ForEach(colors, id: \.self) { hex in
                 Button { choose(RGBA(hex)) } label: {
                     StudioDitherMark(tint: Color(hex: hex)).frame(width: 18, height: 18)
                         .padding(3).background(RoundedRectangle(cornerRadius: 5).fill(selected == RGBA(hex) ? StudioInk.selected : StudioInk.well))
-                }.buttonStyle(StudioIconPressStyle()).help(String(format: "#%06X", hex)).accessibilityLabel(String(format: "Color #%06X", hex))
+                }.buttonStyle(StudioControlStyle(selected: selected == RGBA(hex))).clickable().studioFocus().help(String(format: "#%06X", hex)).accessibilityLabel(String(format: "Color #%06X", hex))
             }
         }
     }
@@ -340,8 +340,8 @@ struct StudioExportProgress: View {
     }
 }
 private struct StudioProgressCells: View, Animatable {
-    var fraction: Double
-    var animatableData: Double { get { fraction } set { fraction = newValue } }
+    nonisolated var fraction: Double
+    nonisolated var animatableData: Double { get { fraction } set { fraction = newValue } }
     var body: some View {
         Canvas { c, size in
             let columns = max(1, Int(size.width / 4))

@@ -480,7 +480,7 @@ private struct StudioViewportSlider: View {
     let range: ClosedRange<Double>
     let label: String
     let enabled: Bool
-    let change: (Double) -> Void
+    let change: @MainActor @Sendable (Double) -> Void
     @GestureState private var dragging = false
     @State private var hovering = false
     var body: some View {

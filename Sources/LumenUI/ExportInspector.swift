@@ -68,15 +68,15 @@ struct ExportInspector: View {
                     }
                 }
                 StudioRow(label: "Format") {
-                    HStack(spacing: Space.s2) {
-                        StudioPicker(sel: model.exportBinding(\.container),
-                                  options: ExportContainer.allCases.map { ($0, $0.rawValue, $0 == .mp4 ? "film" : "film.stack") })
-                            .frame(width: 90)
-                            .disabled(settings.codec.isProRes || settings.alpha)
-                        StudioPicker(sel: model.exportBinding(\.codec),
-                                  options: VideoCodec.allCases.map { ($0, $0.title, Self.codecIcon($0)) })
-                            .frame(width: 130)
-                    }
+                    StudioPicker(sel: model.exportBinding(\.container),
+                                 options: ExportContainer.allCases.map { ($0, $0.rawValue, $0 == .mp4 ? "film" : "film.stack") })
+                        .frame(width: 132)
+                        .disabled(settings.codec.isProRes || settings.alpha)
+                }
+                StudioRow(label: "Codec") {
+                    StudioPicker(sel: model.exportBinding(\.codec),
+                                 options: VideoCodec.allCases.map { ($0, $0.title, Self.codecIcon($0)) })
+                        .frame(width: 132)
                 }
                 StudioRow(label: "Resolution") {
                     StudioPicker(sel: model.exportBinding(\.resolution),
@@ -153,7 +153,7 @@ struct ExportInspector: View {
             TextField("Folder", text: model.exportBinding(\.folder))
                 .textFieldStyle(.plain).font(AppType.body).field()
                 .accessibilityLabel("Export folder")
-            HStack(spacing: Space.s1) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Space.s1)], alignment: .leading, spacing: Space.s1) {
                 StudioButton(title: "Desktop", kind: .quiet) { setFolder(.desktopDirectory) }
                 StudioButton(title: "Downloads", kind: .quiet) { setFolder(.downloadsDirectory) }
                 StudioButton(title: "Movies", kind: .quiet) { setFolder(.moviesDirectory) }
