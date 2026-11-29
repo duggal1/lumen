@@ -8,6 +8,8 @@ import LumenAudio
 struct ClickSoundGrid: View {
     let selected: ClickSound
     let onChoose: (ClickSound) -> Void
+    @Binding var gainDb: Double
+    @State private var previewGainDb = -3.0
 
     private struct Sample: Sendable {
         let data: Data
@@ -24,6 +26,8 @@ struct ClickSoundGrid: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Click sounds").font(AppType.title).foregroundStyle(StudioInk.text)
+            StudioSliderRow(label: "Click volume", v: $gainDb, range: -36...6, fmt: { "\(Int($0)) dB" }, live: true)
+            StudioSliderRow(label: "Preview volume", v: $previewGainDb, range: -48...0, fmt: { "\(Int($0)) dB" }, live: true)
             if !ready { Text("Preparing samples…").font(AppType.caption).foregroundStyle(StudioInk.secondary) }
             if let error { Text(error).font(AppType.caption).foregroundStyle(Tok.statusBad) }
             LazyVStack(spacing: 8) {
@@ -45,12 +49,13 @@ struct ClickSoundGrid: View {
             guard !Task.isCancelled else { return }
             samples = loaded; ready = true
         }
-        .task(id: playing) {
+        .onChange(of: previewGainDb) { _, value in player?.volume = StudioAuditionMath.volume(db: value) }
+        .task(id: playing ? active : nil) {
             guard playing else { return }
             while !Task.isCancelled, let audio = player, playing {
                 guard audio.isPlaying else { stop(); return }
-                progress = min(max(audio.currentTime / max(audio.duration, 0.001), 0), 1)
-                do { try await Task.sleep(for: .milliseconds(25)) } catch { return }
+                progress = StudioAuditionMath.fraction(time: audio.currentTime, duration: audio.duration)
+                do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
             }
         }
         .onDisappear { stop() }
@@ -72,7 +77,7 @@ struct ClickSoundGrid: View {
             }
             WaveformPeaks(peaks: samples[sound]?.peaks ?? [], tint: StudioInk.bright,
                           played: isActive ? progress : nil)
-                .frame(height: 30)
+                .frame(height: 38)
             HStack(spacing: 8) {
                 StudioButton(title: isPlaying ? "Pause" : "Play", icon: isPlaying ? "pause.fill" : "play.fill", kind: .quiet) {
                     audition(sound)
@@ -87,7 +92,7 @@ struct ClickSoundGrid: View {
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 8).fill(isActive ? StudioInk.hover : StudioInk.well))
+        .background(RoundedRectangle(cornerRadius: 10).fill(isActive ? StudioInk.selected : StudioInk.well))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(sound.title)
     }
@@ -97,7 +102,7 @@ struct ClickSoundGrid: View {
         if active == sound, let audio = player {
             if playing {
                 audio.pause()
-                progress = min(max(audio.currentTime / max(audio.duration, 0.001), 0), 1)
+                progress = StudioAuditionMath.fraction(time: audio.currentTime, duration: audio.duration)
                 playing = false
             } else if audio.play() { playing = true }
             else { stop(); error = "Could not resume this sample." }
@@ -107,7 +112,7 @@ struct ClickSoundGrid: View {
         guard let sample = samples[sound] else { return }
         do {
             let audio = try AVAudioPlayer(data: sample.data)
-            audio.volume = 0.75
+            audio.volume = StudioAuditionMath.volume(db: previewGainDb)
             guard audio.play() else { error = "Could not play this sample."; return }
             player = audio; active = sound; playing = true
         } catch { self.error = "Could not play this sample." }
@@ -158,10 +163,12 @@ struct WaveformPeaks: View {
         Canvas { c, size in
             guard !peaks.isEmpty else { return }
             let pitch: CGFloat = 4, cell: CGFloat = 3
+            guard size.width >= pitch, size.height >= pitch * 2 else { return }
             let cols = max(1, Int(size.width / pitch))
             let steps = max(1, Int(size.height / (pitch * 2)))
             let mid = floor(size.height / 2)
             let playedColumn = played.map { min(cols, max(0, Int(min(max($0.isFinite ? $0 : 0, 0), 1) * Double(cols)))) }
+            let origin = floor((size.width - CGFloat(cols) * pitch) / 2)
             for col in 0..<cols {
                 let a = col * peaks.count / cols
                 let b = min(peaks.count, max(a + 1, (col + 1) * peaks.count / cols))
@@ -169,14 +176,19 @@ struct WaveformPeaks: View {
                 let height = Int((sqrt(min(peak, 1)) * Float(steps)).rounded())
                 let color: Color = playedColumn.map { col < $0 ? StudioInk.bright : tint.opacity(0.35) } ?? tint
                 if height == 0 {
-                    c.fill(Path(CGRect(x: CGFloat(col) * pitch, y: mid, width: cell, height: 1)),
+                    c.fill(Path(CGRect(x: origin + CGFloat(col) * pitch, y: mid, width: cell, height: 1)),
                            with: .color(color.opacity(0.55)), style: FillStyle(antialiased: false))
                 } else {
                     for row in -height..<height {
-                        c.fill(Path(CGRect(x: CGFloat(col) * pitch, y: mid + CGFloat(row) * pitch, width: cell, height: cell)),
+                        c.fill(Path(CGRect(x: origin + CGFloat(col) * pitch, y: mid + CGFloat(row) * pitch, width: cell, height: cell)),
                                with: .color(color), style: FillStyle(antialiased: false))
                     }
                 }
+            }
+            if let head = playedColumn, head < cols {
+                let x = origin + CGFloat(head) * pitch
+                c.fill(Path(CGRect(x: x, y: 0, width: 1, height: size.height)),
+                       with: .color(StudioInk.light), style: FillStyle(antialiased: false))
             }
         }.accessibilityHidden(true)
     }
