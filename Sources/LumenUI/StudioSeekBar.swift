@@ -17,31 +17,22 @@ struct StudioSeekBar: View {
             TimelineView(.animation(paused: !playing)) { _ in
                 let time = playing ? model.clock.time(at: HostClock.now()) : paused
                 let progress = time.isFinite ? min(max(time / duration, 0), 1) : 0
-                let usable = max(g.size.width - 4, 0)
-                ZStack(alignment: .leading) {
-                    Capsule().fill(StudioInk.well).frame(height: 4)
-                    Capsule().fill(StudioInk.blue).frame(width: max(g.size.width, 0) * CGFloat(progress), height: 4)
-                    Capsule().fill(StudioInk.text)
-                        .frame(width: 4, height: dragging || hovering ? 14 : 10)
-                        .animation(reduce ? nil : (hovering ? Motion.hoverIn : Motion.hoverOut), value: hovering)
-                        .animation(reduce ? nil : (dragging ? Motion.press : Motion.release), value: dragging)
-                        .offset(x: usable * CGFloat(progress))
-                }.frame(maxHeight: .infinity)
+                StudioPixelTrack(unit: progress, emphasized: dragging || hovering)
             }.id(playing)
             .contentShape(Rectangle())
             .onHover { hovering = $0 }
-            .pointerStyle(dragging ? .grabActive : .grabIdle)
+            .studioGrab(active: dragging)
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { event in
                     if !dragging { dragging = true; model.beginScrub() }
-                    model.scrub(to: duration * Double(min(max(event.location.x / max(g.size.width, 1), 0), 1)))
+                    model.scrub(to: duration * StudioPixelTrack.fraction(event.location.x, width: g.size.width))
                 }
                 .onEnded { event in
-                    model.scrub(to: duration * Double(min(max(event.location.x / max(g.size.width, 1), 0), 1)))
+                    model.scrub(to: duration * StudioPixelTrack.fraction(event.location.x, width: g.size.width))
                     dragging = false
                     model.endScrub()
                 })
-        }.frame(height: 20)
+        }.frame(height: 28)
         .accessibilityRepresentation {
             Slider(value: Binding(get: { model.playhead }, set: { model.seek($0) }), in: 0...duration)
                 .accessibilityLabel("Playback position")

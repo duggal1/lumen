@@ -14,7 +14,10 @@ struct MusicPicker: View {
     let model: EditorModel
     @State private var category = "calm"
     @State private var playing: String?
+    @State private var active: String?
     @State private var player: AVAudioPlayer?
+    @State private var progress = 0.0
+    @State private var previewError: String?
     @State private var durations: [UUID: Double] = [:]
 
     private static let moods = ["calm", "epic", "upbeat", "futuristic", "tension"]
@@ -26,24 +29,27 @@ struct MusicPicker: View {
     private let columns = [GridItem(.flexible(), spacing: 8)]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 8) {
                 Text("Music").font(AppType.label).foregroundStyle(Tok.text)
                 Spacer(minLength: 8)
-                if playing != nil {
-                    LIconButton(icon: "stop.fill", label: "Stop preview") { stop() }
+                if active != nil {
+                    StudioIconButton(icon: "stop.fill", label: "Stop preview") { stop() }
                 }
                 StudioButton(title: "Import…", icon: "plus", kind: .quiet) { importMusic() }
             }
             StudioPicker(sel: $category, options: Self.moods.map { ($0, $0.capitalized, "music.note") })
                 .frame(maxWidth: .infinity)
-            LazyVGrid(columns: columns, spacing: 8) {
+            if let previewError { Text(previewError).font(AppType.caption).foregroundStyle(Tok.statusBad) }
+            LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(filtered, id: \.url) { track in
                     Sleeve(track: track,
                            hue: Dieother.mood(track.category),
                            playing: playing == track.url.path,
+                           active: active == track.url.path,
+                           progress: active == track.url.path ? progress : 0,
                            added: addedPaths.contains(track.url.path),
-                           onPreview: { playing == track.url.path ? stop() : play(track) },
+                           onPreview: { audition(track) },
                            onAdd: { add(track) },
                            onRemove: { remove(track) })
                 }
@@ -51,6 +57,15 @@ struct MusicPicker: View {
             if !addedTracks.isEmpty { addedSection }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: category) { _, _ in stop() }
+        .task(id: playing) {
+            guard let path = playing else { return }
+            while !Task.isCancelled, playing == path, let audio = player {
+                guard audio.isPlaying else { stop(); return }
+                progress = min(max(audio.currentTime / max(audio.duration, 0.001), 0), 1)
+                do { try await Task.sleep(for: .milliseconds(33)) } catch { return }
+            }
+        }
         .onDisappear { stop() }
     }
 
@@ -60,40 +75,63 @@ struct MusicPicker: View {
         let track: BundledAudioAssets.Music
         let hue: Color
         let playing: Bool
+        let active: Bool
+        let progress: Double
         let added: Bool
         let onPreview: () -> Void
         let onAdd: () -> Void
         let onRemove: () -> Void
-        @State private var peaks: [Float] = []
+        @State private var prefix: [Float] = []
+        @State private var full: [Float] = []
+        @State private var waveformFailed = false
 
         var body: some View {
-            HStack(alignment: .center, spacing: 8) {
-                Button(action: onPreview) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        WaveformPeaks(peaks: peaks, tint: hue)
-                            .frame(height: 26)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 2)
-                        Text(track.title).font(AppType.body).foregroundStyle(Tok.text).lineLimit(1)
-                        Text(track.category.capitalized).font(AppType.caption).foregroundStyle(Tok.text2)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(track.title).font(AppType.label).foregroundStyle(StudioInk.text).lineLimit(2)
+                        Text(track.category.capitalized).font(AppType.caption).foregroundStyle(StudioInk.secondary)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Spacer(minLength: 0)
+                    if added { PixelSymbol("checkmark", size: 12).foregroundStyle(StudioInk.bright) }
                 }
-                .buttonStyle(.plain).clickable()
-                .accessibilityLabel("\(track.title), \(track.category) music. \(playing ? "Playing, tap to stop" : "Tap to preview")")
-                Button(action: added ? onRemove : onAdd) {
-                    PixelSymbol(added ? "check" : "plus", size: 14)
-                        .font(AppType.glyph).foregroundStyle(added ? Tok.text2 : Tok.text)
-                        .frame(width: 24, height: 24)
-                        .background(Circle().fill(added ? Tok.control : hue.opacity(0.22)))
+                WaveformPeaks(peaks: active ? full : prefix, tint: StudioInk.bright,
+                              played: active && !full.isEmpty ? progress : nil)
+                    .frame(height: 34)
+                if active && full.isEmpty {
+                    Text(waveformFailed ? "Waveform unavailable" : "Loading waveform…")
+                        .font(AppType.caption).foregroundStyle(StudioInk.secondary)
                 }
-                .buttonStyle(.plain).clickable().padding(.trailing, 8)
-                .accessibilityLabel(added ? "Remove \(track.title) from the timeline" : "Add \(track.title) to the timeline")
+                HStack(spacing: 8) {
+                    StudioButton(title: playing ? "Pause" : "Play", icon: playing ? "pause.fill" : "play.fill", kind: .quiet, action: onPreview)
+                    Spacer(minLength: 0)
+                    StudioButton(title: added ? "Remove" : "Add", icon: added ? "minus" : "plus",
+                                 kind: .secondary, action: added ? onRemove : onAdd)
+                }
             }
-            .background(RoundedRectangle(cornerRadius: Radius.field).fill(playing ? StudioInk.pink.opacity(0.16) : StudioInk.well))
-            .task(id: track.url.path) { peaks = await WaveformStore.shared.peaks(for: track.url) }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 8).fill(active ? StudioInk.hover : StudioInk.well))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(track.title)
+            .task(id: track.url.path) { prefix = await WaveformStore.shared.peaks(for: track.url) }
+            .task(id: active) {
+                guard active, full.isEmpty else { return }
+                waveformFailed = false
+                let url = track.url
+                do {
+                    let version = try await Task.detached(priority: .utility) { try WaveformSourceVersion.inspect(url) }.value
+                    let waveform = try await MusicWaveformCache.shared.waveform(for: version)
+                    guard !Task.isCancelled else { return }
+                    let count = 100
+                    full = (0..<count).map { i in
+                        waveform.peak(from: waveform.duration * Double(i) / Double(count),
+                                      to: waveform.duration * Double(i + 1) / Double(count))
+                    }
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    waveformFailed = true
+                }
+            }
         }
     }
 
@@ -115,7 +153,7 @@ struct MusicPicker: View {
                 PixelBitmap(rows: Bitmap.disc, cell: 1, color: MusicInk.lane).frame(width: 8, height: 8)
                 Text(name).font(AppType.label).foregroundStyle(Tok.text).lineLimit(1)
                 Spacer(minLength: 8)
-                LIconButton(icon: "trash", label: "Remove \(name)") { model.removeMusicLane(lane.id) }
+                StudioIconButton(icon: "trash", label: "Remove \(name)") { model.removeMusicLane(lane.id) }
             }
             StudioSliderRow(label: "Start", v: laneValue(lane.id, \.placement),
                       range: 0...max(model.timeline.compositionDuration, 0.01),
@@ -139,17 +177,30 @@ struct MusicPicker: View {
 
     // MARK: Audio
 
-    private func play(_ track: BundledAudioAssets.Music) {
+    private func audition(_ track: BundledAudioAssets.Music) {
+        previewError = nil
+        if active == track.url.path, let audio = player {
+            if playing != nil {
+                audio.pause()
+                progress = min(max(audio.currentTime / max(audio.duration, 0.001), 0), 1)
+                playing = nil
+            } else if audio.play() { playing = track.url.path }
+            else { stop(); previewError = "Could not resume preview." }
+            return
+        }
         stop()
-        guard let audio = try? AVAudioPlayer(contentsOf: track.url) else { return }
-        audio.volume = Float(pow(10, -14.0 / 20))
-        audio.play()
-        player = audio
-        playing = track.url.path
+        do {
+            let audio = try AVAudioPlayer(contentsOf: track.url)
+            audio.volume = Float(pow(10, -14.0 / 20))
+            guard audio.play() else { previewError = "Could not play this track."; return }
+            player = audio
+            active = track.url.path
+            playing = track.url.path
+        } catch { previewError = "Could not open this audio track." }
     }
 
     private func stop() {
-        player?.stop(); player = nil; playing = nil
+        player?.stop(); player = nil; playing = nil; active = nil; progress = 0
     }
 
     private func add(_ track: BundledAudioAssets.Music) {

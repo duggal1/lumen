@@ -8,7 +8,7 @@ struct TimelineDitherView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> TimelineDitherNSView {
         let view = TimelineDitherNSView()
-        view.snapshot = self.snapshot
+        view.update(snapshot)
         return view
     }
 
@@ -32,6 +32,8 @@ final class TimelineDitherNSView: NSView {
 
     func update(_ frame: TimelineDitherRenderer.Frame) {
         var next = frame; next.dt = 0; next.t = 0
+        // Playback head and accessibility motion are separate overlays, not raster data.
+        next.head = -1; next.playing = false; next.reduced = false
         guard next != snapshot else { return }
         snapshot = next; wake()
     }

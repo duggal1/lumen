@@ -49,8 +49,8 @@ struct SettingsSurface: View {
                     case .agents: agents
                     }
                 }
-                .padding(.horizontal, Metrics.pagePad)
-                .padding(.bottom, Metrics.pagePad)
+                .padding(.horizontal, Metrics.pagePad + 8)
+                .padding(.top, 8).padding(.bottom, Metrics.pagePad + 8)
                 .frame(maxWidth: Metrics.settings, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -69,7 +69,7 @@ struct SettingsSurface: View {
     }
 
     private var general: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 8) {
             Row(label: "Appearance") {
                 LSegmented(sel: $appearance, items: [("system", "System"), ("light", "Light"), ("dark", "Dark")],
                            track: Tok.well, thumb: Tok.control)
@@ -100,7 +100,7 @@ struct SettingsSurface: View {
     }
 
     private var capture: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 8) {
             Row(label: "Default source") {
                 LSegmented(sel: Bindable(app).kind,
                            items: AppModel.SourceKind.allCases.map { ($0, label($0)) },
@@ -117,7 +117,7 @@ struct SettingsSurface: View {
     }
 
     private var privacy: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Raw footage").font(AppType.title).foregroundStyle(Tok.text)
                 .padding(.bottom, 12)
             Row(label: "Keep raw footage") {
@@ -134,7 +134,7 @@ struct SettingsSurface: View {
 
     private var agents: some View {
         VStack(alignment: .leading, spacing: Metrics.sectionGap) {
-            VStack(spacing: 0) {
+            VStack(spacing: 8) {
                 HStack {
                     Text("Clients").font(AppType.title).foregroundStyle(Tok.text)
                     Spacer()
@@ -173,7 +173,7 @@ struct SettingsSurface: View {
             .card()
 
             if let client = selectedAgent {
-                VStack(spacing: 0) {
+                VStack(spacing: 8) {
                     Row(label: "Allowed apps") {
                         HStack(spacing: 8) {
                             TextField("com.example.app", text: $bundleDraft)

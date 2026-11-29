@@ -34,7 +34,7 @@ struct CanvasPresetGrid: View {
                 }
                 .buttonStyle(.plain)
                 .clickable()
-                .focusRing()
+                .studioFocus()
                 .accessibilityLabel(preset.name)
                 .accessibilityValue(selected ? "Selected" : "")
                 .accessibilityHint("Select this canvas background")

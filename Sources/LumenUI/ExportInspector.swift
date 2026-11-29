@@ -32,7 +32,7 @@ struct ExportInspector: View {
     @State private var showMore = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 24) {
             output
             destination
             more
@@ -44,7 +44,7 @@ struct ExportInspector: View {
     var pinned: some View { action }
 
     private var output: some View {
-        VStack(alignment: .leading, spacing: Space.s2) {
+        VStack(alignment: .leading, spacing: Space.s3) {
             Text("Video").font(AppType.title).foregroundStyle(Tok.text)
             StudioRow(label: "Kind") {
                 StudioSegments(sel: model.exportBinding(\.kind),
@@ -68,15 +68,15 @@ struct ExportInspector: View {
                     }
                 }
                 StudioRow(label: "Format") {
-                    HStack(spacing: Space.s2) {
-                        StudioPicker(sel: model.exportBinding(\.container),
-                                  options: ExportContainer.allCases.map { ($0, $0.rawValue, $0 == .mp4 ? "film" : "film.stack") })
-                            .frame(width: 90)
-                            .disabled(settings.codec.isProRes || settings.alpha)
-                        StudioPicker(sel: model.exportBinding(\.codec),
-                                  options: VideoCodec.allCases.map { ($0, $0.title, Self.codecIcon($0)) })
-                            .frame(width: 130)
-                    }
+                    StudioPicker(sel: model.exportBinding(\.container),
+                                 options: ExportContainer.allCases.map { ($0, $0.rawValue, $0 == .mp4 ? "film" : "film.stack") })
+                        .frame(width: 132)
+                        .disabled(settings.codec.isProRes || settings.alpha)
+                }
+                StudioRow(label: "Codec") {
+                    StudioPicker(sel: model.exportBinding(\.codec),
+                                 options: VideoCodec.allCases.map { ($0, $0.title, Self.codecIcon($0)) })
+                        .frame(width: 132)
                 }
                 StudioRow(label: "Resolution") {
                     StudioPicker(sel: model.exportBinding(\.resolution),
@@ -121,15 +121,15 @@ struct ExportInspector: View {
     private var more: some View {
         VStack(alignment: .leading, spacing: 0) {
             DisclosureGroup("More", isExpanded: $showMore) {
-                ToggleRow(label: "Also 1:1 and 9:16", on: model.exportBinding(\.batchAspects))
-                ToggleRow(label: "Transparent background", on: model.exportBinding(\.alpha))
-                ToggleRow(label: "Separate cursor layer", on: model.exportBinding(\.cursorLayer))
-                ToggleRow(label: "Shortcut pills", on: Binding(
+                StudioToggleRow(label: "Also 1:1 and 9:16", on: model.exportBinding(\.batchAspects))
+                StudioToggleRow(label: "Transparent background", on: model.exportBinding(\.alpha))
+                StudioToggleRow(label: "Separate cursor layer", on: model.exportBinding(\.cursorLayer))
+                StudioToggleRow(label: "Shortcut pills", on: Binding(
                     get: { model.timeline.shortcutOverlay.enabled },
                     set: { value in model.edit { $0.shortcutOverlay.enabled = value } }))
                 if model.timeline.shortcutOverlay.enabled {
-                    Row(label: "Pill position") {
-                        LDropdown(sel: Binding(
+                    StudioRow(label: "Pill position") {
+                        StudioPicker(sel: Binding(
                             get: { model.timeline.shortcutOverlay.position },
                             set: { value in model.edit { $0.shortcutOverlay.position = value } }),
                                   options: ShortcutPillPosition.allCases.map {
@@ -138,7 +138,7 @@ struct ExportInspector: View {
                             .frame(width: 132)
                     }
                 }
-                ToggleRow(label: "Separate WAV stems",
+                StudioToggleRow(label: "Separate WAV stems",
                           on: Binding(get: { model.exportSeparateStems },
                                       set: { model.setSeparateWavStems($0) }))
             }
@@ -153,7 +153,7 @@ struct ExportInspector: View {
             TextField("Folder", text: model.exportBinding(\.folder))
                 .textFieldStyle(.plain).font(AppType.body).field()
                 .accessibilityLabel("Export folder")
-            HStack(spacing: Space.s1) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Space.s1)], alignment: .leading, spacing: Space.s1) {
                 StudioButton(title: "Desktop", kind: .quiet) { setFolder(.desktopDirectory) }
                 StudioButton(title: "Downloads", kind: .quiet) { setFolder(.downloadsDirectory) }
                 StudioButton(title: "Movies", kind: .quiet) { setFolder(.moviesDirectory) }
@@ -174,7 +174,7 @@ struct ExportInspector: View {
 
     private var action: some View {
         VStack(alignment: .leading, spacing: Space.s3) {
-            Text("Estimate").font(AppType.title).foregroundStyle(Tok.text)
+            Text("Estimated output").font(AppType.title).foregroundStyle(Tok.text)
             if settings.kind == .gif {
                 Text("GIF").font(AppType.metric).foregroundStyle(Tok.text)
             } else {
@@ -185,7 +185,7 @@ struct ExportInspector: View {
             switch model.exportState {
             case .idle:
                 VStack(alignment: .leading, spacing: Space.s2) {
-                    StudioButton(title: "Export", icon: "square.and.arrow.up", kind: .primary, height: 32) {
+                    StudioButton(title: "Export", icon: "square.and.arrow.up", kind: .primary, height: 36) {
                         model.exportVideo()
                     }
                     if settings.kind == .video {
@@ -240,6 +240,7 @@ struct ExportInspector: View {
 private extension View {
     func field() -> some View {
         self.padding(.horizontal, Space.s3).frame(height: 32)
-            .background(RoundedRectangle(cornerRadius: Radius.field).fill(Tok.well))
+            .background(RoundedRectangle(cornerRadius: 8).fill(StudioInk.selected))
+            .studioFocus()
     }
 }

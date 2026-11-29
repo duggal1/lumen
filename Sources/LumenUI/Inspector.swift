@@ -56,6 +56,7 @@ struct Inspector: View {
     @Binding var tab: Inspector.Tab
     var width: CGFloat = Metrics.inspector
     @State private var presets: [LookPreset] = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         content
@@ -64,11 +65,7 @@ struct Inspector: View {
                 model.exportPanelActive = selected == .export
                 UserDefaults.standard.set(selected.rawValue, forKey: "lumen.inspector.tab")
             }
-            .onAppear {
-                if model.exportPanelActive { tab = .export; return }
-                if let saved = UserDefaults.standard.string(forKey: "lumen.inspector.tab"),
-                   let t = Inspector.Tab(rawValue: saved) { tab = t } else { tab = .studio }
-            }
+            .onAppear { model.exportPanelActive = tab == .export }
             .task(id: tab) {
                 guard tab == .studio else { return }
                 if presets.isEmpty { presets = await EditorModel.loadPresetsOffMain() }
@@ -80,41 +77,49 @@ struct Inspector: View {
     }
 
     private var content: some View {
-        HStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: 4) {
-                    ForEach(Inspector.Tab.allCases, id: \.self) { route in
-                        StudioRailItem(icon: Self.icon(route), title: Self.title(route),
-                                       selected: tab == route, accent: Self.hue(route)) { tab = route }
-                    }
-                }.padding(.vertical, 10)
-            }.scrollIndicators(.hidden)
-                .frame(width: 44)
-                .background(StudioInk.rail)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    StudioDitherMark(tint: Self.hue(tab)).frame(width: 16, height: 16)
-                    Text(Self.title(tab)).font(.system(size: 15, weight: .semibold))
-                    Spacer(minLength: 0)
-                }.frame(height: 44).padding(.horizontal, 16)
-                ScrollView {
-                    tabBody
-                        .padding(.horizontal, 16).padding(.bottom, 16)
+        GeometryReader { available in
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 10) {
+                        PixelSymbol(Self.icon(tab), size: 16).foregroundStyle(StudioInk.bright)
+                        Text(Self.title(tab)).font(.system(size: 15, weight: .medium)).tracking(-0.3)
+                            .foregroundStyle(StudioInk.text)
+                        Spacer(minLength: 0)
+                    }.frame(height: 48).padding(.horizontal, 20)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 24) {
+                            tabBody
+                            if tab == .export && available.size.height < 560 {
+                                ExportInspector(model: model).pinned
+                            }
+                        }
+                        .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 24)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .id(tab)
-                }.scrollIndicators(.never)
-                if tab == .export {
-                    ExportInspector(model: model).pinned.padding(12)
-                        .background(StudioInk.rail)
-                }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(StudioInk.panel)
+                        .transition(.opacity.combined(with: .offset(x: 4)))
+                    }.scrollIndicators(.never)
+                    if tab == .export && available.size.height >= 560 {
+                        ExportInspector(model: model).pinned.padding(16)
+                            .background(StudioInk.panel)
+                    }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(StudioInk.panel))
+                ScrollView {
+                    VStack(spacing: 6) {
+                        ForEach(Inspector.Tab.allCases, id: \.self) { route in
+                            StudioRailItem(icon: Self.icon(route), title: Self.title(route),
+                                           selected: tab == route, accent: StudioInk.bright) {
+                                withAnimation(reduceMotion ? nil : Motion.route) { tab = route }
+                            }
+                        }
+                    }.padding(.vertical, 8)
+                }.scrollIndicators(.hidden)
+                    .frame(width: 44)
+            }
         }
         .frame(width: width)
         .frame(maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .environment(\.colorScheme, .dark)
-        .environment(\.studioHue, Self.hue(tab))
+        .environment(\.studioHue, StudioInk.blue)
     }
 
     private static func title(_ route: Tab) -> String {
@@ -155,7 +160,7 @@ struct Inspector: View {
 
     private var studio: some View {
         let m = model
-        return VStack(alignment: .leading, spacing: 20) {
+        return VStack(alignment: .leading, spacing: 24) {
             StudioSection("Composition") {
                 StudioRow(label: "Canvas") {
                     StudioPicker(sel: m.bind(\.style.canvas), options: CanvasAspect.allCases.map { ($0, $0.title, Self.canvasIcon($0)) }).frame(width: 130)
@@ -205,12 +210,12 @@ struct Inspector: View {
 
     private var cursor: some View {
         let m = model
-        return VStack(alignment: .leading, spacing: 20) {
+        return VStack(alignment: .leading, spacing: 24) {
             Text("Pointer").font(AppType.title).foregroundStyle(Tok.text)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 10) {
                 ForEach(Self.cursorPacks, id: \.self) { pack in cursorTile(pack, selected: m.timeline.cursor.pack == pack) }
             }
-            VStack(spacing: 0) {
+            VStack(spacing: 8) {
                 StudioSliderRow(label: "Size", v: m.bind(\.cursor.size), range: 0.5...2.0, fmt: { String(format: "%.1f×", $0) })
                 StudioSliderRow(label: "Smoothing", v: m.bind(\.cursor.smoothingSigma), range: 0...0.12, fmt: { "\(Int($0 * 1000)) ms" })
                 StudioRow(label: "Click effect") {
@@ -224,7 +229,7 @@ struct Inspector: View {
                 StudioToggleRow(label: "Loop cursor", on: Binding(get: { m.timeline.cursor.loop != nil },
                     set: { enabled in m.edit { $0.cursor.loop = enabled ? 1 : nil } }))
             }.frame(maxWidth: .infinity, alignment: .leading)
-            ClickSoundGrid(selected: m.timeline.audio.clickTone, onChoose: { m.chooseClick($0) }, onStop: { m.stopClickPreview() })
+            ClickSoundGrid(selected: m.timeline.audio.clickTone, onChoose: { sound in m.edit { $0.audio.clickTone = sound; $0.audio.clickSounds = true; $0.audio.soundEffectsEnabled = true } })
             StudioSection("Pointer color") {
                 StudioColorSwatches(selected: m.timeline.cursor.ink) { color in m.edit { $0.cursor.ink = color } }
                 StudioButton(title: "Original color", icon: "arrow.counterclockwise", kind: .quiet) { m.edit { $0.cursor.ink = nil } }
@@ -252,8 +257,8 @@ struct Inspector: View {
 
     private var tools: some View {
         let m = model
-        return VStack(alignment: .leading, spacing: 20) {
-            VStack(spacing: 0) {
+        return VStack(alignment: .leading, spacing: 24) {
+            VStack(spacing: 8) {
                 StudioButton(title: "Import clip", icon: "film", kind: .secondary) { m.importClips() }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 StudioButton(title: "Add title", icon: "textformat", kind: .secondary) { m.addManualTitle() }
@@ -261,7 +266,7 @@ struct Inspector: View {
                 StudioButton(title: "Add highlight", icon: "highlighter", kind: .secondary) { m.addManualHighlight() }
                     .frame(maxWidth: .infinity, alignment: .leading)
             }.frame(maxWidth: .infinity, alignment: .leading)
-            VStack(spacing: 0) {
+            VStack(spacing: 8) {
                 StudioToggleRow(label: "Auto zoom", on: m.bind(\.camera.autoZoom))
                 StudioSliderRow(label: "Zoom amount", v: Binding(get: { m.timeline.camera.baseScale },
                           set: { v in m.edit(coalesce: true) { $0.camera.baseScale = v } }),
@@ -284,8 +289,8 @@ struct Inspector: View {
 
     private var audio: some View {
         let m = model
-        return VStack(alignment: .leading, spacing: 20) {
-            VStack(spacing: 0) {
+        return VStack(alignment: .leading, spacing: 24) {
+            VStack(spacing: 8) {
                 Text("Studio Audio").font(AppType.title).foregroundStyle(Tok.text)
                 StudioSliderRow(label: "Voice level", v: m.bind(\.audio.voiceBoostDb), range: 0...6,
                           fmt: { String(format: "%+.1f dB", $0) })
@@ -305,8 +310,8 @@ struct Inspector: View {
 
     private var webcam: some View {
         let m = model
-        return VStack(alignment: .leading, spacing: 20) {
-            VStack(spacing: 0) {
+        return VStack(alignment: .leading, spacing: 24) {
+            VStack(spacing: 8) {
                 StudioRow(label: "Layout") {
                     StudioPicker(sel: Binding(get: { currentLayout }, set: { applyLayout($0) }), options: [
                         (.screenOnly, "Screen only", "display"), (.cameraOverlay, "Camera overlay", "person.crop.circle"),
@@ -326,7 +331,7 @@ struct Inspector: View {
                 StudioToggleRow(label: "Hide during silence", on: layoutBinding(currentLayout, \.hideOnSilence))
                 StudioToggleRow(label: "Shadow", on: layoutBinding(currentLayout, \.shadow))
             }.frame(maxWidth: .infinity, alignment: .leading)
-            VStack(spacing: 0) {
+            VStack(spacing: 8) {
                 StudioRow(label: "Video polish") {
                     StudioSegments(sel: Binding(get: { m.timeline.webcam?.enhancement ?? .natural },
                                             set: { v in m.edit { $0.webcam?.enhancement = v } }),
@@ -375,8 +380,8 @@ struct Inspector: View {
 
     private var captions: some View {
         let m = model
-        return VStack(alignment: .leading, spacing: 20) {
-            VStack(spacing: 0) {
+        return VStack(alignment: .leading, spacing: 24) {
+            VStack(spacing: 8) {
                 StudioToggleRow(label: "Captions", on: m.bind(\.captions.enabled))
                 StudioRow(label: "Font") {
                     StudioSegments(sel: m.bind(\.captions.style.font), items: [(.sans, "Sans"), (.serif, "Serif")])
@@ -385,7 +390,7 @@ struct Inspector: View {
                 StudioSliderRow(label: "Size", v: m.bind(\.captions.style.size), range: 0.03...0.09,
                           fmt: { "\(Int($0 * 100))%" })
             }.frame(maxWidth: .infinity, alignment: .leading)
-            VStack(spacing: 0) {
+            VStack(spacing: 8) {
                 HStack(spacing: Space.s2) {
                     Text("Titles").font(AppType.title).foregroundStyle(Tok.text)
                     Spacer(minLength: Space.s2)
@@ -425,8 +430,8 @@ struct Inspector: View {
 
     private var timelineTab: some View {
         let m = model
-        return VStack(alignment: .leading, spacing: 20) {
-            VStack(spacing: 0) {
+        return VStack(alignment: .leading, spacing: 24) {
+            VStack(spacing: 8) {
                 StudioRow(label: "Main lane") {
                     VStack(spacing: 8) {
                         StudioButton(title: "Split at playhead", icon: "scissors", kind: .quiet) { m.splitAtPlayhead() }
@@ -461,8 +466,8 @@ struct Inspector: View {
     private var privacy: some View {
         let m = model
         let detected = m.timeline.derived?.autoMasks.count ?? 0
-        return VStack(alignment: .leading, spacing: 20) {
-            VStack(spacing: 0) {
+        return VStack(alignment: .leading, spacing: 24) {
+            VStack(spacing: 8) {
                 StudioToggleRow(label: "Detect sensitive data", on: m.bind(\.overlays.privacy.autoDetect))
                 StudioRow(label: "Style") {
                     StudioPicker(sel: m.bind(\.overlays.privacy.mode), options: [
@@ -680,10 +685,10 @@ struct Inspector: View {
     private struct WallpaperGrid: View {
         let choices: [WallpaperChoice]
         let onSelect: (WallpaperChoice) -> Void
-        private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
+        private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
         var body: some View {
-            LazyVGrid(columns: columns, spacing: 8) {
+            LazyVGrid(columns: columns, spacing: 10) {
                 ForEach(choices) { choice in
                     WallpaperCell(url: choice.url, onSelect: { onSelect(choice) })
                 }

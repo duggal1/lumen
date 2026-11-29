@@ -203,14 +203,20 @@ extension View {
 /// accent capsule at offset 2, shown only for keyboard navigation. The system
 /// ring is disabled at the root; this is ours.
 struct FocusRing: ViewModifier {
+    @Environment(\.studioPresentation) private var studio
     @Environment(\.isFocused) private var focused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func body(content: Content) -> some View {
         content.overlay {
             if focused {
-                Capsule().stroke(Tok.accent, lineWidth: 2).padding(-2)
-                    .allowsHitTesting(false)
-                    .animation(reduceMotion ? nil : Motion.hoverIn, value: focused)
+                if studio {
+                    VStack { Spacer(minLength: 0); Rectangle().fill(StudioInk.bright).frame(width: 12, height: 2) }
+                        .padding(.bottom, 2).allowsHitTesting(false).accessibilityHidden(true)
+                } else {
+                    Capsule().stroke(Tok.accent, lineWidth: 2).padding(-2)
+                        .allowsHitTesting(false)
+                        .animation(reduceMotion ? nil : Motion.hoverIn, value: focused)
+                }
             }
         }
     }
