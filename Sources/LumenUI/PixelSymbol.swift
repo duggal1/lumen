@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import CoreGraphics
 
-/// Finrow binary-alpha treatment using native SF Symbols as source.
+/// Native SF silhouettes with fine coverage-preserving pixel edges in Studio.
 /// Bounded cache; tint is applied by SwiftUI, not baked into the raster.
 @MainActor private enum PixelSymbolCache {
     static let images: NSCache<NSString, NSImage> = {
@@ -14,16 +14,22 @@ import CoreGraphics
 
     static func image(_ rawName: String, grid: Int, refined: Bool = false) -> NSImage? {
         let name = IconSymbols.resolve(rawName, fallback: "questionmark")
-        let key = "\(name):\(grid):\(refined)" as NSString
+        let key = "\(name):\(grid):\(refined):\(rawName)" as NSString
         if let image = images.object(forKey: key) { return image }
         // Rasterize the actual SwiftUI SF Symbol, preserving its native
         // silhouette. Supersample first; quantize only the alpha coverage.
         let extent = CGFloat(grid - 2)
         let renderer = ImageRenderer(content:
-            Image(systemName: name)
-                .resizable()
-                .scaledToFit()
-                .symbolRenderingMode(.monochrome)
+            Group {
+                if refined && rawName == "waveform" {
+                    StudioWaveGlyph().stroke(style: StrokeStyle(lineWidth: max(1, extent / 13), lineCap: .round))
+                } else {
+                    Image(systemName: name)
+                        .resizable()
+                        .scaledToFit()
+                        .symbolRenderingMode(.monochrome)
+                }
+            }
                 .foregroundStyle(Color.black)
                 .frame(width: extent, height: extent)
                 .padding(1)
@@ -43,8 +49,8 @@ import CoreGraphics
         var occupied = 0
         for i in 0..<(grid * grid) {
             let offset = i * 4
-            // Retain subpixel coverage in Studio. A 17-level alpha mask at
-            // Retina resolution preserves thin strokes and holes in SF art.
+            // Retain subpixel coverage in Studio. A 17-level alpha mask on a fine
+            // sub-point lattice preserves thin strokes and holes in SF art.
             let coverage = Int(pixels[offset + 3])
             let alpha: UInt8 = refined ? UInt8(min(255, ((coverage + 8) / 16) * 16)) : (coverage >= 88 ? 255 : 0)
             pixels[offset] = 0; pixels[offset + 1] = 0; pixels[offset + 2] = 0
@@ -65,19 +71,13 @@ struct PixelSymbol: View {
     @Environment(\.studioPresentation) private var studio
     init(_ name: String, size: CGFloat = 14) { self.name = name; self.size = size }
     var body: some View {
-        let grid = studio ? max(32, Int((size * 2).rounded(.up))) : (size <= 10 ? 12 : size <= 16 ? 16 : size <= 24 ? 20 : 28)
+        // About 1.5 cells per logical point: visible fine steps at Retina,
+        // while the coverage mask protects counters and narrow strokes.
+        let grid = studio ? max(16, Int((size * 1.5).rounded(.up))) : (size <= 10 ? 12 : size <= 16 ? 16 : size <= 24 ? 20 : 28)
         Group {
-            if studio && name == "waveform" {
-                StudioWaveGlyph().stroke(style: StrokeStyle(lineWidth: max(1, size / 13), lineCap: .round))
-                    .frame(width: size, height: size)
-            } else if studio && size <= 12 {
-                Image(systemName: IconSymbols.resolve(name, fallback: "questionmark"))
-                    .font(.system(size: size, weight: .medium))
-                    .symbolRenderingMode(.monochrome)
-                    .frame(width: size, height: size)
-            } else if let image = PixelSymbolCache.image(name, grid: grid, refined: studio)
+            if let image = PixelSymbolCache.image(name, grid: grid, refined: studio)
                 ?? PixelSymbolCache.image(name, grid: grid + 8, refined: studio) {
-                Image(nsImage: image).renderingMode(.template).resizable().interpolation(studio ? .high : .none)
+                Image(nsImage: image).renderingMode(.template).resizable().interpolation(.none)
                     .frame(width: size, height: size)
             } else {
                 Image(systemName: IconSymbols.resolve(name, fallback: "questionmark"))
