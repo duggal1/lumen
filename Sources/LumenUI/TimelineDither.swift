@@ -47,7 +47,7 @@ final class TimelineDitherRenderer {
     static let lanes = 5
     static let glowPad = 6
     private static let rowsPerLane = Int(laneHeight / pitch) // 10
-    private static let space = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
+    private static let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     static let hues: [(Double, Double, Double)] = [
         (0.376, 0.647, 0.980), // 0 clip / blue
         (0.525, 0.937, 0.675), // 1 import / green
@@ -70,6 +70,7 @@ final class TimelineDitherRenderer {
     private let cols: Int
     private let rows: Int
     private let colors: [RGB]
+    private let ramps: [[RGB]]
 
     private let cellsWidth: Int, cellsHeight: Int
     private let cells: UnsafeMutablePointer<UInt8>
@@ -82,8 +83,9 @@ final class TimelineDitherRenderer {
         self.isDark = isDark
         cols = max(1, Int((self.width - 2 * Self.inset) / Self.pitch))
         rows = Self.rowsPerLane * Self.lanes
-        let palette = Self.hues
-        colors = palette.map { RGB(r: Float($0.0 * 255), g: Float($0.1 * 255), b: Float($0.2 * 255)) }
+        let palette = (0..<8).map { StudioPixelPalette.ramp($0) }
+        colors = palette.map { RGB(hex: $0.body) }
+        ramps = palette.map { [RGB(hex: $0.dark), RGB(hex: $0.body), RGB(hex: $0.mid), RGB(hex: $0.tip)] }
         cellsWidth = Int((self.width * self.scale).rounded())
         cellsHeight = Int((height * self.scale).rounded())
         cells = .allocate(capacity: cellsWidth * cellsHeight * 4)
@@ -130,7 +132,8 @@ final class TimelineDitherRenderer {
             if lane == 3 || lane == 4 {
                 let middle = Int((topF + Float(lane) * laneF + laneF / 2) * s)
                 let maxSteps = max(1, Int(laneF / pitch / 2))
-                let color = colors[lane == 3 ? 4 : 5]
+                let hue = lane == 3 ? 4 : 5
+                let color = ramps[hue][2]
                 let peaks = lane == 3 ? f.peaks : f.musicPeaks
                 for col in owners.indices where owners[col] >= 0 && col < peaks.count {
                     guard peaks[col].isFinite else { continue }
@@ -140,7 +143,10 @@ final class TimelineDitherRenderer {
                         put(x, middle, cell, color.r, color.g, color.b, 190, height: max(1, Int(s)))
                     } else {
                         for row in -steps..<steps {
-                            put(x, middle + row * block, cell, color.r, color.g, color.b, 255)
+                            let distance = row < 0 ? -row - 1 : row
+                            let shade = steps <= 1 ? 2 : distance == steps - 1 ? 3 : distance == 0 ? 0 : 2
+                            let ink = ramps[hue][shade]
+                            put(x, middle + row * block, cell, ink.r, ink.g, ink.b, 255)
                         }
                     }
                 }
@@ -158,7 +164,8 @@ final class TimelineDitherRenderer {
                     let yf = laneTop + Float(r) * pitch
                     let y0 = Int((yf * s).rounded())
                     guard colors.indices.contains(want) else { continue }
-                    let c = colors[want]
+                    let shade = r == 0 ? 3 : (r == 1 || r == Self.rowsPerLane - 1) ? 2 : 1
+                    let c = ramps[want][shade]
                     put(x0, y0, cell, c.r, c.g, c.b, 255)
                 }
             }
@@ -205,4 +212,9 @@ final class TimelineDitherRenderer {
 
 }
 
-private struct RGB { let r: Float, g: Float, b: Float }
+private struct RGB {
+    let r: Float, g: Float, b: Float
+    init(hex: UInt32) {
+        r = Float((hex >> 16) & 255); g = Float((hex >> 8) & 255); b = Float(hex & 255)
+    }
+}

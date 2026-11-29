@@ -1,5 +1,5 @@
 # Lumen Studio — BlueSync
-Revision 03 · Native presentation contract · 2026-11-29
+Revision 04 · Native presentation contract · 2026-11-29
 
 This replaces the earlier Studio design authority. The approved HTML direction is a study, not proof of native quality. The owner's latest screenshots and instructions take precedence: tool navigation and cursor controls belong on the right; restore visibly discrete pixel cells, not a solid colored timeline bar.
 
@@ -40,3 +40,11 @@ Compare exact-head native screenshots for dark/light, 960x640, 1280x820, 1440x90
 
 ## 11. Microinteraction refinement
 Studio-scoped radius: 10 pt controls, 13 pt panels, 8 pt internal selection. Pixel geometry and timeline cells remain square. Hover 160 ms enter / 240 ms exit, press 90 ms, release 230 ms, selection 260 ms, routes 240 ms, panel 320 ms, toggle 250 ms. Native smooth springs with zero extra bounce; never animate actual pointer positions, seek values, or timeline edits. Every action remains reachable with keyboard and accessibility; hover never changes data. Motion must not be a global floating-recorder restyle. Asset browsing must not apply edits until explicitly selected; audio audition and project gain are separate. Do not use unlicensed third-party imagery as bundled assets.
+
+
+## 12. Fidelity and restrained pixels (supersedes conflicting earlier details)
+The Studio icon family is not a low-resolution bitmap font. Prefer real native SF Symbols at small sizes, preserve antialiased coverage at Retina density for larger symbols, and use purpose-built vector marks only where the native symbol is insufficient. Never binary-threshold a semantic icon inside Studio. The floating recorder's icon treatment is outside this change.
+
+Use sRGB timeline base 650: blue #1D57E6, orange #D64C0C, purple #8925E2, sky #0376B4, fuchsia #B121C1. A limited 500/300 shoulder and edge provides brightness without covering the black 1-point gutters. Audio cells use 700 center, 500 shoulder and 300 peak tip (one-step peaks use 500), symmetrically. The Sound-Library's measured peak/energy separation is the reference, not its green color or rounded web bars. Existing Lumen inputs are peak magnitudes; the radial shading is a visual encoding of the peak envelope, never invented RMS. Playback shading follows real audition progress. Use neutral hover #161616, selected #202020, selected-hover #242424, pressed #2B2B2B in dark mode; contrast with the background, no blue outlines. Keyboard focus has a small neutral indicator, not an enclosing border or blue accent.
+
+Keep horizontal button padding 12 pt and reduce visible vertical height by 4 pt, with sufficient hit area and keyboard access. Native smooth hover 140/200 ms, toggle 220 ms, thumb emphasis 160 ms; do not ease pointer coordinates, model edits or playback clocks. Preserve reduced-motion behavior. The existing display-rate negotiation targets 60–90 Hz; measured native frame time is required before claiming achieved FPS. Use vector grab/closed-grab and trim cursors during timeline interaction. Normal, Retro and Smooth retain the existing .system, .pixel and .outline persisted identifiers and actual atlas previews. Recordly's public cursor sources informed silhouette and hotspot choices; no GPL/AGPL or Apple-derived artwork is copied. Native macOS screenshot, keyboard and frame-pacing acceptance remain mandatory.

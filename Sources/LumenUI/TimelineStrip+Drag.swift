@@ -25,7 +25,7 @@ extension TimelineStrip {
         // Pending handles win.
         if let pc = model.pendingCut {
             let a = vp.x(pc.start), b = vp.x(pc.end)
-            if abs(p.x - a) < 7 || abs(p.x - b) < 7 { cursor = .resizeLeftRight }
+            if abs(p.x - a) < 7 || abs(p.x - b) < 7 { cursor = StudioCursors.trim }
             else if p.x > a && p.x < b && p.y >= TimelineStrip.Lanes.clip { cursor = StudioCursors.openGrab }
         }
         if p.y < TimelineStrip.Lanes.ruler {
@@ -33,7 +33,7 @@ extension TimelineStrip {
         } else if p.y >= TimelineStrip.Lanes.clip && p.y < TimelineStrip.Lanes.zoom {
             for k in model.timeline.clips.reversed() {
                 let a = vp.x(k.start), b = vp.x(k.end)
-                if abs(p.x - a) < 7 || abs(p.x - b) < 7 { cursor = .resizeLeftRight; clip = k.id; break }
+                if abs(p.x - a) < 7 || abs(p.x - b) < 7 { cursor = StudioCursors.trim; clip = k.id; break }
                 if p.x >= a - 1 && p.x <= b + 1 { cursor = StudioCursors.openGrab; clip = k.id; break }
             }
         } else if p.y >= TimelineStrip.Lanes.zoom && p.y < TimelineStrip.Lanes.events {
@@ -41,7 +41,7 @@ extension TimelineStrip {
             let tm = model.timeline.timeMap
             for cut in tm.cuts where cut.end > cut.start {
                 let x = vp.x(tm.output(atSource: cut.end))
-                if abs(p.x - x) < 8 { cutID = cut.id; cursor = .resizeLeftRight; break }
+                if abs(p.x - x) < 8 { cutID = cut.id; cursor = StudioCursors.trim; break }
             }
             if cutID == nil {
                 for z in model.timeline.zoom.reversed() {
@@ -49,7 +49,7 @@ extension TimelineStrip {
                     if p.x >= a - 7 && p.x <= b + 7 {
                         zoomID = z.id
                         cursor = StudioCursors.openGrab
-                        if abs(p.x - a) < 7 || abs(p.x - b) < 7 { cursor = .resizeLeftRight }
+                        if abs(p.x - a) < 7 || abs(p.x - b) < 7 { cursor = StudioCursors.trim }
                         break
                     }
                 }
@@ -67,7 +67,7 @@ extension TimelineStrip {
                 if p.x >= a - 7 && p.x <= b + 7 {
                     musicID = lane.id
                     cursor = StudioCursors.openGrab
-                    if abs(p.x - a) < 7 || abs(p.x - b) < 7 { cursor = .resizeLeftRight }
+                    if abs(p.x - a) < 7 || abs(p.x - b) < 7 { cursor = StudioCursors.trim }
                     break
                 }
             }

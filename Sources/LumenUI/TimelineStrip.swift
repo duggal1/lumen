@@ -105,6 +105,8 @@ struct TimelineStrip: View {
                         switch kind {
                         case .pan, .move, .reorder, .tapMove, .pendingBody, .musicMove:
                             StudioCursors.closedGrab.set()
+                        case .left, .right, .clipStart, .clipEnd, .cutStart, .cutEnd, .pendingStart, .pendingEnd, .musicLeft, .musicRight:
+                            StudioCursors.trim.set()
                         default: break
                         }
                     }
