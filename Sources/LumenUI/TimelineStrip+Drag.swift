@@ -26,15 +26,15 @@ extension TimelineStrip {
         if let pc = model.pendingCut {
             let a = vp.x(pc.start), b = vp.x(pc.end)
             if abs(p.x - a) < 7 || abs(p.x - b) < 7 { cursor = .resizeLeftRight }
-            else if p.x > a && p.x < b && p.y >= TimelineStrip.Lanes.clip { cursor = .pointingHand }
+            else if p.x > a && p.x < b && p.y >= TimelineStrip.Lanes.clip { cursor = StudioCursors.openGrab }
         }
         if p.y < TimelineStrip.Lanes.ruler {
-            cursor = .openHand
+            cursor = StudioCursors.openGrab
         } else if p.y >= TimelineStrip.Lanes.clip && p.y < TimelineStrip.Lanes.zoom {
             for k in model.timeline.clips.reversed() {
                 let a = vp.x(k.start), b = vp.x(k.end)
                 if abs(p.x - a) < 7 || abs(p.x - b) < 7 { cursor = .resizeLeftRight; clip = k.id; break }
-                if p.x >= a - 1 && p.x <= b + 1 { clip = k.id; break }
+                if p.x >= a - 1 && p.x <= b + 1 { cursor = StudioCursors.openGrab; clip = k.id; break }
             }
         } else if p.y >= TimelineStrip.Lanes.zoom && p.y < TimelineStrip.Lanes.events {
             // Cut seam brackets.
@@ -48,6 +48,7 @@ extension TimelineStrip {
                     let a = vp.x(tm.output(atSource: z.start)), b = vp.x(tm.output(atSource: z.end))
                     if p.x >= a - 7 && p.x <= b + 7 {
                         zoomID = z.id
+                        cursor = StudioCursors.openGrab
                         if abs(p.x - a) < 7 || abs(p.x - b) < 7 { cursor = .resizeLeftRight }
                         break
                     }
@@ -65,6 +66,7 @@ extension TimelineStrip {
                 let a = vp.x(lane.placement), b = vp.x(lane.placement + musicDuration(for: lane))
                 if p.x >= a - 7 && p.x <= b + 7 {
                     musicID = lane.id
+                    cursor = StudioCursors.openGrab
                     if abs(p.x - a) < 7 || abs(p.x - b) < 7 { cursor = .resizeLeftRight }
                     break
                 }

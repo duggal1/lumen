@@ -99,21 +99,22 @@ struct EditorView: View {
     @State private var inspectorTab: Inspector.Tab = .studio
     @State private var showsInspector = true
     @State private var showsNarration = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
-            PageBar(title: "Lumen Studio") {
-                HStack(spacing: 8) {
-                    LIconButton(icon: "waveform.and.mic", label: "Generate narration") { showsNarration = true }
-                    LIconButton(icon: "cursorarrow", label: "Choose cursor skins") { showsInspector = true; inspectorTab = .cursor }
-                    LIconButton(icon: "sidebar.right", label: showsInspector ? "Hide inspector" : "Show inspector") {
-                        showsInspector.toggle()
-                    }
-                    LButton(title: "Export", icon: "square.and.arrow.up",
-                            kind: model.exportPanelActive ? .secondary : .primary) { model.openExportPanel() }
-                        .layoutPriority(1)
+            HStack(spacing: 12) {
+                PageTitle(text: "Lumen Studio")
+                Spacer(minLength: 16)
+                StudioIconButton(icon: "waveform.and.mic", label: "Generate narration") { showsNarration = true }
+                StudioIconButton(icon: "sidebar.right", label: showsInspector ? "Hide inspector" : "Show inspector") {
+                    withAnimation(reduceMotion ? nil : Motion.slide) { showsInspector.toggle() }
                 }
-            }
+                StudioButton(title: "Export", icon: "square.and.arrow.up",
+                             kind: model.exportPanelActive ? .secondary : .primary, height: 36) {
+                    model.openExportPanel()
+                }
+            }.padding(.leading, 108).padding(.trailing, 24).frame(height: 56)
             // A recording without an event sidecar can never produce an
             // automatic zoom. Say so instead of showing an empty timeline.
             if model.session.input.events.isEmpty {
@@ -122,8 +123,9 @@ struct EditorView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.vertical, 6)
             }
-            HStack(spacing: 0) {
-                VStack(spacing: 8) {
+            GeometryReader { workspace in
+              HStack(spacing: 16) {
+                VStack(spacing: 12) {
                     GeometryReader { area in
                         // Use aspectRatio (customAspect-aware), not canvas.ratio:
                         // custom 1:1 / 9:16 exports were previewed at 16:9.
@@ -141,12 +143,17 @@ struct EditorView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     transport
                 }
-                .padding(16)
+                .padding(.leading, 20).padding(.trailing, showsInspector ? 0 : 20)
+                .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .layoutPriority(1)
                 if showsInspector {
-                    Inspector(model: model, tab: $inspectorTab, width: 360)
+                    Inspector(model: model, tab: $inspectorTab,
+                              width: min(368, max(300, workspace.size.width * 0.32)))
+                        .padding(.trailing, 12)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
+              }.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             TimelineStrip(model: model)
@@ -155,8 +162,16 @@ struct EditorView: View {
                 .frame(maxWidth: .infinity)
         }
         .background(StudioInk.rail)
+        .environment(\.studioPresentation, true)
+        .focusEffectDisabled()
+        .onAppear {
+            if model.exportPanelActive { inspectorTab = .export }
+            else if let saved = UserDefaults.standard.string(forKey: "lumen.inspector.tab"), let route = Inspector.Tab(rawValue: saved) { inspectorTab = route }
+        }
         .sheet(isPresented: $showsNarration) { NarrationPanel(model: model) }
-        .onChange(of: model.exportPanelRequest) { _, _ in showsInspector = true; inspectorTab = .export }
+        .onChange(of: model.exportPanelRequest) { _, _ in
+            withAnimation(reduceMotion ? nil : Motion.slide) { showsInspector = true; inspectorTab = .export }
+        }
         .focusable().focusEffectDisabled()
         .onKeyPress(.space) { model.togglePlay(); return .handled }
         .onKeyPress(.delete) {
@@ -223,26 +238,26 @@ struct EditorView: View {
     ]
 
     private var transport: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             HStack(spacing: 12) {
-                LButton(title: model.clock.playing ? "Pause" : "Play", icon: model.clock.playing ? "pause.fill" : "play.fill", kind: .secondary) { model.togglePlay() }
+                StudioButton(title: model.clock.playing ? "Pause" : "Play", icon: model.clock.playing ? "pause.fill" : "play.fill", kind: .secondary) { model.togglePlay() }
                 Text("\(fmt(model.playhead)) / \(fmt(model.duration))").font(AppType.body.monospacedDigit()).foregroundStyle(Tok.text2)
                 Spacer()
-                LButton(title: "Add zoom", icon: "plus.magnifyingglass", kind: .quiet) { model.addZoom() }
-                LButton(title: "Tools", icon: "slider.horizontal.3", kind: .secondary) { openTools() }
+                StudioButton(title: "Add zoom", icon: "plus.magnifyingglass", kind: .quiet) { model.addZoom() }
+                StudioButton(title: "Tools", icon: "slider.horizontal.3", kind: .secondary) { openTools() }
             }
             StudioSeekBar(model: model)
             HStack(spacing: 12) {
                 // One control per action beside the readout line. The timeline
                 // is full at 184pt (ruler + 4 lanes), so there is no toolbar.
-                HStack(spacing: 4) {
-                    LIconButton(icon: "square.split.2x1", label: "Split at playhead (B)") { model.splitAtPlayhead() }
-                    LIconButton(icon: "scissors", label: model.pendingCut != nil ? "Cut now (Backspace)" : "Cut range (C)") { model.cutAtPlayhead() }
-                    LIconButton(icon: "trash", label: "Delete selection (Backspace)") { model.deleteSelected() }
+                HStack(spacing: 2) {
+                    StudioIconButton(icon: "square.split.2x1", label: "Split at playhead (B)") { model.splitAtPlayhead() }
+                    StudioIconButton(icon: "scissors", label: model.pendingCut != nil ? "Cut now (Backspace)" : "Cut range (C)") { model.cutAtPlayhead() }
+                    StudioIconButton(icon: "trash", label: "Delete selection (Backspace)") { model.deleteSelected() }
                         .disabled(model.selection == nil)
-                    LIconButton(icon: model.snapEnabled ? "magnet.fill" : "magnet", label: model.snapEnabled ? "Snapping on (N)" : "Snapping off (N)") { model.snapEnabled.toggle() }
-                    LIconButton(icon: "arrow.uturn.backward", label: "Undo (Cmd-Z)") { model.undo() }.disabled(!model.canUndo)
-                    LIconButton(icon: "arrow.uturn.forward", label: "Redo (Shift-Cmd-Z)") { model.redo() }.disabled(!model.canRedo)
+                    StudioIconButton(icon: model.snapEnabled ? "magnet.fill" : "magnet", label: model.snapEnabled ? "Snapping on (N)" : "Snapping off (N)") { model.snapEnabled.toggle() }
+                    StudioIconButton(icon: "arrow.uturn.backward", label: "Undo (Cmd-Z)") { model.undo() }.disabled(!model.canUndo)
+                    StudioIconButton(icon: "arrow.uturn.forward", label: "Redo (Shift-Cmd-Z)") { model.redo() }.disabled(!model.canRedo)
                 }
                 Text(readout)
                     .font(AppType.body.monospacedDigit()).foregroundStyle(Tok.text2)
@@ -274,8 +289,7 @@ struct EditorView: View {
         return model.snapEnabled ? "Ready. Snap on: playhead, clip edges, cuts, clicks." : "Ready. Snap off."
     }
     private func openTools() {
-        showsInspector = true
-        inspectorTab = .tools
+        withAnimation(reduceMotion ? nil : Motion.slide) { showsInspector = true; inspectorTab = .tools }
     }
     private func fmt(_ t: Double) -> String { String(format: "%d:%04.1f", Int(t) / 60, t.truncatingRemainder(dividingBy: 60)) }
 }

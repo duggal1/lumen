@@ -44,10 +44,35 @@ struct TimelineStrip: View {
 
     var body: some View {
         GeometryReader { geometry in
-            timelineContent(width: geometry.size.width)
+            let width = geometry.size.width
+            let vp = viewport(width: width)
+            VStack(spacing: 0) {
+                timelineContent(width: width).frame(height: Lanes.total)
+                HStack(spacing: 12) {
+                    Text("Timeline").font(AppType.caption).foregroundStyle(StudioInk.secondary)
+                    StudioViewportSlider(value: vp.origin, range: 0...max(vp.maxOrigin, 0.001),
+                                         label: "Timeline position", enabled: vp.maxOrigin > 0) { value in
+                        applyOrigin(value, width: width)
+                    }
+                    .frame(maxWidth: .infinity)
+                    StudioIconButton(icon: "minus.magnifyingglass", label: "Zoom out timeline") {
+                        zoomBy(0.8, anchorX: width / 2, width: width)
+                    }
+                    StudioViewportSlider(value: Double(zoom), range: Double(minZoom(width: width))...12,
+                                         label: "Timeline zoom", enabled: true) { value in
+                        zoomBy(CGFloat(value) / max(zoom, 0.001), anchorX: width / 2, width: width)
+                    }.frame(width: 100)
+                    StudioIconButton(icon: "plus.magnifyingglass", label: "Zoom in timeline") {
+                        zoomBy(1.25, anchorX: width / 2, width: width)
+                    }
+                    StudioIconButton(icon: "arrow.left.and.right", label: "Fit timeline") {
+                        zoom = minZoom(width: width); origin = 0
+                    }
+                }.padding(.horizontal, 16).frame(height: 36)
+            }
         }
-        .frame(height: Lanes.total)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color.black))
+        .frame(height: Lanes.total + 36)
+        .background(Color.black)
         .environment(\.colorScheme, .dark)
     }
 
@@ -74,7 +99,16 @@ struct TimelineStrip: View {
         timelineLayers(vp)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { change($0, width) }
+                .onChanged {
+                    change($0, width)
+                    if let kind = drag?.kind {
+                        switch kind {
+                        case .pan, .move, .reorder, .tapMove, .pendingBody, .musicMove:
+                            StudioCursors.closedGrab.set()
+                        default: break
+                        }
+                    }
+                }
                 .onEnded { value in
                     if drag?.kind == .pan, !panning, abs(value.translation.width) < 3, abs(value.translation.height) < 3 {
                         model.seek(viewport(width: width).t(atX: value.location.x))
@@ -86,6 +120,7 @@ struct TimelineStrip: View {
                     }
                     drag = nil
                     panning = false
+                    setHover(at: value.location, width: width)
                 })
             .onDisappear { if drag?.kind == .seek { model.endScrub() } }
             .onContinuousHover { phase in
@@ -110,8 +145,8 @@ struct TimelineStrip: View {
                 }))
     }
 
-    /// The Clove dither instrument is the timeline's surface. Slats are drawn
-    /// by `TimelineDitherView` as Bayer cells; the lane canvases keep only the
+    /// The native pixel instrument is the timeline's surface. Discrete cells are drawn
+    /// by `TimelineDitherView`; the lane canvases keep only the
     /// things that carry meaning on top of it: labels, brackets, cuts, head.
     static let dither = true
 
@@ -436,4 +471,35 @@ struct TimelineStrip: View {
         .allowsHitTesting(false)
     }
 
+}
+
+
+/// A UI-only projection control. It cannot edit the underlying timeline.
+private struct StudioViewportSlider: View {
+    let value: Double
+    let range: ClosedRange<Double>
+    let label: String
+    let enabled: Bool
+    let change: (Double) -> Void
+    @GestureState private var dragging = false
+    @State private var hovering = false
+    var body: some View {
+        let unit = (value - range.lowerBound) / max(range.upperBound - range.lowerBound, 0.001)
+        GeometryReader { g in
+            StudioPixelTrack(unit: unit, emphasized: dragging || hovering)
+                .contentShape(Rectangle())
+                .onHover { hovering = enabled && $0 }
+                .studioGrab(active: dragging, enabled: enabled)
+                .gesture(DragGesture(minimumDistance: 0).updating($dragging) { _, state, _ in
+                    state = enabled
+                }.onChanged { event in
+                    guard enabled else { return }
+                    change(range.lowerBound + StudioPixelTrack.fraction(event.location.x, width: g.size.width) * (range.upperBound - range.lowerBound))
+                })
+        }.frame(height: 28).opacity(enabled ? 1 : 0.35)
+            .accessibilityRepresentation {
+                Slider(value: Binding(get: { value }, set: change), in: range)
+                    .disabled(!enabled).accessibilityLabel(label)
+            }
+    }
 }

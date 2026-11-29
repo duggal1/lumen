@@ -32,7 +32,7 @@ struct ExportInspector: View {
     @State private var showMore = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 24) {
             output
             destination
             more
@@ -44,7 +44,7 @@ struct ExportInspector: View {
     var pinned: some View { action }
 
     private var output: some View {
-        VStack(alignment: .leading, spacing: Space.s2) {
+        VStack(alignment: .leading, spacing: Space.s3) {
             Text("Video").font(AppType.title).foregroundStyle(Tok.text)
             StudioRow(label: "Kind") {
                 StudioSegments(sel: model.exportBinding(\.kind),
@@ -121,15 +121,15 @@ struct ExportInspector: View {
     private var more: some View {
         VStack(alignment: .leading, spacing: 0) {
             DisclosureGroup("More", isExpanded: $showMore) {
-                ToggleRow(label: "Also 1:1 and 9:16", on: model.exportBinding(\.batchAspects))
-                ToggleRow(label: "Transparent background", on: model.exportBinding(\.alpha))
-                ToggleRow(label: "Separate cursor layer", on: model.exportBinding(\.cursorLayer))
-                ToggleRow(label: "Shortcut pills", on: Binding(
+                StudioToggleRow(label: "Also 1:1 and 9:16", on: model.exportBinding(\.batchAspects))
+                StudioToggleRow(label: "Transparent background", on: model.exportBinding(\.alpha))
+                StudioToggleRow(label: "Separate cursor layer", on: model.exportBinding(\.cursorLayer))
+                StudioToggleRow(label: "Shortcut pills", on: Binding(
                     get: { model.timeline.shortcutOverlay.enabled },
                     set: { value in model.edit { $0.shortcutOverlay.enabled = value } }))
                 if model.timeline.shortcutOverlay.enabled {
-                    Row(label: "Pill position") {
-                        LDropdown(sel: Binding(
+                    StudioRow(label: "Pill position") {
+                        StudioPicker(sel: Binding(
                             get: { model.timeline.shortcutOverlay.position },
                             set: { value in model.edit { $0.shortcutOverlay.position = value } }),
                                   options: ShortcutPillPosition.allCases.map {
@@ -138,7 +138,7 @@ struct ExportInspector: View {
                             .frame(width: 132)
                     }
                 }
-                ToggleRow(label: "Separate WAV stems",
+                StudioToggleRow(label: "Separate WAV stems",
                           on: Binding(get: { model.exportSeparateStems },
                                       set: { model.setSeparateWavStems($0) }))
             }
@@ -174,7 +174,7 @@ struct ExportInspector: View {
 
     private var action: some View {
         VStack(alignment: .leading, spacing: Space.s3) {
-            Text("Estimate").font(AppType.title).foregroundStyle(Tok.text)
+            Text("Estimated output").font(AppType.title).foregroundStyle(Tok.text)
             if settings.kind == .gif {
                 Text("GIF").font(AppType.metric).foregroundStyle(Tok.text)
             } else {
@@ -185,7 +185,7 @@ struct ExportInspector: View {
             switch model.exportState {
             case .idle:
                 VStack(alignment: .leading, spacing: Space.s2) {
-                    StudioButton(title: "Export", icon: "square.and.arrow.up", kind: .primary, height: 32) {
+                    StudioButton(title: "Export", icon: "square.and.arrow.up", kind: .primary, height: 36) {
                         model.exportVideo()
                     }
                     if settings.kind == .video {
@@ -240,6 +240,7 @@ struct ExportInspector: View {
 private extension View {
     func field() -> some View {
         self.padding(.horizontal, Space.s3).frame(height: 32)
-            .background(RoundedRectangle(cornerRadius: Radius.field).fill(Tok.well))
+            .background(RoundedRectangle(cornerRadius: 8).fill(StudioInk.selected))
+            .studioFocus()
     }
 }

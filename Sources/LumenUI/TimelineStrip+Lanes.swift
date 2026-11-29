@@ -82,6 +82,11 @@ extension TimelineStrip {
         }
         if let l = r.label {
             let x = max(lat.x(col: r.c0 + r.caps + 1), lat.x0 + 6)
+            if TimelineStrip.dither {
+                let width = CGFloat(TimelineGeometry.textWidth(l)) + 6
+                let labelRect = CGRect(x: x - 3, y: TimelineStrip.Lanes.mid - 8, width: width, height: 16)
+                c.fill(Path(labelRect), with: .color(.black.opacity(0.82)), style: FillStyle(antialiased: false))
+            }
             c.draw(Text(l).font(TimelineStrip.Face.label).foregroundStyle(Tok.text),
                    at: CGPoint(x: x, y: TimelineStrip.Lanes.mid), anchor: .leading)
         }

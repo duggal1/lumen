@@ -49,13 +49,13 @@ final class TimelineDitherRenderer {
     private static let rowsPerLane = Int(laneHeight / pitch) // 10
     private static let space = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
     static let hues: [(Double, Double, Double)] = [
-        (0.349, 0.612, 1.000), // 0 clip / blue
-        (0.436, 0.855, 0.453), // 1 import / green
-        (0.982, 0.558, 0.233), // 2 zoom / orange
-        (0.639, 0.449, 1.000), // 3 clicks / violet
-        (0.332, 0.826, 0.946), // 4 voice / cyan
-        (0.946, 0.404, 0.691), // 5 music / pink
-        (0.941, 0.328, 0.284), // 6 cut / rose
+        (0.376, 0.647, 0.980), // 0 clip / blue
+        (0.525, 0.937, 0.675), // 1 import / green
+        (0.984, 0.573, 0.235), // 2 zoom / orange
+        (0.753, 0.518, 0.988), // 3 clicks / violet
+        (0.404, 0.910, 0.976), // 4 voice / cyan
+        (0.976, 0.659, 0.831), // 5 music / pink
+        (0.984, 0.443, 0.522), // 6 cut / rose
         (178 / 255, 186 / 255, 200 / 255), // 7 neutral
     ]
     /// Deeper on paper so dithered cells keep contrast outside graphite chrome.
@@ -70,7 +70,6 @@ final class TimelineDitherRenderer {
     private let cols: Int
     private let rows: Int
     private let colors: [RGB]
-    private let seam: CGColor
 
     private let cellsWidth: Int, cellsHeight: Int
     private let cells: UnsafeMutablePointer<UInt8>
@@ -85,7 +84,6 @@ final class TimelineDitherRenderer {
         rows = Self.rowsPerLane * Self.lanes
         let palette = Self.hues
         colors = palette.map { RGB(r: Float($0.0 * 255), g: Float($0.1 * 255), b: Float($0.2 * 255)) }
-        seam = isDark ? CGColor(gray: 1, alpha: 0.6) : CGColor(gray: 0, alpha: 0.22)
         cellsWidth = Int((self.width * self.scale).rounded())
         cellsHeight = Int((height * self.scale).rounded())
         cells = .allocate(capacity: cellsWidth * cellsHeight * 4)
@@ -110,6 +108,8 @@ final class TimelineDitherRenderer {
         let s = Float(scale)
         let px = s * pitch
         let block = max(1, Int(px.rounded()))
+        let cell = max(1, Int((s * Float(Self.cell)).rounded()))
+        let xOrigin = insetF + floor((Float(width) - 2 * insetF - Float(cols) * pitch) / 2)
         memset(cells, 0, cellsWidth * cellsHeight * 4)
 
         // Per-lane column ownership, resolved once per frame.
@@ -135,13 +135,13 @@ final class TimelineDitherRenderer {
                 for col in owners.indices where owners[col] >= 0 && col < peaks.count {
                     guard peaks[col].isFinite else { continue }
                     let steps = Int((sqrt(min(max(peaks[col], 0), 1)) * Float(maxSteps)).rounded())
-                    let x = Int((insetF + Float(col) * pitch) * s)
-                    let next = Int((insetF + Float(col + 1) * pitch) * s)
-                    let width = max(1, next - x)
+                    let x = Int(((xOrigin + Float(col) * pitch) * s).rounded())
                     if steps == 0 {
-                        put(x, middle, width, color.r, color.g, color.b, 210, height: max(1, Int(s)))
+                        put(x, middle, cell, color.r, color.g, color.b, 190, height: max(1, Int(s)))
                     } else {
-                        put(x, middle - steps * block, width, color.r, color.g, color.b, 255, height: 2 * steps * block)
+                        for row in -steps..<steps {
+                            put(x, middle + row * block, cell, color.r, color.g, color.b, 255)
+                        }
                     }
                 }
                 continue
@@ -152,14 +152,14 @@ final class TimelineDitherRenderer {
                     // Clicks are one tall violet slat in the events band.
                     if lane == 2, f.clicks.contains(col) { want = 3 }
 
-                    let xf = insetF + Float(col) * pitch
-                    let x0 = Int(xf * s)
+                    let xf = xOrigin + Float(col) * pitch
+                    let x0 = Int((xf * s).rounded())
                     let laneTop = topF + Float(lane) * laneF
                     let yf = laneTop + Float(r) * pitch
-                    let y0 = Int(yf * s)
+                    let y0 = Int((yf * s).rounded())
                     guard colors.indices.contains(want) else { continue }
                     let c = colors[want]
-                    put(x0, y0, block, c.r, c.g, c.b, 255)
+                    put(x0, y0, cell, c.r, c.g, c.b, 255)
                 }
             }
         }
@@ -169,7 +169,7 @@ final class TimelineDitherRenderer {
         // frees on replacement. Copy into contexts that own their storage:
         // the returned images must outlive this renderer.
         return Output(cells: ownedImage(cellsContext, width: cellsWidth, height: cellsHeight),
-                      glow: nil, overlay: drawOverlay(resolved), isWarm: false)
+                      glow: nil, overlay: clearOverlay(), isWarm: false)
     }
 
     private func ownedImage(_ source: CGContext, width: Int, height: Int) -> CGImage? {
@@ -181,32 +181,11 @@ final class TimelineDitherRenderer {
         return context.makeImage()
     }
 
-    /// Seams between neighbouring media roles.
-    @_optimize(speed)
-    private func drawOverlay(_ edges: [[Int]]) -> CGImage? {
+    /// Keep the overlay image contract for consumers; data marks are drawn by
+    /// the existing SwiftUI timeline overlays, not by decorative seam strokes.
+    private func clearOverlay() -> CGImage? {
         overlayContext.clear(CGRect(x: 0, y: 0, width: cellsWidth, height: cellsHeight))
-        let ctx = overlayContext
-        ctx.setLineWidth(scale)
-        let p = Float(Self.pitch)
-        let insetF = Float(Self.inset)
-        let topF = Float(Self.top)
-        let laneF = Float(Self.laneHeight)
-        let scaleF = Float(scale)
-        for lane in 0..<min(Self.lanes, edges.count) {
-            let owners = edges[lane]
-            guard owners.count == cols else { continue }
-            for col in 1..<cols where owners[col] >= 0 && owners[col] != owners[col - 1] {
-                let xf = (insetF + Float(col) * p) * scaleF
-                let yf = (topF + Float(lane) * laneF + p) * scaleF
-                let h = Float(Self.rowsPerLane) * p * scaleF - 2 * scaleF
-                ctx.beginPath()
-                ctx.setStrokeColor(seam.copy(alpha: seam.alpha * 0.45) ?? seam)
-                ctx.move(to: CGPoint(x: CGFloat(xf), y: CGFloat(yf)))
-                ctx.addLine(to: CGPoint(x: CGFloat(xf), y: CGFloat(yf + h)))
-                ctx.strokePath()
-            }
-        }
-        return ctx.makeImage()
+        return overlayContext.makeImage()
     }
 
     @_optimize(speed) @inline(__always)

@@ -35,7 +35,7 @@ struct DitherPaletteGrid: View {
                 }
                 .buttonStyle(.plain)
                 .clickable()
-                .focusRing()
+                .studioFocus()
                 .accessibilityLabel(palette.0)
                 .accessibilityValue(selected ? "Selected" : "")
             }
