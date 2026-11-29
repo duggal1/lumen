@@ -19,7 +19,8 @@ jobs:
           bash Tools/import-demo-music.sh
       - name: Commit verified audio to import branch
         run: |
-          git add App/public/assets/music
+          git add -f App/public/assets/music/upbeat/horizon-monolith.mp3 App/public/assets/music/upbeat/evergreen-open-road.mp3 App/public/assets/music/futuristic/overdrive-signal-lost.mp3 App/public/assets/music/calm/afterglow-vast.mp3 App/public/assets/music/tension/signal-lost.mp3 App/public/assets/music/calm/quiet-room.mp3
+          git ls-files --error-unmatch App/public/assets/music/upbeat/horizon-monolith.mp3 App/public/assets/music/upbeat/evergreen-open-road.mp3 App/public/assets/music/futuristic/overdrive-signal-lost.mp3 App/public/assets/music/calm/afterglow-vast.mp3 App/public/assets/music/tension/signal-lost.mp3 App/public/assets/music/calm/quiet-room.mp3
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Bundle verified CC0 product demo music'
           git push origin HEAD:agent/demo-music-import
