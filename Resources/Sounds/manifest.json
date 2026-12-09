@@ -5336,7 +5336,7 @@
   "availableAssets": [
     {
       "id": "mouse-down",
-      "file": "mouse/mouse-down.wav",
+      "file": "clicks/mouse-down.wav",
       "sampleRate": 48000,
       "channels": 1,
       "bitsPerSample": 16,
@@ -5345,7 +5345,7 @@
       "peakDb": -12.396,
       "sha256": "20f27fbe5b50be5ab984d5ba2569839de8c80425128f254d50d767872bbd825d",
       "bytes": 5744,
-      "intendedFor": "A08 mouse themes (available asset, NOT wired into any theme yet)",
+      "intendedFor": "A08 mouse themes (wired via Mixer.MouseSoundTheme under clicks/)",
       "themeHint": "recorded theme, switch press (down)",
       "name": "Mouse down",
       "category": "pointer",
@@ -5361,7 +5361,7 @@
     },
     {
       "id": "mouse-up",
-      "file": "mouse/mouse-up.wav",
+      "file": "clicks/mouse-up.wav",
       "sampleRate": 48000,
       "channels": 1,
       "bitsPerSample": 16,
@@ -5370,7 +5370,7 @@
       "peakDb": -12.215,
       "sha256": "3ca950faa30280e232a715fe14cded9b4f646b8bee24a7ac47ad4d8b1d217045",
       "bytes": 5522,
-      "intendedFor": "A08 mouse themes (available asset, NOT wired into any theme yet)",
+      "intendedFor": "A08 mouse themes (wired via Mixer.MouseSoundTheme under clicks/)",
       "themeHint": "recorded theme, switch release (up)",
       "name": "Mouse up",
       "category": "pointer",
@@ -5386,7 +5386,7 @@
     },
     {
       "id": "click-light",
-      "file": "mouse/click-light.wav",
+      "file": "clicks/click-light.wav",
       "sampleRate": 48000,
       "channels": 1,
       "bitsPerSample": 16,
@@ -5395,7 +5395,7 @@
       "peakDb": -11.799,
       "sha256": "d5b820b8f59220a8d5594db7ce917d1db3cfc974c93a25683f945da5db76091e",
       "bytes": 3552,
-      "intendedFor": "A08 mouse themes (available asset, NOT wired into any theme yet)",
+      "intendedFor": "A08 mouse themes (wired via Mixer.MouseSoundTheme under clicks/)",
       "themeHint": "soft theme, light contact",
       "name": "Light click",
       "category": "pointer",
@@ -5411,7 +5411,7 @@
     },
     {
       "id": "click-soft-contact",
-      "file": "mouse/click-soft-contact.wav",
+      "file": "clicks/click-soft-contact.wav",
       "sampleRate": 48000,
       "channels": 1,
       "bitsPerSample": 16,
@@ -5420,7 +5420,7 @@
       "peakDb": -9.074,
       "sha256": "eee60c8e9cb9c28d2a4599c7465865488e30ab87c8bea264e7b463e362a7c81e",
       "bytes": 4268,
-      "intendedFor": "A08 mouse themes (available asset, NOT wired into any theme yet)",
+      "intendedFor": "A08 mouse themes (wired via Mixer.MouseSoundTheme under clicks/)",
       "themeHint": "soft theme, soft contact",
       "name": "Soft contact",
       "category": "pointer",
@@ -5431,6 +5431,56 @@
         "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
         "license": "CC0-1.0",
         "take": "click1.wav"
+      },
+      "review": "pending"
+    },
+    {
+      "id": "drop-snap",
+      "file": "clicks/drop-snap.wav",
+      "sampleRate": 48000,
+      "channels": 1,
+      "bitsPerSample": 16,
+      "frames": 4128,
+      "durationSeconds": 0.086,
+      "peakDb": -8.23,
+      "sha256": "f1d4be42325212d7f76135e9a2f31946a4d20de3f1fd587e7144e1dcb86887c5",
+      "bytes": 8300,
+      "intendedFor": "A08 mouse themes (wired via Mixer.MouseSoundTheme dragRelease)",
+      "themeHint": "recorded theme, drag release",
+      "name": "Drop snap",
+      "category": "pointer",
+      "license": "CC0 1.0",
+      "source": {
+        "name": "Interface Sounds",
+        "author": "Kenney",
+        "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+        "license": "CC0-1.0",
+        "take": "drop_003.wav"
+      },
+      "review": "pending"
+    },
+    {
+      "id": "drop-soft",
+      "file": "clicks/drop-soft.wav",
+      "sampleRate": 48000,
+      "channels": 1,
+      "bitsPerSample": 16,
+      "frames": 2784,
+      "durationSeconds": 0.058,
+      "peakDb": -9.32,
+      "sha256": "4ffec699b17fc0dacffbe0ab96d4ca18da1a4c72343489a2ebb60f89640396f5",
+      "bytes": 5612,
+      "intendedFor": "A08 mouse themes (wired via Mixer.MouseSoundTheme dragRelease)",
+      "themeHint": "soft theme, drag release",
+      "name": "Drop soft",
+      "category": "pointer",
+      "license": "CC0 1.0",
+      "source": {
+        "name": "Interface Sounds",
+        "author": "Kenney",
+        "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+        "license": "CC0-1.0",
+        "take": "drop_001.wav"
       },
       "review": "pending"
     }

@@ -144,10 +144,15 @@ private func zeroGain(_ theme: MouseSoundTheme) -> MouseSoundSettings {
     // Track 7 co-requisite: every mapped path must exist under Resources/Sounds
     // with a CC0 manifest row before this gate can pass (plan §9.1/§9.6).
     let manifestURL = try #require(BundledAudioAssets.sound(named: "manifest.json"))
-    struct Manifest: Decodable { let files: [Entry] }
+    // Mouse theme files are manifest-listed under availableAssets (the
+    // A08 candidates record), while the legacy catalogue lives in files[];
+    // a CC0 row in either list gates the theme file.
+    struct Manifest: Decodable { let files: [Entry]; let availableAssets: [Asset] }
     struct Entry: Decodable { let path: String; let license: String }
+    struct Asset: Decodable { let file: String; let license: String }
     let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: manifestURL))
-    let byPath = Dictionary(uniqueKeysWithValues: manifest.files.map { ($0.path, $0.license) })
+    let byPath = Dictionary(uniqueKeysWithValues:
+        manifest.files.map { ($0.path, $0.license) } + manifest.availableAssets.map { ($0.file, $0.license) })
     for theme in MouseSoundTheme.allCases where theme != .off {
         for kind in MouseSoundEventKind.allCases {
             let name = try #require(theme.fileName(for: kind))
