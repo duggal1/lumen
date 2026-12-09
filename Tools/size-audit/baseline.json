@@ -1,0 +1,1269 @@
+{
+ "trees": {
+  "App/public/assets/music": {
+   "bytes": 101444765,
+   "files": [
+    {
+     "path": "App/public/assets/music/DEMO-MUSIC.md",
+     "bytes": 772,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/ORIGINAL-SCORES.md",
+     "bytes": 1046,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/calm/5. free ambient orchestral music (ferrn) [_K-joysFUIM].mp3",
+     "bytes": 3481965,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/calm/FREE\uff5c Orchestral Ambient Music \uff5c Breathe [BVC73mCYc30].mp3",
+     "bytes": 7373997,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/calm/Long Way to go - Relaxing Ambient Orchestral Music [B6ig7osq8HE].mp3",
+     "bytes": 6970797,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/calm/Quiet Night at the Shack - Background\u29f8Orchestra - Royalty Free Music [OD3m44UMrQo].mp3",
+     "bytes": 5055021,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/calm/afterglow-vast.mp3",
+     "bytes": 3659564,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/calm/quiet-room.mp3",
+     "bytes": 2287724,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/credits.csv",
+     "bytes": 5379,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/epic/Dramatic Cinematic Orchestral Music by Cyber Pirate [No Copyright Music] \u29f8 Echoe [GGlIv8mo69s].mp3",
+     "bytes": 3804525,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/epic/EPIC Cinematic Music \uff5c Powerful Orchestral Trailer (Copyright Free) [c8e7jLNdiTY].mp3",
+     "bytes": 2882349,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/epic/Epic Orchestral Cinematic Trailer Music (No Copyright) by VM \u29f8 Echo of the Brave [NotnrHMCFn8].mp3",
+     "bytes": 3579309,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/epic/\u00c9pica - Epic Biblical Orchestral Trailer [MTQwm0cXR3c].mp3",
+     "bytes": 1461357,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/futuristic/Dying Star \u2013 Epic Cinematic Space Instrumental \uff5c Ambient Sci-Fi Soundtrack for F [b8ZAe-bOJdI].mp3",
+     "bytes": 5765805,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/futuristic/On the Run \uff5c Dark Sci-Fi\u29f8Orchestral Original [JOVvb7tIW8Q].mp3",
+     "bytes": 6028461,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/futuristic/Signal Bloom.wav",
+     "bytes": 2468616,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/futuristic/The Silent Chamber \uff5c Sci-Fi Cinematic Music \uff5c CC BY 4.0 \uff5c Muted Symphony [tMleI2CXqtQ].mp3",
+     "bytes": 6914925,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/futuristic/Universe - Epic Cinematic Space Instrumental \uff5c Ambient Sci-Fi Soundtrack for Fil [I3anaWxCdwk].mp3",
+     "bytes": 2674413,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/futuristic/overdrive-signal-lost.mp3",
+     "bytes": 2401964,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/tension/Dark Cinematic Tension Music \uff5c Copyright Free Music \uff5c BEATS BY OSA [LYEWdwa7gGA].mp3",
+     "bytes": 4457709,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/tension/No Copyright Epic Cinematic Trailer Music by VM \u29f8 Shadow Tension [I4Dv-QQRgPI].mp3",
+     "bytes": 1917549,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/tension/Tension Build to Epic Finale \u2013 Cinematic Trailer Music (No Copyright) by VM\u29f8 Aga [U_XO1n24V30].mp3",
+     "bytes": 2003949,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/tension/[Free Tension Building Theme] \uff02Time's Up\uff02 Royalty Free Cinematic Music [MYiOrwUiJV8].mp3",
+     "bytes": 1911213,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/tension/signal-lost.mp3",
+     "bytes": 3202604,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/upbeat/Clear Horizon.wav",
+     "bytes": 2304044,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/upbeat/Orchestral Background Music [tGx7a7OhMeM].mp3",
+     "bytes": 2978541,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/upbeat/Uplifting Orchestra -  Cinematic Background Music (No Copyright Music) [Y4BnewtoTj0].mp3",
+     "bytes": 1817325,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/upbeat/Windland \uff5c Cinematic Bright Upbeat Orchestral Music [vrQpVu24J84].mp3",
+     "bytes": 7534701,
+     "tracked": false
+    },
+    {
+     "path": "App/public/assets/music/upbeat/evergreen-open-road.mp3",
+     "bytes": 1545644,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/upbeat/horizon-monolith.mp3",
+     "bytes": 2745644,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/music/upbeat/\ud83d\ude27Dramatic Orchestral \u2014 Royalty - JP Bianchini (No Copyright)Vlog Music \ud83c\udfb6 [Fem_YcFHXRM].mp3",
+     "bytes": 2207853,
+     "tracked": false
+    }
+   ]
+  },
+  "App/public/assets/wallpapers": {
+   "bytes": 73784553,
+   "files": [
+    {
+     "path": "App/public/assets/wallpapers/paintings/albert-bierstadt/albert-bierstadt_fir-trees-and-storm-clouds_cma-150968.webp",
+     "bytes": 1706544,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/albert-bierstadt/albert-bierstadt_mount-starr-king-yosemite_cma-172815.webp",
+     "bytes": 3351768,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/camille-corot/jean-baptiste-camille-co_la-cervara-the-roman-campagna_cma-140078.webp",
+     "bytes": 2223686,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/camille-corot/jean-baptiste-camille-co_pond-at-ville-d-avray_cma-124078.webp",
+     "bytes": 2244634,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/camille-corot/jean-baptiste-camille-co_the-pond-at-the-entrance-of-the-woods_cma-128371.webp",
+     "bytes": 2769048,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/camille-pissarro/camille-pissarro_edge-of-the-woods-near-l-hermitage-pontoise_cma-128392.webp",
+     "bytes": 5159256,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/camille-pissarro/camille-pissarro_the-lock-at-pontoise_cma-155626.webp",
+     "bytes": 3251242,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/claude-monet/claude-monet_gardener-s-house-at-antibes_cma-95272.webp",
+     "bytes": 4987936,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/claude-monet/claude-monet_low-tide-at-pourville-near-dieppe-1882_cma-125234.webp",
+     "bytes": 4431672,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/claude-monet/claude-monet_water-lilies-agapanthus_cma-136510.webp",
+     "bytes": 2002656,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/eug-ne-boudin/eug-ne-boudin_beach-scene_cma-98000.webp",
+     "bytes": 2557144,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/eug-ne-boudin/eug-ne-boudin_the-coast-at-trouville_cma-142394.webp",
+     "bytes": 3235756,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/eug-ne-boudin/eug-ne-boudin_view-of-bordeaux-from-the-quai-des-chartrons_cma-153388.webp",
+     "bytes": 2495364,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/eug-ne-boudin/eug-ne-boudin_view-of-the-port-of-saint-val-ry-sur-somme_cma-168471.webp",
+     "bytes": 3079512,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/fitz-henry-lane/fitz-henry-lane_harbor-of-boston-with-the-city-in-the-distance_cma-163456.webp",
+     "bytes": 2050332,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/frederic-edwin-church/frederic-edwin-church_the-monastery-of-san-pedro-our-lady-of-the-snows_cma-173180.webp",
+     "bytes": 1440720,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/george-inness/george-inness_a-winter-sky_cma-109239.webp",
+     "bytes": 1954572,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/george-inness/george-inness_approaching-storm-from-the-alban-hills_cma-109249.webp",
+     "bytes": 1331814,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/george-inness/george-inness_durham-connecticut_cma-109238.webp",
+     "bytes": 2317534,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/george-inness/george-inness_montclair-new-jersey_cma-133298.webp",
+     "bytes": 2005738,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/j-m-w-turner/joseph-mallord-william-t_the-burning-of-the-houses-of-lords-and-commons-1_cma-122351.webp",
+     "bytes": 2873358,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/johan-barthold-jongkind/johan-barthold-jongkind_the-seine-at-bas-meudon_cma-157104.webp",
+     "bytes": 3253518,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/john-constable/john-constable_branch-hill-pond-hampstead_cma-147017.webp",
+     "bytes": 2976242,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/john-frederick-kensett/john-frederick-kensett_an-october-day-in-the-white-mountains_cma-143477.webp",
+     "bytes": 1166136,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/john-frederick-kensett/john-frederick-kensett_view-near-newport_cma-124771.webp",
+     "bytes": 2050780,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/manifest.json",
+     "bytes": 13461,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/martin-johnson-heade/martin-johnson-heade_high-tide-on-the-marshes_cma-173688.webp",
+     "bytes": 2079946,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/thomas-cole/thomas-cole_view-from-mount-holyoke-northampton-massachusett_met-10497.webp",
+     "bytes": 2586356,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/thomas-cole/thomas-cole_view-of-florence_cma-136911.webp",
+     "bytes": 1043846,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/wallpapers/paintings/thomas-cole/thomas-cole_view-of-schroon-mountain-essex-county-new-york-a_cma-93014.webp",
+     "bytes": 1143982,
+     "tracked": true
+    }
+   ]
+  },
+  "App/public/assets/typing": {
+   "bytes": 5285241,
+   "files": [
+    {
+     "path": "App/public/assets/typing/mechvibes-default/ATTRIBUTION.txt",
+     "bytes": 744,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/mechvibes-default/LICENSE",
+     "bytes": 1071,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/mechvibes-default/config.json",
+     "bytes": 17442,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/mechvibes-default/fallback.mp3",
+     "bytes": 56842,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/mechvibes-default/sound.aiff",
+     "bytes": 4560842,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/01/ATTRIBUTION.txt",
+     "bytes": 1558,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/01/classic.wav",
+     "bytes": 91244,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/01/config.json",
+     "bytes": 1333,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/02/ATTRIBUTION.txt",
+     "bytes": 1468,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/02/classic.wav",
+     "bytes": 87404,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/02/config.json",
+     "bytes": 1315,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/03/ATTRIBUTION.txt",
+     "bytes": 1377,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/03/classic.wav",
+     "bytes": 123692,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/03/config.json",
+     "bytes": 1339,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/04/ATTRIBUTION.txt",
+     "bytes": 1106,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/04/classic.wav",
+     "bytes": 153644,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/04/config.json",
+     "bytes": 1333,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/05/ATTRIBUTION.txt",
+     "bytes": 1221,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/05/classic.wav",
+     "bytes": 178796,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/typing/sound-library-classic/05/config.json",
+     "bytes": 1470,
+     "tracked": true
+    }
+   ]
+  },
+  "App/public/assets/cursor-clicks": {
+   "bytes": 8211,
+   "files": [
+    {
+     "path": "App/public/assets/cursor-clicks/ATTRIBUTION.txt",
+     "bytes": 302,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/cursor-clicks/PROVENANCE.md",
+     "bytes": 577,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/cursor-clicks/crisp.wav",
+     "bytes": 2444,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/cursor-clicks/mechanical.wav",
+     "bytes": 2444,
+     "tracked": true
+    },
+    {
+     "path": "App/public/assets/cursor-clicks/soft.wav",
+     "bytes": 2444,
+     "tracked": true
+    }
+   ]
+  },
+  "Resources/Sounds": {
+   "bytes": 1423140,
+   "files": [
+    {
+     "path": "Resources/Sounds/LICENSES.md",
+     "bytes": 30267,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/clicks/mouse-click-2.wav",
+     "bytes": 4172,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-0.wav",
+     "bytes": 6092,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-1.wav",
+     "bytes": 8396,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-2.wav",
+     "bytes": 7244,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-3.wav",
+     "bytes": 5900,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-4.wav",
+     "bytes": 8204,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-5.wav",
+     "bytes": 9164,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-6.wav",
+     "bytes": 8204,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-7.wav",
+     "bytes": 8012,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-8.wav",
+     "bytes": 7628,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-9.wav",
+     "bytes": 8396,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-a.wav",
+     "bytes": 9164,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-alt-left.wav",
+     "bytes": 12428,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-alt-right.wav",
+     "bytes": 11852,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-b.wav",
+     "bytes": 12620,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-backslash.wav",
+     "bytes": 13580,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-backspace.wav",
+     "bytes": 11852,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-bracket-left.wav",
+     "bytes": 7628,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-bracket-right.wav",
+     "bytes": 6476,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-c.wav",
+     "bytes": 11468,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-caps-lock.wav",
+     "bytes": 11660,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-comma.wav",
+     "bytes": 18572,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-context-menu.wav",
+     "bytes": 15692,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-control-left.wav",
+     "bytes": 9932,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-control-right.wav",
+     "bytes": 13004,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-d.wav",
+     "bytes": 8780,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-e.wav",
+     "bytes": 8204,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-enter.wav",
+     "bytes": 10316,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-equal.wav",
+     "bytes": 9164,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-escape.wav",
+     "bytes": 9164,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-f.wav",
+     "bytes": 8780,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-g.wav",
+     "bytes": 16844,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-h.wav",
+     "bytes": 12620,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-i.wav",
+     "bytes": 8012,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-j.wav",
+     "bytes": 12236,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-k.wav",
+     "bytes": 13004,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-l.wav",
+     "bytes": 16076,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-m.wav",
+     "bytes": 12428,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-meta-left.wav",
+     "bytes": 8780,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-meta-right.wav",
+     "bytes": 12812,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-minus.wav",
+     "bytes": 5324,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-n.wav",
+     "bytes": 13388,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-o.wav",
+     "bytes": 5132,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-p.wav",
+     "bytes": 8012,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-period.wav",
+     "bytes": 24044,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-q.wav",
+     "bytes": 4940,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-quote.wav",
+     "bytes": 13964,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-r.wav",
+     "bytes": 8780,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-s.wav",
+     "bytes": 8396,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-semicolon.wav",
+     "bytes": 13964,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-shift-left.wav",
+     "bytes": 9548,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-shift-right.wav",
+     "bytes": 11276,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-slash.wav",
+     "bytes": 17420,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-space.wav",
+     "bytes": 11084,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-t.wav",
+     "bytes": 4556,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-tab.wav",
+     "bytes": 12044,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-u.wav",
+     "bytes": 6284,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-v.wav",
+     "bytes": 13004,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-w.wav",
+     "bytes": 5132,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-x.wav",
+     "bytes": 14348,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-y.wav",
+     "bytes": 3788,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/keyboard/key-z.wav",
+     "bytes": 12428,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/manifest.json",
+     "bytes": 195623,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/mouse/click-light.wav",
+     "bytes": 3552,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/mouse/click-soft-contact.wav",
+     "bytes": 4268,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/mouse/mouse-down.wav",
+     "bytes": 5744,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/mouse/mouse-up.wav",
+     "bytes": 5522,
+     "tracked": false
+    },
+    {
+     "path": "Resources/Sounds/typing/alpha/alpha-down-1.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/alpha/alpha-down-2.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/alpha/alpha-down-3.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/alpha/alpha-down-4.wav",
+     "bytes": 3308,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/alpha/alpha-down-5.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/alpha/alpha-up-1.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/alpha/alpha-up-2.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/alpha/alpha-up-3.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/alpha/alpha-up-4.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/backspace/backspace-down-1.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/backspace/backspace-down-2.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/backspace/backspace-down-3.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/backspace/backspace-down-4.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/backspace/backspace-down-5.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/backspace/backspace-up-1.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/backspace/backspace-up-2.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/backspace/backspace-up-3.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/backspace/backspace-up-4.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/enter/enter-down-1.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/enter/enter-down-2.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/enter/enter-down-3.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/enter/enter-down-4.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/enter/enter-down-5.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/enter/enter-up-1.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/enter/enter-up-2.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/enter/enter-up-3.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/enter/enter-up-4.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/fn/fn-down-1.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/fn/fn-down-2.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/fn/fn-down-3.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/fn/fn-down-4.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/fn/fn-down-5.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/fn/fn-up-1.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/fn/fn-up-2.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/fn/fn-up-3.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/fn/fn-up-4.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/modifier/modifier-down-1.wav",
+     "bytes": 6188,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/modifier/modifier-down-2.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/modifier/modifier-down-3.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/modifier/modifier-down-4.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/modifier/modifier-down-5.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/modifier/modifier-up-1.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/modifier/modifier-up-2.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/modifier/modifier-up-3.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/modifier/modifier-up-4.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/nav/nav-down-1.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/nav/nav-down-2.wav",
+     "bytes": 6572,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/nav/nav-down-3.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/nav/nav-down-4.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/nav/nav-down-5.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/nav/nav-up-1.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/nav/nav-up-2.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/nav/nav-up-3.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/nav/nav-up-4.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/number/number-down-1.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/number/number-down-2.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/number/number-down-3.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/number/number-down-4.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/number/number-down-5.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/number/number-up-1.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/number/number-up-2.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/number/number-up-3.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/number/number-up-4.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/shift/shift-down-1.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/shift/shift-down-2.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/shift/shift-down-3.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/shift/shift-down-4.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/shift/shift-down-5.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/shift/shift-up-1.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/shift/shift-up-2.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/shift/shift-up-3.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/shift/shift-up-4.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/space/space-down-1.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/space/space-down-2.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/space/space-down-3.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/space/space-down-4.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/space/space-down-5.wav",
+     "bytes": 8492,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/space/space-up-1.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/space/space-up-2.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/space/space-up-3.wav",
+     "bytes": 4556,
+     "tracked": true
+    },
+    {
+     "path": "Resources/Sounds/typing/space/space-up-4.wav",
+     "bytes": 4556,
+     "tracked": true
+    }
+   ]
+  },
+  "Vendor/moonshine": {
+   "bytes": 40447104,
+   "files": [
+    {
+     "path": "Vendor/moonshine/lib/libmoonshine.dylib",
+     "bytes": 40447104,
+     "tracked": true
+    }
+   ]
+  },
+  "Sources/LumenAudio/Resources/DeepFilterNet": {
+   "bytes": 27878684,
+   "files": [
+    {
+     "path": "Sources/LumenAudio/Resources/DeepFilterNet/LICENSE-MIT",
+     "bytes": 1083,
+     "tracked": true
+    },
+    {
+     "path": "Sources/LumenAudio/Resources/DeepFilterNet/PROVENANCE.txt",
+     "bytes": 520,
+     "tracked": true
+    },
+    {
+     "path": "Sources/LumenAudio/Resources/DeepFilterNet/deep-filter",
+     "bytes": 27877081,
+     "tracked": true
+    }
+   ]
+  },
+  "Sources/LumenRender/Resources": {
+   "bytes": 0,
+   "files": []
+  },
+  "Sources/LumenAnalysis/Shaders": {
+   "bytes": 2030,
+   "files": [
+    {
+     "path": "Sources/LumenAnalysis/Shaders/ActivityGrid.metal",
+     "bytes": 2030,
+     "tracked": true
+    }
+   ]
+  },
+  "Sources/LumenAudio/Resources": {
+   "bytes": 27878684,
+   "files": [
+    {
+     "path": "Sources/LumenAudio/Resources/DeepFilterNet/LICENSE-MIT",
+     "bytes": 1083,
+     "tracked": true
+    },
+    {
+     "path": "Sources/LumenAudio/Resources/DeepFilterNet/PROVENANCE.txt",
+     "bytes": 520,
+     "tracked": true
+    },
+    {
+     "path": "Sources/LumenAudio/Resources/DeepFilterNet/deep-filter",
+     "bytes": 27877081,
+     "tracked": true
+    }
+   ]
+  }
+ },
+ "generated_note": "A12 baseline before asset diet (tracked files only via git ls-files where applicable)"
+}
