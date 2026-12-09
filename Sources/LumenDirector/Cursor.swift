@@ -92,10 +92,17 @@ enum CursorPipeline {
             guard a >= 0, a < n else { continue }
             let ex = Double(tap.x) - baseX[a], ey = Double(tap.y) - baseY[a]
             let tail = Int(0.22 * rate)
-            for j in max(0, a - r)...min(n - 1, max(b, a) + tail) {
-                let k: Double = j < a
+            let winLo = max(0, a - r), winHi = min(n - 1, max(b, a) + tail)
+            for j in winLo...winHi {
+                var k: Double = j < a
                     ? exp(-0.5 * pow(Double(j - a) / w, 2))
                     : (j <= b ? 1 : exp(-0.5 * pow(Double(j - b) / w, 2)))
+                // Zero-float law: taper to exact 0 at interior window edges.
+                // A truncated gaussian otherwise steps by ~1.1% of the
+                // correction in one tick; at a clip edge there is no
+                // preceding sample, so no taper is needed there.
+                if winLo > 0 { k *= smoothstep(Double(j - winLo) / w) }
+                if winHi < n - 1 { k *= smoothstep(Double(winHi - j) / w) }
                 X[j] += ex * k; Y[j] += ey * k
             }
         }
@@ -121,7 +128,9 @@ enum CursorPipeline {
             }
         }
 
-        // 11. loop mode: the tail glides (min-jerk) back to the first-frame position so a short clip repeats seamlessly
+        // 11. loop mode (explicit opt-in, off by default, §3.7): the tail
+        // glides (min-jerk) back to the first-frame position so a short
+        // clip repeats seamlessly. User events only; never ambient.
         if hasCursor, let d = st.loop, d > 0 {
             let tailN = max(min(Int(d * rate), n - 2), 1), x0 = X[0], y0 = Y[0]
             for k in 0...tailN {
@@ -153,7 +162,13 @@ enum CursorPipeline {
         for i in 0..<n {
             let t = lo + Double(i) / rate
             while bi < pressEv.count && pressEv[bi].t <= t { down = pressEv[bi].kind == .down; bi += 1 }
-            springStep(&px, &pv, target: down ? st.pressScale : 1, omega: 38, dt: 1 / rate)
+            let pressTarget = down ? st.pressScale : 1.0
+            springStep(&px, &pv, target: pressTarget, omega: 38, dt: 1 / rate)
+            // Zero-float law (§5.2): snap to exact rest inside epsilon with
+            // zero velocity — the raw spring decays asymptotically and
+            // never arrives. For pressScale in [0.5, 1.5] this settles in
+            // <=0.26 s from any hold, inside the 300 ms click window.
+            if abs(px - pressTarget) <= 1e-3, abs(pv) <= 1e-2 { px = pressTarget; pv = 0 }
             press[i] = Float(px)
         }
 
@@ -181,6 +196,20 @@ enum CursorPipeline {
             shape[i] = (pressing && current < customFloor) ? handID : current
         }
 
+        // Zero-float law (§5.2): freeze sub-epsilon wander (smoothing ulp
+        // jitter, kernel tails) onto the exact anchor sample. Real pointer
+        // steps are >>1e-6 px per 1440 Hz tick, and deviation from the raw
+        // path is bounded by epsilon per axis, so a stationary pointer is
+        // bit-constant here instead of creeping by rounding noise.
+        var anchorX = X[0], anchorY = Y[0]
+        for i in 0..<n {
+            if abs(X[i] - anchorX) <= 1e-6, abs(Y[i] - anchorY) <= 1e-6 {
+                X[i] = anchorX; Y[i] = anchorY
+            } else {
+                anchorX = X[i]; anchorY = Y[i]
+            }
+        }
+
         // source time -> output time resample (smoothing ran in source time)
         let m = max(Int(tm.outputDuration * rate) + 1, 2)
         var tr = CursorTrack(count: m)
@@ -188,10 +217,14 @@ enum CursorPipeline {
             let s = tm.source(atOutput: Double(j) / rate)
             let f = (s - lo) * rate, i0 = min(max(Int(f), 0), n - 2)
             let fr = Float(clamp(f - Double(i0), 0, 1))
-            tr.x[j] = Float(X[i0]) * (1 - fr) + Float(X[i0 + 1]) * fr
-            tr.y[j] = Float(Y[i0]) * (1 - fr) + Float(Y[i0 + 1]) * fr
-            tr.opacity[j] = op[i0] * (1 - fr) + op[i0 + 1] * fr
-            tr.press[j] = press[i0] * (1 - fr) + press[i0 + 1] * fr
+            // Constant segments copy bit-exactly: interpolating c*(1-f)+c*f
+            // in Float32 lands up to 1 ulp away from c depending on f, which
+            // is visible as a stationary cursor jittering by exactly 0.0px's
+            // rounding ghost (zero-float law, §5.2).
+            tr.x[j] = X[i0] == X[i0 + 1] ? Float(X[i0]) : Float(X[i0]) * (1 - fr) + Float(X[i0 + 1]) * fr
+            tr.y[j] = Y[i0] == Y[i0 + 1] ? Float(Y[i0]) : Float(Y[i0]) * (1 - fr) + Float(Y[i0 + 1]) * fr
+            tr.opacity[j] = op[i0] == op[i0 + 1] ? op[i0] : op[i0] * (1 - fr) + op[i0 + 1] * fr
+            tr.press[j] = press[i0] == press[i0 + 1] ? press[i0] : press[i0] * (1 - fr) + press[i0 + 1] * fr
             tr.shape[j] = shape[fr < 0.5 ? i0 : i0 + 1]
         }
         let clicks = downs.filter { !tm.isCut($0.t) }.map { ClickFX(t: tm.output(atSource: $0.t), x: $0.x, y: $0.y) }.sorted { $0.t < $1.t }
