@@ -20,6 +20,7 @@ public final class AuditLog: @unchecked Sendable {
 
     public let fileURL: URL
     private let lock = OSAllocatedUnfairLock(initialState: 0)
+    private static let log = Logger(subsystem: "com.lumen.studio", category: "control")
 
     public init(fileURL: URL? = nil) {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -34,7 +35,15 @@ public final class AuditLog: @unchecked Sendable {
                           projectID: summary.projectID, bundleID: summary.bundleID,
                           operationKinds: summary.operationKinds, counts: summary.counts,
                           typedTextLength: summary.typedTextLength, ok: ok, detail: detail)
-        guard let data = try? JSONEncoder().encode(entry) else { return }
+        let data: Data
+        do {
+            data = try JSONEncoder().encode(entry)
+        } catch {
+            // The audit trail is evidence: a dropped entry must be visible
+            // in the unified log, never a silent gap in the record.
+            Self.log.error("audit entry encode failed for tool \(tool, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            return
+        }
         let line = data + Data([0x0A])
         // AGENT: serialize rotation and the entire append so concurrent audit entries cannot interleave.
         lock.withLock { _ in
@@ -48,7 +57,10 @@ public final class AuditLog: @unchecked Sendable {
             }
             // AGENT: audit records are created with private permissions instead of becoming briefly world-readable.
             let fd = open(fileURL.path, O_WRONLY | O_CREAT | O_APPEND, 0o600)
-            guard fd >= 0 else { return }
+            guard fd >= 0 else {
+                Self.log.error("audit log open failed for \(self.fileURL.lastPathComponent, privacy: .public)")
+                return
+            }
             defer { close(fd) }
             line.withUnsafeBytes { raw in
                 guard let base = raw.baseAddress else { return }
