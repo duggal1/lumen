@@ -110,7 +110,7 @@ enum ZoomCorpusHarness {
             FileHandle.standardError.write(Data("ZOOM-CORPUS-MEASURED \(scenario.name)\n".utf8))
             all.absorb(m)
             if scenario.heldOut { held.absorb(m) } else { dev.absorb(m) }
-            lines.append(String(format: "  %-22s %@ segs=%d %@ gt=%@", scenario.name,
+            lines.append(String(format: "  %@%@ segs=%d %@ gt=%@", scenario.name.padding(toLength: 22, withPad: " ", startingAt: 0),
                                 scenario.heldOut ? "[held-out]" : "[dev]     ", tl.zoom.count, m.summary,
                                 scenario.groundTruth.map(\.label).joined(separator: ",")))
         }
