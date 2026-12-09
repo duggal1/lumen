@@ -95,7 +95,7 @@ failure.
 
 <!-- M5:CONTRACT:BEGIN -->
 ```text
-add_caption | edit | edit | project_id,text | yes | no | no | no | yes | yes | -
+add_caption | edit | edit | project_id,text,start,end | yes | no | no | no | yes | yes | -
 add_music | edit | edit | path,project_id | yes | yes | no | no | yes | yes | -
 audio_edit_v2 | edit | edit | ops,project_id,revision | yes | no | yes | no | yes | no | -
 audio_mix_set | edit | edit | project_id | yes | no | no | no | no | no | -
