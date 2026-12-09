@@ -190,7 +190,7 @@ struct WaveformPeaks: View {
             if let head = playedColumn, head < cols {
                 let x = origin + CGFloat(head) * pitch
                 c.fill(Path(CGRect(x: x, y: 0, width: 1, height: size.height)),
-                       with: .color(Color(hex: StudioPixelPalette.ramp(hue).tip), style: FillStyle(antialiased: false))
+                       with: .color(Color(hex: StudioPixelPalette.ramp(hue).tip)), style: FillStyle(antialiased: false))
             }
         }.accessibilityHidden(true)
     }
