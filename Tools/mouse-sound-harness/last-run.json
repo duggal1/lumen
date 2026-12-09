@@ -1,0 +1,135 @@
+{
+  "library": "/Users/harshitduggal/side-projects/Sound-Library/public/sounds/collection",
+  "files": {
+    "mouse-down.wav": {
+      "theme": "recorded",
+      "kind": "click",
+      "license": "CC0-1.0",
+      "source": "51 UI sound effects",
+      "sha256": "20f27fbe5b50be5ab984d5ba2569839de8c80425128f254d50d767872bbd825d",
+      "frames": 2850,
+      "durationMs": 59.4,
+      "peak": 0.24,
+      "peakDbfs": -12.4
+    },
+    "mouse-up.wav": {
+      "theme": "recorded",
+      "kind": "release",
+      "license": "CC0-1.0",
+      "source": "51 UI sound effects",
+      "sha256": "3ca950faa30280e232a715fe14cded9b4f646b8bee24a7ac47ad4d8b1d217045",
+      "frames": 2739,
+      "durationMs": 57.1,
+      "peak": 0.2451,
+      "peakDbfs": -12.21
+    },
+    "drop-snap.wav": {
+      "theme": "recorded",
+      "kind": "dragRelease",
+      "license": "CC0-1.0",
+      "source": "Interface Sounds",
+      "sha256": "f1d4be42325212d7f76135e9a2f31946a4d20de3f1fd587e7144e1dcb86887c5",
+      "frames": 4128,
+      "durationMs": 86.0,
+      "peak": 0.3875,
+      "peakDbfs": -8.23
+    },
+    "click-soft-contact.wav": {
+      "theme": "soft",
+      "kind": "click",
+      "license": "CC0-1.0",
+      "source": "51 UI sound effects",
+      "sha256": "eee60c8e9cb9c28d2a4599c7465865488e30ab87c8bea264e7b463e362a7c81e",
+      "frames": 2112,
+      "durationMs": 44.0,
+      "peak": 0.3518,
+      "peakDbfs": -9.07
+    },
+    "click-light.wav": {
+      "theme": "soft",
+      "kind": "release",
+      "license": "CC0-1.0",
+      "source": "51 UI sound effects",
+      "sha256": "d5b820b8f59220a8d5594db7ce917d1db3cfc974c93a25683f945da5db76091e",
+      "frames": 1754,
+      "durationMs": 36.5,
+      "peak": 0.2571,
+      "peakDbfs": -11.8
+    },
+    "drop-soft.wav": {
+      "theme": "soft",
+      "kind": "dragRelease",
+      "license": "CC0-1.0",
+      "source": "Interface Sounds",
+      "sha256": "4ffec699b17fc0dacffbe0ab96d4ca18da1a4c72343489a2ebb60f89640396f5",
+      "frames": 2784,
+      "durationMs": 58.0,
+      "peak": 0.3421,
+      "peakDbfs": -9.32
+    }
+  },
+  "themes": {
+    "recorded": {
+      "gainDb": -12.0,
+      "singleClickPeak": 0.0603,
+      "singleClickPeakDbfs": -24.4,
+      "burst1000@1ms+6dB": {
+        "preLimiterPeak": 0.7279,
+        "postLimiterPeak": 0.7279,
+        "truePeakEst4x": 0.7279,
+        "truePeakDb": -2.76
+      },
+      "burst200@1ms": {
+        "preLimiterPeak": 0.0916,
+        "postLimiterPeak": 0.0916,
+        "truePeakEst4x": 0.0916,
+        "truePeakDb": -20.76
+      },
+      "burst1000@1ms": {
+        "preLimiterPeak": 0.0916,
+        "postLimiterPeak": 0.0916,
+        "truePeakEst4x": 0.0916,
+        "truePeakDb": -20.76
+      },
+      "burst1000@5ms": {
+        "preLimiterPeak": 0.0683,
+        "postLimiterPeak": 0.0683,
+        "truePeakEst4x": 0.0683,
+        "truePeakDb": -23.31
+      },
+      "releasePeakAtGain": 0.0616
+    },
+    "soft": {
+      "gainDb": -16.0,
+      "singleClickPeak": 0.0558,
+      "singleClickPeakDbfs": -25.07,
+      "burst1000@1ms+6dB": {
+        "preLimiterPeak": 0.9965,
+        "postLimiterPeak": 0.89,
+        "truePeakEst4x": 0.89,
+        "truePeakDb": -1.01
+      },
+      "burst200@1ms": {
+        "preLimiterPeak": 0.0792,
+        "postLimiterPeak": 0.0792,
+        "truePeakEst4x": 0.0792,
+        "truePeakDb": -22.03
+      },
+      "burst1000@1ms": {
+        "preLimiterPeak": 0.0792,
+        "postLimiterPeak": 0.0792,
+        "truePeakEst4x": 0.0792,
+        "truePeakDb": -22.03
+      },
+      "burst1000@5ms": {
+        "preLimiterPeak": 0.0525,
+        "postLimiterPeak": 0.0525,
+        "truePeakEst4x": 0.0525,
+        "truePeakDb": -25.6
+      },
+      "releasePeakAtGain": 0.0407
+    }
+  },
+  "offPeak": 0.0,
+  "wheelStepNote": "wheel-step.wav is 970 ms (multi-detent sequence), not a single tick; wheel slot excluded from theme mapping"
+}
