@@ -10,27 +10,36 @@ import CoreGraphics
 // `LumenApp` implements `LumenRuntime` on top of the existing `AppModel`, so
 // the agent drives exactly the same capture start/stop the UI buttons drive.
 
-/// What to record.
+/// What to record. Screen-only: the one capture source is a whole display.
+/// Raw footage is always the full display; framing happens later as crop.
 public enum RecordingTargetKind: String, Codable, Sendable, Equatable, CaseIterable {
-    case display, window, region
+    case display
+
+    /// Legacy persisted/agent values (`"window"`, `"region"`, anything else)
+    /// migrate to `.display` instead of failing decode — old JSON must load,
+    /// and loading it records the screen, never a guessed window/region.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        _ = try? container.decode(String.self)
+        self = .display
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(Self.display.rawValue)
+    }
 }
 
-/// A capture target, resolved by the agent.
+/// A capture target, resolved by the agent. Display-only by construction:
+/// there is no window/region selection to express. Legacy JSON keys
+/// (`bundle_id`, `window_id`, `rect`) are tolerated on decode and ignored.
 public struct RecordingTarget: Codable, Sendable, Equatable {
     public var kind: RecordingTargetKind
-    /// `CGDirectDisplayID` for display/region targets.
+    /// `CGDirectDisplayID` of the display to record; nil = main display.
     public var displayID: UInt32?
-    /// Bundle identifier for window targets ("com.apple.TextEdit").
-    public var bundleID: String?
-    /// Window id, when the agent already knows it.
-    public var windowID: UInt32?
-    /// Region in display points.
-    public var rect: CGRect?
 
-    public init(kind: RecordingTargetKind, displayID: UInt32? = nil, bundleID: String? = nil,
-                windowID: UInt32? = nil, rect: CGRect? = nil) {
-        self.kind = kind; self.displayID = displayID; self.bundleID = bundleID
-        self.windowID = windowID; self.rect = rect
+    public init(kind: RecordingTargetKind = .display, displayID: UInt32? = nil) {
+        self.kind = kind; self.displayID = displayID
     }
 }
 

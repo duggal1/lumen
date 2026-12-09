@@ -66,24 +66,12 @@ private func triple(_ text: String, field: String) throws -> (Double, Double, Do
 struct Record: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "record",
-        abstract: "Start a display, window or region recording through the Lumen daemon.")
+        abstract: "Start a full-display (screen-only) recording through the Lumen daemon. Window/region modes were removed.")
 
-    @Option(name: .long, help: "Capture source: display, window or region.")
+    @Option(name: .long, help: "Capture source: only \"display\" exists (window/region were removed).")
     var target = "display"
     @Option(name: .long, help: "Display id from `lumen-cli mcp` list_displays; 0 selects the main display.")
     var displayID = 0
-    @Option(name: .long, help: "Bundle id of the window to capture.")
-    var bundleID = ""
-    @Option(name: .long, help: "Window id of the window to capture.")
-    var windowID = 0
-    @Option(name: .long, help: "Region left edge as a fraction of the display (0...1).")
-    var regionX = 0.0
-    @Option(name: .long, help: "Region top edge as a fraction of the display (0...1).")
-    var regionY = 0.0
-    @Option(name: .long, help: "Region width as a fraction of the display (0...1).")
-    var regionWidth = 1.0
-    @Option(name: .long, help: "Region height as a fraction of the display (0...1).")
-    var regionHeight = 1.0
     @Option(name: .long, help: "Capture frame rate (24...120).")
     var fps = 60
     @Flag(name: .long, inversion: .prefixedNo, help: "Capture the microphone (default: yes).")
@@ -102,8 +90,8 @@ struct Record: AsyncParsableCommand {
     var client = "cli"
 
     func run() async throws {
-        guard ["display", "window", "region"].contains(target) else {
-            throw ValidationError("target must be display, window or region.")
+        guard target == "display" else {
+            throw ValidationError("Window and region recording were removed — lumen-cli record captures the full display only. Use --target display (or omit it).")
         }
         if let duration, (!duration.isFinite || duration < 0) {
             throw ValidationError("duration must be a nonnegative number of seconds.")
@@ -112,10 +100,6 @@ struct Record: AsyncParsableCommand {
         let arguments: [String: JSONValue] = .obj([
             "target": .string(target),
             "display_id": .int(displayID),
-            "bundle_id": bundleID.isEmpty ? nil : .string(bundleID),
-            "window_id": windowID == 0 ? nil : .int(windowID),
-            "region_x": .number(regionX), "region_y": .number(regionY),
-            "region_width": .number(regionWidth), "region_height": .number(regionHeight),
             "fps": .int(fps), "microphone": .bool(microphone),
             "system_audio": .bool(systemAudio), "webcam": .bool(webcam),
             "privacy_auto_mask": .bool(privacyAutoMask),

@@ -277,8 +277,11 @@ struct Inspector: View {
             StudioSection("Browser framing") {
                 StudioToggleRow(label: "Content crop", on: m.bind(\.cropSettings.enabled))
                 StudioPicker(sel: m.bind(\.cropSettings.uncrop), options: [
-                    (.anyTyping, "Reveal when typing", "keyboard"), (.chromeTyping, "Browser chrome only", "rectangle.topthird.inset.filled"), (.never, "Never reveal", "rectangle")
+                    (.chromeTyping, "Browser chrome only", "rectangle.topthird.inset.filled"), (.never, "Never reveal", "rectangle")
                 ]).frame(maxWidth: .infinity)
+                // Legacy `anyTyping` values still decode (migrating to chrome-only
+                // behaviour) but are no longer offered: page typing must never
+                // reveal chrome.
                 StudioToggleRow(label: "3D motion", on: Binding(get: { Cinematic3D.isEnabled(m.timeline.camera.tilt) },
                     set: { enabled in m.edit { $0.camera.tilt = Cinematic3D.mode($0.camera.tilt, enabling: enabled) } }))
             }
