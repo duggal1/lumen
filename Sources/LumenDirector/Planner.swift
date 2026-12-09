@@ -75,6 +75,11 @@ enum ZoomPlanner {
         var sustainedVisual = false
         var visualActionTime: Double? = nil
         var visualEnd: Double? = nil
+        /// Click-cluster identity from ZoomSuggestionEngine (same kept
+        /// interval, gap-from-release <= 2.5 s, spatial split applied).
+        /// Nil for non-click intents and clicks the engine did not cluster.
+        var clusterID: Int? = nil
+        var clusterRelease: Double? = nil
     }
     private struct Open {
         var start: Double, scale: Double, c: SIMD2<Double>
@@ -83,6 +88,8 @@ enum ZoomPlanner {
         var frameRect: CGRect? = nil
         var visualSubjectID: Int? = nil
         var visualEnd: Double? = nil
+        var clusterID: Int? = nil
+        var clusterRelease: Double? = nil
     }
 
     /// Same source-time window -> same id across replans.
@@ -264,7 +271,26 @@ enum ZoomPlanner {
         // Input intent takes priority over autonomous visual framing.
         var intents: [Intent] = []
         var lastClick: Intent?
-        for e in sorted where e.kind == .down && e.button == 0 && e.flags & 0x14 == 0 && ok(e.t) {
+        // Press/release pairing (Recordly press-interval behaviour, adapted
+        // to Lumen's stream): a primary down paired with the next primary
+        // up before the next primary down releases at the up time; an
+        // unpaired down is a pulse releasing at itself. Lumen must NOT
+        // adopt Recordly's held-to-recording-end rule for known-button
+        // downs: every Lumen down carries button 0, so legacy pulse-only
+        // streams would become hold-to-end zooms.
+        var releaseByDownIndex: [Int: Double] = [:]
+        for (i, e) in sorted.enumerated() where e.kind == .down && e.button == 0 {
+            var release = e.t
+            for next in sorted[(i + 1)...] {
+                if next.kind == .down && next.button == 0 { break }
+                if next.kind == .up && next.button == 0 && next.t.isFinite && next.t >= e.t {
+                    release = next.t
+                    break
+                }
+            }
+            releaseByDownIndex[i] = release
+        }
+        for (eventIndex, e) in sorted.enumerated() where e.kind == .down && e.button == 0 && e.flags & 0x14 == 0 && ok(e.t) {
             let x = Double(e.x), y = Double(e.y)
             guard x >= 0, x <= W, y >= 0, y <= H else { continue }
             if let l = lastClick, e.t - l.t < 0.6, hypot(x - l.x, y - l.y) < 24 * b { continue }   // double-click = one intent
@@ -303,13 +329,55 @@ enum ZoomPlanner {
                     frameRect = r
                 }
             }
-            let i = Intent(kind: .click, t: e.t, tEnd: e.t, x: x, y: y, rect: rect, frameRect: frameRect)
+            let i = Intent(kind: .click, t: e.t, tEnd: releaseByDownIndex[eventIndex] ?? e.t, x: x, y: y, rect: rect, frameRect: frameRect)
             intents.append(i); lastClick = i
+        }
+        // Click-cluster timing authority (ZoomSuggestionEngine port):
+        // stamp cluster identity/release onto click intents. Kept
+        // intervals of the TimeMap become identity clips in SOURCE time
+        // (segments are stored in source seconds; on the edited/output
+        // timeline the same engine yields 1 s-lead-in blocks — see
+        // PlannerZoomSuggestions.swift). Manual zooms (`avoid`) are
+        // reserved spans: overlapping clusters get no stamp here and
+        // are still dropped by the final avoid filter (§5.4 supremacy).
+        do {
+            var keptIntervals: [(start: Double, end: Double)] = []
+            var cursor = tm.trimStart
+            for cut in tm.cuts.sorted(by: { $0.start < $1.start }) where cut.end > cut.start {
+                if cut.start > cursor { keptIntervals.append((cursor, min(cut.start, tm.trimEnd))) }
+                cursor = max(cursor, cut.end)
+            }
+            if cursor < tm.trimEnd { keptIntervals.append((cursor, tm.trimEnd)) }
+            if keptIntervals.isEmpty { keptIntervals = [(tm.trimStart, tm.trimEnd)] }
+            let clips = keptIntervals.map {
+                ZoomSuggestionClip(timelineStart: $0.start, timelineEnd: $0.end, sourceStart: $0.start, sourceEnd: $0.end)
+            }
+            let engineClicks = intents.filter { $0.kind == .click }.map {
+                ZoomSuggestionClick(center: $0.t, release: max($0.tEnd, $0.t),
+                                    focusX: W > 0 ? $0.x / W : 0.5, focusY: H > 0 ? $0.y / H : 0.5)
+            }
+            let clustered = ZoomSuggestionEngine.suggest(
+                clicks: engineClicks, clips: clips, totalTimeline: tm.trimEnd,
+                reservedSpans: avoid.map { (start: $0.lowerBound, end: $0.upperBound) },
+                entry: p.leadIn, hold: hold, exit: p.tail,
+                telemetrySampleCount: max(sorted.count, engineClicks.count),
+                spatialSplit: 0.35)
+            if clustered.status == .ok {
+                for i in intents.indices where intents[i].kind == .click {
+                    let t = intents[i].t
+                    if let hit = clustered.suggestions.firstIndex(where: {
+                        t >= $0.firstClick - 1e-6 && t <= $0.lastClick + 1e-6
+                    }) {
+                        intents[i].clusterID = hit
+                        intents[i].clusterRelease = clustered.suggestions[hit].release
+                    }
+                }
+            }
         }
         // One resolved field = one shot, beginning on the first keystroke.
         // Built entirely in TypingFocus; no caret follow and no last-click
         // invention (that synthesis is what produced the 2.0x block cascade).
-        let typingIntents = TypingFocus.intents(events: sorted, ax: ax, traces: [],
+        let typingIntents = TypingFocus.intents(events: sorted, ax: ax, traces: typing,
                                                 W: W, H: H, b: b, timeMap: tm)
         // Clicking into a field immediately before typing is one subject, not
         // two shots competing for ownership of the first keystroke.
@@ -345,6 +413,31 @@ enum ZoomPlanner {
                                   x: x, y: y, frameRect: frame))
         }
         intents += dialogIntents(ax: ax, events: sorted, markers: markers, tm: tm, W: W, H: H)
+        // Visual-activity shots (plan §5.3 exceed-click-only): the grid
+        // builder's shots were previously accepted by this signature and
+        // silently discarded. Feed them through VisualAutofocus (which
+        // arbitrates against explicit input) and, as a HARD hover rule,
+        // drop any visual intent with no corroborating action whose
+        // subject is hover-associated at its start. Hover alone never
+        // creates a zoom; corroborated (actionTime) shots keep the
+        // builder's verdict. Legacy ActivityPoint streams take the
+        // conservative VisualZoom path only when no grid shots exist.
+        if !activityShots.isEmpty {
+            var visual = VisualAutofocus.intents(shots: activityShots, input: intents, src: src, tm: tm)
+            let inputs = ActivityInputs.make(events: sorted)
+            let cw = W / Double(max(ActivityConst.gw, 1)), ch = H / Double(max(ActivityConst.gh, 1))
+            visual = visual.filter { intent in
+                guard intent.kind == .visual, intent.visualActionTime == nil,
+                      let r = intent.rect, r.width > 0, r.height > 0 else { return true }
+                let box = CellBox(x0: Int(floor(r.minX / cw)), y0: Int(floor(r.minY / ch)),
+                                  x1: max(Int(floor(r.minX / cw)), Int(ceil(r.maxX / cw)) - 1),
+                                  y1: max(Int(floor(r.minY / ch)), Int(ceil(r.maxY / ch)) - 1))
+                return !inputs.hoverAssociated(at: intent.t, box: box, cw: cw, ch: ch, radius: 2.5)
+            }
+            intents += visual
+        } else if !activity.isEmpty {
+            intents += VisualAutofocus.intents(activity, events: sorted, input: intents, src: src, tm: tm)
+        }
         // A visible response can refine the action that caused it. Passive
         // motion (notifications, meters, media playback) cannot open a shot.
         // Automatic focus is owned exclusively by explicit interactions. Visual
@@ -498,10 +591,15 @@ enum ZoomPlanner {
                 let sameResponse = open.kind == .visual && intent.kind == .visual &&
                     open.visualSubjectID == intent.visualSubjectID
                 let sameClicks = open.kind == .click && intent.kind == .click && near
-                if (sameClicks || sameResponse), intent.t - last <= min(2.5, gap),
+                // Same suggestion-engine cluster (gap-from-release <= 2.5 s):
+                // merge-eligible even when the release-extended hold made
+                // the raw click gap exceed the legacy window.
+                let sameCluster = open.kind == .click && intent.kind == .click && near &&
+                    open.clusterID != nil && open.clusterID == intent.clusterID
+                if (sameClicks || sameResponse), sameCluster || intent.t - last <= min(2.5, gap),
                    !tm.cuts.contains(where: { $0.start < intent.t && $0.end > last }),
                    intent.t < open.start + shotCap, intent.t < (open.visualEnd ?? .infinity) {
-                    last = max(last, intent.tEnd)
+                    last = max(last, intent.tEnd, intent.clusterRelease ?? intent.tEnd)
                     if sameResponse { cur = withPoint(open, intent.t, anchor) }
                     continue
                 }
@@ -517,7 +615,8 @@ enum ZoomPlanner {
                 ? max(maxShot, intent.tEnd - intent.t + hold) : maxShot
             let scene = Open(start: intent.t, scale: scale, c: anchor,
                              kind: intent.kind, frameRect: intent.frameRect,
-                             visualSubjectID: intent.visualSubjectID, visualEnd: intent.visualEnd)
+                             visualSubjectID: intent.visualSubjectID, visualEnd: intent.visualEnd,
+                             clusterID: intent.clusterID, clusterRelease: intent.clusterRelease)
             cur = withPoint(scene, intent.t, anchor)
             last = intent.tEnd
             prevScale = scale
