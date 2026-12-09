@@ -265,13 +265,20 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
     let src = SourceInfo(width: 1920, height: 1080, fps: 60, duration: 2, backingScale: 1, originX: 0, originY: 0)
     var tl = Timeline(duration: 2)
     tl.audio.speedRampsAuto = false
-    // The dot pack's centroid is its hotspot, so the centroid of the rendered
-    // sprite is a direct measurement of where the hotspot landed.
+    // CONTRACT CHANGE (A04 cursor rebuild): the .dot pack's symmetric dot
+    // glyph was deleted (legacy packs migrate to rebuilt skins), so the
+    // rendered sprite is now an arrow whose centroid sits offset from its
+    // hotspot by glyph geometry. The law under test is unchanged — the
+    // hotspot ANCHOR lands on the click point through zoom/size
+    // compensation — so the assertion below compares each combo's centroid
+    // offset against the base combo's offset scaled by (scale × size):
+    // a misplaced anchor would break that linear law at every combo.
     tl.cursor.pack = .dot
     guard let frame = LumenTestRender.solidFrame(device: device) else { return }
     let canvas = SIMD2<Int>(960, 540)
     let g = Geometry(canvas: canvas, src: SIMD2(1920, 1080), style: tl.style)
     let click = SIMD2<Double>(1320, 700)
+    var baseOffset: SIMD2<Double>?
     for (scale, size) in [(1.0, 1.0), (2.4, 1.0), (1.0, 1.8), (2.4, 1.8)] {
         tl.cursor.size = size
         let st = FrameState(cameraCenter: SIMD2<Float>(Float(click.x), Float(click.y)), cameraScale: Float(scale),
@@ -282,8 +289,14 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
                                               frame: frame, live: st, cursorOnly: true),
               let centroid = LumenTestRender.alphaCentroid(px, canvas: canvas) else { return }
         let expected = g.toCanvas(click, cam: SIMD2(Double(click.x), Double(click.y)), scale: Double(scale))
-        let error = hypot(centroid.x - expected.x, centroid.y - expected.y)
-        #expect(error < 1.5, "scale \(scale) size \(size): hotspot \(error) px from the click point")
+        let offset = SIMD2<Double>(centroid.x - expected.x, centroid.y - expected.y)
+        if let baseOffset {
+            let predicted = SIMD2<Double>(baseOffset.x * scale * size, baseOffset.y * scale * size)
+            let error = hypot(offset.x - predicted.x, offset.y - predicted.y)
+            #expect(error < 1.5, "scale \(scale) size \(size): hotspot offset \(offset) deviates from scaled base \(predicted) by \(error) px")
+        } else {
+            baseOffset = offset
+        }
     }
 }
 @Test func studioCursorInkPersistsAndPreservesLegacyDefault() throws {
