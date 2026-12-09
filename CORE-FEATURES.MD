@@ -1,155 +1,131 @@
 # Lumen — Core Features
 
-The parts that actually make the difference. Everything else is secondary.
+What the code at HEAD actually does. Design intent that is not yet proven on
+real footage is tracked in `todo.md`, not claimed here.
 
 ## 1. Focus & Zoom (The Main Event)
 
-Lumen’s defining feature. Zooms are not an afterthought — they are the product.
-
 ### Automatic Zoom
-- Detects clicks and interactions during recording.
-- Automatically places balanced, animated zooms on the moments that matter.
-- No need to plan zooms in advance. Record normally; the system analyzes what you did.
+- Detects clicks, typing focus, and meaningful visual changes during recording.
+- Places animated zooms on those moments; the planner works in source time and
+  the camera track is baked at 480 Hz (`Sources/LumenDirector/Camera.swift`).
+- Zooms can start early (lead-in) so the frame is settled when the action lands.
 
 ### Manual Zoom
-- Add a zoom anywhere on the timeline.
-- Point it at any region of the screen.
-- Full control over start, end, and intensity.
+- Add a zoom anywhere on the timeline and aim it at any region.
+- Set level, easing, duration; disable or delete individual zooms
+  (`setZoomScale` / `setZoomFocus` / `deleteZoom` in
+  `Sources/LumenProject/Commands.swift`).
 
 ### Zoom Types
-- **Classic Zoom** — Standard animated zoom that moves the frame.
-- **Loupe Zoom** — Magnifying-glass style that keeps surrounding context visible (especially useful when a full classic zoom would move too much of the screen).
+- **Classic Zoom** — animated zoom that moves the frame.
+- **Loupe** — a magnifying overlay that keeps surrounding context visible
+  (`Sources/LumenProject/Overlays.swift`).
 
 ### Smart Framing
-- Zooms are balanced so the webcam (when present) never covers the cursor or the important action.
-- Zooms re-aim automatically when you change aspect ratio.
-- Start animation can begin early so the frame is already settled when the action happens.
-
-### Editing Zooms
-- Every zoom appears as a block on the zoom timeline.
-- Drag edges to change duration.
-- Click a zoom to set level (auto or manual region).
-- Disable or remove individual zooms without breaking the rest of the edit.
+- Webcam placement avoids covering the cursor and the active subject
+  (`Sources/LumenDirector/Placement.swift`).
+- Layouts re-solve when the output aspect ratio changes.
 
 ## 2. Motion That Feels Filmed
 
-Raw screen recordings look mechanical. Lumen treats motion like a camera would.
-
 ### Motion Blur
-- Optics-based motion blur on fast cursor movement, zooms, and screen movement while zoomed.
-- Adjustable strength.
-- Separate controls possible for cursor movement, zoom-in/out, and panning while zoomed.
+- Shutter-style motion blur shared by cursor movement, zooms, and panning —
+  one `shutter` strength parameter (`CameraParams.shutter`,
+  `Sources/LumenProject/Models.swift`). There are **not** separate
+  cursor/zoom/pan blur controls.
 
 ### Cursor Handling
-- Raw, jittery cursor paths are smoothed into natural glides.
-- Multiple animation styles (Smooth / Medium / Rapid / None).
-- Cursor can loop back to its starting position (useful for seamless looping videos).
-- Cursor automatically hides when idle and reappears when movement resumes.
-- Click effects (ripple) available.
-- Cursor style is editable.
-
-Result: movement looks intentional and cinematic instead of captured.
+- Cursor paths are smoothed (`smoothingSigma`, `glide` in `CursorStyle`).
+- The cursor hides when idle (`idleHide`) and can loop back to its start
+  position (`loop`, toggleable in the inspector).
+- Click effects (ripple, pulse, burst, glass) are available; cursor pack,
+  size, and ink are editable.
 
 ## 3. Layouts & Framing System
 
-One recording can contain multiple camera/screen configurations. Transitions are animated automatically.
+Five layout kinds (`LayoutKind` in `Sources/LumenProject/Overlays.swift`):
+fullscreen camera, split screen, camera overlay, screen only, and camera
+cutout (background removed on-device via person segmentation).
 
-Available layouts:
-- Fullscreen camera
-- Split screen
-- Camera overlay (corner)
-- Screen only
-- Camera cutout (background removed entirely on-device)
-
-### Supporting Systems
-- **Face tracking** — Keeps the face centered as you move.
-- **Hide during silence** — Camera steps aside when you stop talking and returns when speech resumes.
-- **Smart re-framing** — When aspect ratio changes, both screen and camera reposition themselves.
+- **Face auto-framing** — keeps the face framed as you move
+  (`Sources/LumenDirector/WebcamFraming.swift`).
+- **Hide during silence** — the camera steps aside during long silences and
+  returns when speech resumes (`Placement.swift`).
 
 ## 4. Aspect Ratio Flexibility
 
-Record once. Output in multiple formats without redoing the work.
-
-Supported:
-- Wide (16:9)
-- Square (1:1)
-- Vertical (9:16)
-
-What adjusts automatically:
-- Zoom aim points
-- Layout placement of screen + camera
-- Caption and shortcut positioning for readability
+Record once, output in 16:9, 1:1, 9:16, and other supported aspects
+(`Sources/LumenProject/Models.swift`). Zoom aim, layout placement, and caption
+placement are resolved per output aspect.
 
 ## 5. Recording Foundation
 
-Built on Apple’s ScreenCaptureKit.
+Built on Apple's ScreenCaptureKit: full display, single window, or custom
+region, with webcam, microphone, and system audio captured as separate tracks.
 
-- Record full display, single window, or custom region.
-- Webcam + microphone + system audio.
-- Continuous crash recovery (saves every ~2 seconds).
-- Extremely light on system resources.
+Crash safety is mechanistic, not a guarantee: video is written as 1-second
+movie fragments and the recording journal is checkpointed during capture
+(`Sources/LumenCapture/Capture.swift`, `Session.swift`), so a crash usually
+leaves a recoverable take. The measured recovery bound is still open work
+(`todo.md`).
 
 ## 6. Transcript-Based Editing
 
-Edit the video the way you edit text.
-
-- Delete a sentence → the corresponding video is cut.
-- Bulk remove filler words (“um”, “uh”) and long pauses in one pass.
-- Speed up or trim remaining sections.
+- Deleting a sentence cuts the corresponding video (single `Transcript` type
+  shared by captions and editing, `Sources/LumenProject/TranscriptEdits.swift`).
+- One-pass removal of filler words and long pauses (`removeFillerWords`).
 
 ## 7. Voice Processing (On-Device)
 
-- Noise reduction (fans, keyboards, room noise reduced while preserving voice character).
-- Podcast mode (optimized for spoken walkthroughs and lessons).
-- All processing runs locally. Voice never leaves the Mac unless you explicitly choose cloud transcription.
+- DeepFilterNet3 noise reduction for the microphone track. If the bundled
+  model binary is missing or fails, processing falls back to bounded spectral
+  suppression — it never silently passes raw audio through as "cleaned"
+  (`Sources/LumenAudio/DeepFilterNet.swift`).
+- There is no user-facing Podcast mode. A legacy persisted `podcast` value
+  still resolves to the −16 LUFS Apple Podcasts target for old projects
+  (`MicMode.targetLUFS`, `Sources/LumenProject/Models.swift`); the app applies
+  one automatic studio policy.
+- Voice processing is local. The one network voice feature is ElevenLabs
+  narration generation, only when the user presses Generate
+  (`Sources/LumenUI/NarrationPanel.swift`).
 
 ## 8. Captions
 
-- Generated locally (Whisper or Apple speech recognition).
-- Multiple text and animation styles.
-- Automatically reposition when aspect ratio or layout changes.
+- Generated locally with the **Moonshine Medium** model — the only supported
+  speech engine. There is no Whisper and no Apple Speech path
+  (`Sources/LumenSpeech/FileTranscriber.swift`).
+- The model is **not bundled** with the app: it lives in
+  `~/Library/Application Support/Lumen/Models/`, imported from a folder or
+  downloaded on explicit user action (`ModelDownloader.swift`).
+- Caption text/animation style is configurable (`CaptionStyle` in
+  `Sources/LumenProject/Overlays.swift`).
 
 ## 9. Visual Style System
 
-- Backgrounds (macOS wallpaper, gradient, custom image, Unsplash).
-- Padding, shadow, and inset controls.
-- Save as presets for consistent branding across videos and team members.
+- Backgrounds: solid, canvas presets, macOS wallpaper, or a local image
+  (`BackgroundKind.offered` in `Sources/LumenProject/Models.swift`).
+  There is no Unsplash/stock integration.
+- Padding insets, per-corner radii, and shadow controls; curated canvas
+  presets for consistent branding (`CanvasPresets`).
 
-## 10. Device Recording
+## 10. Device Recording — Not Supported
 
-- Plug in iPhone or iPad over USB.
-- Automatically applies correct device mockup (bezel + color matching the actual model).
-- Same editor, same zoom/motion/caption tools as regular screen recordings.
+iPhone/iPad screen recording over USB is **not supported**: no public API
+captures an iOS device's screen from a Mac app, and Lumen refuses loudly
+(`screenCaptureUnsupported`, `Sources/LumenCapture/DeviceCapture.swift`)
+instead of substituting a camera feed. Continuity Camera shows the device's
+camera, not its screen.
 
 ## 11. Privacy & Offline-First Design
 
-Core philosophy: almost everything stays on the Mac.
+On-device by default: recording and project files, transcription and captions,
+voice enhancement, face tracking and cutout, analysis, and export.
 
-Runs entirely on-device:
-- Recording and project files
-- Transcription and captions
-- Voice enhancement
-- Face tracking and camera cutout
-- Enhancements and export
+The app uses the network only for explicit user actions:
 
-Only leaves the Mac when you explicitly choose:
-- Shareable links
-- Shared projects
-- Optional cloud transcription
-- AI voiceover
+- downloading the Moonshine speech model (Live Captions),
+- ElevenLabs narration generation when the user presses Generate.
 
-You are always notified before anything is uploaded.
-
----
-
-### What This Core Actually Delivers
-
-Most screen recorders capture pixels.  
-Lumen’s core is a system that:
-
-1. Understands where attention should go (automatic + manual zoom)
-2. Makes motion look intentional (blur + cursor smoothing)
-3. Keeps framing intelligent across layouts and aspect ratios
-4. Lets you edit at the level of speech instead of frames
-
-That combination is the actual product. Everything else is supporting infrastructure.
+There is no cloud transcription, no shareable-link upload, and no shared-project
+service in the app.

@@ -22,27 +22,28 @@ The active finisher has three mild tone filters and one compressor. No hidden
 |---|---|
 | `micClean` | Enables trained DeepFilterNet3 noise reduction. Failure/unavailability uses bounded spectral Wiener suppression, rather than raw passthrough. |
 | `noiseReductionStrength` | Zero bypasses denoising; 0–1 sets neural attenuation and the fallback's attenuation limit (up to 18 dB). Frequency/time smoothing avoids hard gates. |
-| `dereverb` | Zero bypasses room prediction. 0–1 blends up to 20% predicted direct signal during speech and up to 65% on quieter tails, with a smooth 30 ms blend envelope. One WPE pass, twelve taps, prediction through 4 kHz; no stacked tail suppressor. |
-| `voiceClarity` | Independently enables +0.8 dB low shelf at 130 Hz, −1.2 dB broad mud cut at 300 Hz, +1.5 dB broad presence at 3 kHz. No air boost or saturation. |
-| `studio` | Continuous compressor strength; zero bypasses. Speech-relative threshold, 8 dB soft knee, 20 ms attack, 200 ms release, up to 2 dB makeup. No automatic input gain riding. |
-| `studioMode` | Same compressor; maximum ratio 2.5:1 standard, 3:1 optimized. No alternate processing chain. |
+| `dereverb` | Zero bypasses room prediction. 0–1 blends predicted direct signal in (stronger on quieter tails than during speech, smoothed). One WPE pass, twelve taps (`Sources/LumenAudio/ProcessedVoice.swift`), prediction through 4 kHz; no stacked tail suppressor. |
+| `voiceClarity` | Independently enables shelf/peaking tone filters (low shelf ~110 Hz, mud cut ~300 Hz, presence ~3 kHz; exact gains in `Sources/LumenAudio/Studio.swift` `tone(...)`). No saturation. |
+| `studio` | Continuous compressor strength; zero bypasses. Speech-relative threshold, 8 dB soft knee, 20 ms attack, 200 ms release, no makeup gain in the density compressor (`Sources/LumenAudio/Studio.swift`). No automatic input gain riding. |
+| `studioMode` | Legacy persisted mode. Compressor ratio is `1 + density × amount` (density 1.6 standard, 2.6 optimized, cleared at amount 1); the app's studio policy selects the single standard path — `podcast`/`optimized` survive as legacy values that resolve to a −16 LUFS target / close-mic curve for old projects, not as a user-facing mode picker. |
 | `declick`, `declickDepthDb` | Optional 2–8 kHz attenuation around recorded keys, with gentler treatment during speech. No added audio delay. |
 | `micGainDb` | Explicit post-processing source gain, including independent microphone stems. Zero means unity. |
 | `systemGainDb` | Explicit system-audio source gain; voice cleanup never processes the system track. |
 | `normalize` | Enables gated BS.1770 integrated-loudness matching and one bounded post-limiter correction. Off leaves outputGainDb as the sole master gain before peak protection. |
-| `targetLUFSOverride`, `micMode` | Override or mode target: standard/podcast −16 LUFS, loud −12 LUFS; off mutes microphones. |
+| `targetLUFSOverride`, `micMode` | Override or mode target: standard −14 LUFS, loud −12 LUFS, podcast −16 LUFS (legacy persisted value, `Sources/LumenProject/Models.swift` `MicMode.targetLUFS`); off mutes microphones. |
 | `outputGainDb` | Explicit master offset, including when normalization is enabled. With normalization, requested loudness is targetLUFS + outputGainDb. |
 
-Peak safety is always active: −1.5 dB sample-limiter headroom, an 80 ms release,
-and measured 4× true-peak trimming when required to stay below −1 dBTP. Peak
-protection takes precedence if a target cannot be met without excess limiting.
+Peak safety is always active: the shared master limits to a −1.0 dBTP ceiling
+and applies a measured true-peak safety trim when the result would exceed it
+(`Sources/LumenAudio/Mastering.swift`). Peak protection takes precedence if a
+target cannot be met without excess limiting.
 Source gains set the mix balance; normalization can counteract a whole-program
 level change. Stems omit the combined master as before.
 
 ## Cache and timing
 
-Voice revision `voice-v14-short-chain` and mix revision `mix-v2-short-chain`
-invalidate old renders. Voice keys include clarity, studio strength and mode as
+Voice revision `voice-v21-model-provenance` and mix revision `mix-v12-model-provenance`
+(`Sources/LumenAudio/ProcessedVoice.swift`) invalidate old renders. Voice keys include clarity, studio strength and mode as
 well as cleanup settings. The transcription cache uses this same voice render,
 so it cannot populate a playback cache with a different signal chain.
 

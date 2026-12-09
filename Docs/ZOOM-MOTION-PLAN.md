@@ -1,5 +1,12 @@
 # Camera motion contract — model 5
 
+> Status (markdown purge, 2026-12-09): this is the current-model contract, not a
+> future plan. Constants re-verified at HEAD: 480 Hz baked track
+> (`Sources/LumenDirector/Camera.swift`), `leadIn 0.30 / tail 0.7 / hold 0.9 /
+> zoomOutGap 2.6` and the model-5 migration (`Sources/LumenProject/Models.swift`).
+> The autonomous-shot heuristics below are design intent — where a number here and
+> the code disagree, the code wins and this file is wrong.
+
 The planner chooses shots in source time. The recorded camera turns those shots
 into a single baked track of centre x/y and log-scale, and `Timeline.evaluate`
 reads that track with quintic Hermite interpolation. There is no live filter to
@@ -75,8 +82,8 @@ across more than 55% of the frame and heavy full-screen change are ignored. Thes
 are visual heuristics, not semantic recognition of AI tasks.
 
 Clicks/typing within a second and scrolling/dragging near the change take
-priority. Eligible regions use at most 1.6× magnification with 35% framing room
-and hold through the change plus reading time. Manual shots, the fixed preset,
+priority. Eligible regions get a capped magnification with framing room around
+the change and hold through the change plus reading time. Manual shots, the fixed preset,
 auto-zoom off and suppressed automatic shots retain their behavior. Visual
 activity also interrupts idle speed-ramp planning so generated results are not
 skipped as if nothing happened. Activity publishes as soon as its background

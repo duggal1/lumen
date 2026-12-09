@@ -21,7 +21,7 @@
 - LUFS v4 (schemaVersion 4): persisted `targetLUFS` becomes `targetLUFSOverride` (nil = mode table Standard −14 / Loud −12 / Podcast −16); v3 fixtures migrate pure/idempotent, unknown fields preserved.
 - moveTap is the one authorized new command: moves a manual tap without changing its id, `moveZoom` parity.
 - Captions need only the mic, so system audio is not transcribed.
-- The model is imported from a folder. There is no in-app download, because plan rule 9 forbids networking in the core app.
+- The Moonshine model is not bundled: files live in `~/Library/Application Support/Lumen/Models/` (`Sources/LumenSpeech/Models.swift`). `LumenSpeech` itself does no networking; the UI's `ModelDownloader` (`Sources/LumenUI/ModelDownloader.swift`) fetches the Medium model files on explicit user action in Live Captions (`Sources/LumenUI/LiveCaptions.swift`).
 - Word times come from the line span plus energy-dip snapping, because I couldn't confirm the runtime exposes per-word times.
 - The live worker polls at an adaptive 0.12–0.5 s interval with a 20% duty target, and skips polls during silence.
 - The stream restarts after 30 final lines plus 1 s of quiet, to bound per-poll cost and library memory.
@@ -94,3 +94,18 @@
 // Rewrote UnifiedFocusUIStateTests in place (no test deleted). Every removed assertion encoded the internals of the deleted Focus page (FocusControlSet, FocusCursorStyle, FocusFeedbackMeter, FocusTabMigration→Focus); the rewrite pins the replacement contracts instead: no Focus tab, framing preserved in Tools, the Tiny Hand catalog wired to the atlas, lazy music decode, and a one-time wallpaper walk.
 // Kept existing ink packs (.lavender, .coral, …) as shape-preserving vector art so their persisted meaning and `preservesShape` tests stay intact; the stolen coat is the 25 new illustrated packs, which are stylized overrides in both the chooser and the atlas.
 // Bundled Tiny Hand PNG artwork was downsampled from 1024×1536 to 512 px max (62 MB → 1.8 MB). The atlas layer is 256 px, so no rendered detail is lost. MIT license ships at Sources/LumenRender/Resources/Cursors/LICENSE-tinyhand.txt.
+
+## Extracted during markdown purge (2026-12-09, from deleted docs)
+
+Survivors of the extraction review; full sources are in git history.
+
+- One command bus: every user-visible mutation goes through `Command` and the pure `reduce()` reducer (`Sources/LumenProject/Commands.swift`); views never mutate models directly. Magnetic-lane edits go through `reduce()` only (see `Docs/Lanes.md`).
+- Source-time anchoring: anything bound to content (zoom, masks, captions, loupes, taps, layout segments) is stored in source time; anything bound to the soundtrack (music, voice-over, SFX lanes) is stored in output time.
+- Determinism: no wall clock and no unseeded randomness inside Director, Analysis post-processing, or Render.
+- Sound policy (from Part-03 plan, final user listening revision): the approved Fresh click recording is kept; three retro mouse tones are deliberately synthesized offline and are the explicit exception to the recorded-only mouse rule. Production keyboard input is exact Mechvibes recordings selected by key code/phase, no pitch synthesis. Orange Deluxe personal-use audio is never committed to this public repo. The older 86-file CC0 class catalog remains as diagnostic material, not the active picker path (`Resources/Sounds/LICENSES.md` + `manifest.json` are the licence record).
+- Camera contract lives in `Docs/ZOOM-MOTION-PLAN.md` (model 5): 480 Hz baked track, rest-to-rest quintic shots, one camera one target, `CameraParams` defaults in `Sources/LumenProject/Models.swift`.
+- Design identity: blue (`Tok.accent`, DesignSystem.swift) marks actions/selection; the timeline and zoom segments use the signal-orange `timelineAccent`. Both are current tokens, not a contradiction.
+- Imported-audio cache identity uses file metadata (path + size/mtime), not content hash: a deliberate same-size/same-timestamp in-place rewrite can serve a stale decoded cache. Known limit, recorded in the deleted final audit.
+- Device (iPhone/iPad) screen capture is unsupported by public APIs from a Mac app; `DeviceCapture.resolve` throws `screenCaptureUnsupported` by design (see `Sources/LumenCapture/DeviceCapture.swift`). Continuity Camera is a camera feed, never presented as screen recording.
+- Sparse timing index remains a prototype: production `TimeMap` is unchanged until numerical parity + hardware measurements prove the sparse replacement safe.
+- Transcription is Moonshine Medium only (see above); there is no Whisper and no Apple Speech path in the app.
