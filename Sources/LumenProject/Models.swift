@@ -48,7 +48,7 @@ public enum DitherPalettes {
 /// Legacy backgrounds remain decodable for existing projects.
 public enum BackgroundKind: String, Codable, CaseIterable, Sendable {
     case dither, canvas, wallpaper, solid, gradient, mesh
-    /// A local image, either chosen from disk or fetched through Unsplash.
+    /// A local image chosen from disk.
     case image
     public static let offered: [BackgroundKind] = [.solid, .canvas, .wallpaper, .image]
 
