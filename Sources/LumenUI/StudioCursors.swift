@@ -1,12 +1,16 @@
 import SwiftUI
 import AppKit
+import CoreGraphics
+import LumenRender
 
-/// The two owner-supplied grab SVG silhouettes, transcribed into native vector
-/// paths. Drawing in points preserves the outline at backing scale, without
-/// depending on an SVG decoder or introducing a cursor asset dependency.
+/// AppKit cursors for the timeline surfaces, drawn from the rebuilt Cursor
+/// Studio design (Standard skin tokens): the open hand is the design `grab`
+/// glyph and the pressed hand is `grabbing`, scaled from the 48-unit
+/// viewBox into a 28pt image. Hotspots land on the design's own hotspot
+/// fractions so the finger the user sees is the point that drags.
 @MainActor enum StudioCursors {
-    static let openGrab = make(closed: false)
-    static let closedGrab = make(closed: true)
+    static let openGrab = make(design: .grab)
+    static let closedGrab = make(design: .grabbing)
     static let trim = makeTrim()
 
     private static func makeTrim() -> NSCursor {
@@ -23,49 +27,38 @@ import AppKit
         return NSCursor(image: image, hotSpot: NSPoint(x: 14, y: 14))
     }
 
-    private static func make(closed: Bool) -> NSCursor {
-        let image = NSImage(size: NSSize(width: 28, height: 28))
+    private static func make(design: CursorDesignShape) -> NSCursor {
+        let side: CGFloat = 28
+        let scale = side / 48
+        let image = NSImage(size: NSSize(width: side, height: side))
         image.lockFocus()
+        // Draw in top-left (design) coordinates, like the atlas rasterizer:
+        // flip y so design y grows downward on screen.
         let transform = NSAffineTransform()
-        transform.translateX(by: 0, yBy: 28)
+        transform.translateX(by: 0, yBy: side)
         transform.scaleX(by: 1, yBy: -1)
         transform.concat()
-        let p = NSBezierPath()
-        func m(_ x: CGFloat, _ y: CGFloat) { p.move(to: NSPoint(x: x, y: y)) }
-        func l(_ x: CGFloat, _ y: CGFloat) { p.line(to: NSPoint(x: x, y: y)) }
-        func q(_ x: CGFloat, _ y: CGFloat, _ a: CGFloat, _ b: CGFloat, _ c: CGFloat, _ d: CGFloat) {
-            p.curve(to: NSPoint(x: x, y: y), controlPoint1: NSPoint(x: a, y: b), controlPoint2: NSPoint(x: c, y: d))
+
+        var t = CGAffineTransform(scaleX: scale, y: scale)
+        guard let placed = design.path48().copy(using: &t) else {
+            image.unlockFocus()
+            return .arrow
         }
-        if closed {
-            m(5.25, 13.8); l(5.25, 12.1)
-            q(9.6, 10.2, 5.25, 9.6, 7.8, 8.8)
-            q(14, 9.5, 10.7, 8, 12.9, 8)
-            q(18.4, 9.5, 15.2, 8, 17.2, 8)
-            q(22.8, 11.5, 20.3, 8, 22.8, 9.4)
-            l(22.8, 16.2); q(5.25, 16.2, 22.8, 27.9, 5.25, 27.9); l(5.25, 13.8)
-        } else {
-            m(7.6, 13.5); l(7.6, 7.8)
-            q(11.8, 7.8, 7.6, 5, 11.8, 5)
-            l(11.8, 5.2); q(16, 5.2, 11.8, 2.4, 16, 2.4)
-            l(16, 7.1); q(20.2, 7.1, 16, 4.3, 20.2, 4.3)
-            l(20.2, 9.7); q(24.4, 9.7, 20.2, 6.9, 24.4, 6.9)
-            l(24.4, 17); q(16.3, 25.1, 24.4, 22.2, 21, 25.1)
-            l(13.7, 25.1); q(5.7, 20.7, 9.7, 25.1, 7.4, 23.4)
-            l(2.9, 16.1); q(6.5, 13.7, 1.5, 13.6, 4.9, 11.6)
-            l(7.6, 15.1)
-        }
-        p.close()
-        NSColor(srgbRed: 0.09, green: 0.09, blue: 0.09, alpha: 1).setFill()
-        p.fill(); NSColor.white.setStroke(); p.lineWidth = 1.45; p.lineJoinStyle = .round; p.stroke()
-        let folds = NSBezierPath()
-        let foldXs: [CGFloat] = closed ? [9.6, 14, 18.4] : [11.8, 16, 20.2]
-        for x in foldXs {
-            folds.move(to: NSPoint(x: x, y: closed ? 10.2 : (x == 11.8 ? 7.8 : x == 16 ? 7.1 : 9.7)))
-            folds.line(to: NSPoint(x: x, y: closed ? 13.4 : 13))
-        }
-        folds.lineWidth = 0.95; folds.lineCapStyle = .round; folds.stroke()
+        let path = NSBezierPath(cgPath: placed)
+        let skin = CursorSkin.standard
+        NSColor(srgbRed: CGFloat(skin.fillRGB.0), green: CGFloat(skin.fillRGB.1),
+                blue: CGFloat(skin.fillRGB.2), alpha: 1).setFill()
+        path.fill()
+        NSColor(srgbRed: CGFloat(skin.strokeRGB.0), green: CGFloat(skin.strokeRGB.1),
+                blue: CGFloat(skin.strokeRGB.2), alpha: 1).setStroke()
+        path.lineWidth = CGFloat(skin.strokeWidth48) * scale
+        path.lineJoinStyle = .round; path.lineCapStyle = .round
+        path.stroke()
         image.unlockFocus()
-        return NSCursor(image: image, hotSpot: NSPoint(x: 14, y: 14))
+        // Design hotspot (48-units, y-down) -> image points (y-up).
+        let hot = design.hotspot48
+        let hotSpot = NSPoint(x: CGFloat(hot.x) * scale, y: side - CGFloat(hot.y) * scale)
+        return NSCursor(image: image, hotSpot: hotSpot)
     }
 }
 
@@ -87,7 +80,7 @@ private struct StudioGrabRegion: NSViewRepresentable {
     }
 }
 @MainActor private final class StudioGrabView: NSView {
-    var cursor = NSCursor.arrow
+    var cursor: NSCursor = .arrow
     override func resetCursorRects() { addCursorRect(bounds, cursor: cursor) }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
