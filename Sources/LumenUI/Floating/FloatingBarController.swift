@@ -123,18 +123,6 @@ import LumenCapture
         Task { await app.start() }
     }
 
-    /// Area mode is a two-step mode: choose the rectangle, then record it.
-    func selectArea(openPicker: Bool) {
-        app.kind = .region
-        guard openPicker else { return }
-        closePanels()
-        Task { @MainActor in
-            let previous = app.lastArea.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
-            guard let picked = await AreaSelector.pick(previous: previous) else { return }
-            app.setArea(display: picked.displayID, rect: picked.rect)
-        }
-    }
-
     // MARK: Panels
 
     func present(_ anchor: BarAnchor) {
@@ -154,10 +142,8 @@ import LumenCapture
         let id = anchor.id
         let content: AnyView
         switch id {
-        case "window": content = AnyView(WindowPickerPanel(app: app))
         case "camera": content = AnyView(CameraPanel(app: app))
         case "microphone": content = AnyView(MicrophonePanel(app: app))
-        case "area": content = AnyView(AreaPanel(app: app))
         default: content = AnyView(CaptureSettingsPanelView(app: app))
         }
         let panel = GlassPanel(radius: 16, level: .statusBar)
@@ -173,7 +159,6 @@ import LumenCapture
         if y < visible.minY + 8 { y = bar.frame.maxY + 8 }
         panel.setFrameOrigin(CGPoint(x: x, y: y))
         panel.orderFrontRegardless()
-        if id == "window" { panel.makeKeyAndOrderFront(nil) }
         aux = panel
         auxID = id
         installDismissMonitors()

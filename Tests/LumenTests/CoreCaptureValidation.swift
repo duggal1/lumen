@@ -16,86 +16,14 @@ import LumenDirector
         return false
     }
 
-    // MARK: - Full display / window / custom region coverage
+    // MARK: - Screen-only capture source (A17: window/region modes removed)
 
-    /// All three source kinds must be representable; a region must be a real
-    /// display + rect, not a flattened enum that loses the display identity.
-    @Test func captureSourceCoversDisplayWindowAndRegion() {
+    /// The display is the only representable capture source. Legacy
+    /// window/region selections migrate to display at decode/AppModel seams
+    /// (see ScreenOnlyNaturalCropTests for the fixture proofs).
+    @Test func captureSourceIsDisplayOnly() {
         let display = RecordingConfig.Source.display(42)
-        let window = RecordingConfig.Source.window(7)
-        let region = RecordingConfig.Source.region(42, CGRect(x: 10, y: 20, width: 300, height: 200))
         if case .display(let d) = display { #expect(d == 42) } else { Issue.record("display lost id") }
-        if case .window(let w) = window { #expect(w == 7) } else { Issue.record("window lost id") }
-        if case .region(let rd, let r) = region {
-            #expect(rd == 42)
-            #expect(r == CGRect(x: 10, y: 20, width: 300, height: 200))
-        } else { Issue.record("region lost display/rect") }
-    }
-
-    /// Hostile Area rectangles must never reach SCStreamConfiguration as an
-    /// invalid sourceRect (zero/negative/NaN/off-screen). The validator clips
-    /// a region into its display and rejects any region with no usable area.
-    @Test func regionValidationClipsToDisplayAndRejectsDegenerateRects() {
-        let bounds = CGRect(x: 0, y: 0, width: 1920, height: 1080)
-
-        let partial = CaptureValidation.safeRegion(
-            CGRect(x: 1800, y: 1000, width: 400, height: 300), in: bounds)
-        #expect(partial != nil)
-        #expect(partial?.width == 120 && partial?.height == 80)
-
-        let exact = CaptureValidation.safeRegion(bounds, in: bounds)
-        #expect(exact == bounds)
-
-        // Entirely off-screen, degenerate, NaN and infinite rects are rejected.
-        #expect(CaptureValidation.safeRegion(CGRect(x: 3000, y: 3000, width: 100, height: 100), in: bounds) == nil)
-        #expect(CaptureValidation.safeRegion(CGRect(x: 0, y: 0, width: 8, height: 8), in: bounds) == nil)
-        #expect(CaptureValidation.safeRegion(CGRect(x: 0, y: 0, width: -100, height: 50), in: bounds) == nil)
-        #expect(CaptureValidation.safeRegion(CGRect(x: CGFloat.nan, y: 0, width: 100, height: 100), in: bounds) == nil)
-        #expect(CaptureValidation.safeRegion(CGRect(x: 0, y: 0, width: CGFloat.infinity, height: 100), in: bounds) == nil)
-        #expect(CaptureValidation.safeRegion(bounds, in: .zero) == nil)
-    }
-
-    /// A region whose clipped size is under the 16 pt floor is unusable: the
-    /// derived pixel dimensions round down to near-zero and SCK rejects them.
-    @Test func regionValidationEnforcesMinimumUsableArea() {
-        let bounds = CGRect(x: 0, y: 0, width: 1920, height: 1080)
-        #expect(CaptureValidation.safeRegion(CGRect(x: 10, y: 10, width: 15.9, height: 100), in: bounds) == nil)
-        #expect(CaptureValidation.safeRegion(CGRect(x: 10, y: 10, width: 16, height: 16), in: bounds) != nil)
-    }
-
-    /// Area rects are stored display-relative even on a secondary display whose
-    /// CGDisplayBounds origin is far from zero. Validation must use a local
-    /// bounds rect or a perfectly valid Area becomes an "off-screen" reject.
-    @Test func regionValidationUsesDisplayRelativeCoordinates() {
-        let global = CGRect(x: -1920, y: -1080, width: 1920, height: 1080)
-        let local = CGRect(x: 0, y: 0, width: global.width, height: global.height)
-        let area = CGRect(x: 100, y: 100, width: 640, height: 480)
-        let safe = CaptureValidation.safeRegion(area, in: local)
-        #expect(safe == area)
-        #expect(global.minX + (safe?.minX ?? 0) == -1820)
-    }
-
-    /// A hostile Area rect can carry finite but astronomical coordinates whose
-    /// min/max arithmetic overflows to infinity inside CGRect.intersection.
-    /// Whatever survives validation must still be a finite, on-screen region.
-    @Test func regionValidationSurvivesExtremeFiniteCoordinates() {
-        let bounds = CGRect(x: -100, y: -200, width: 1920, height: 1080)
-        let hostile = [
-            CGRect(x: CGFloat.greatestFiniteMagnitude, y: 0, width: CGFloat.greatestFiniteMagnitude, height: 100),
-            CGRect(x: -1e300, y: -1e300, width: 1e300, height: 1e300),
-            CGRect(x: 100, y: 100, width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude),
-            CGRect(x: -100, y: -200, width: CGFloat.greatestFiniteMagnitude, height: 1080),
-            CGRect(x: 0, y: 0, width: 16, height: CGFloat.nan)
-        ]
-        for rect in hostile {
-            guard let safe = CaptureValidation.safeRegion(rect, in: bounds) else { continue }
-            #expect(safe.origin.x.isFinite && safe.origin.y.isFinite)
-            #expect(safe.width.isFinite && safe.height.isFinite)
-            #expect(safe.width >= CaptureValidation.minimumRegionPoints)
-            #expect(safe.height >= CaptureValidation.minimumRegionPoints)
-            #expect(safe.minX >= bounds.minX && safe.minY >= bounds.minY)
-            #expect(safe.maxX <= bounds.maxX && safe.maxY <= bounds.maxY)
-        }
     }
 
     // MARK: - Resource-light capture: bounded queues, visible overflow

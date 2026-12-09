@@ -141,61 +141,6 @@ private struct PanelToggleRow: View {
     }
 }
 
-// MARK: - Windows
-
-struct WindowPickerPanel: View {
-    let app: AppModel
-    @State private var query = ""
-
-    private var filtered: [(id: CGWindowID, name: String, appID: String, appName: String)] {
-        let all = app.windows
-        guard !query.isEmpty else { return all }
-        return all.filter {
-            $0.name.localizedCaseInsensitiveContains(query) || $0.appName.localizedCaseInsensitiveContains(query)
-        }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                PixelSymbol("magnifyingglass", size: 11).foregroundStyle(Tok.text2)
-                TextField("Find a window", text: $query)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Tok.text)
-            }
-            .padding(.horizontal, 10)
-            .frame(height: 30)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Tok.control))
-            .padding(.horizontal, 8)
-            .padding(.top, 8)
-
-            if filtered.isEmpty {
-                Text(app.windows.isEmpty ? "No windows on screen." : "No window matches.")
-                    .font(.system(size: 12)).foregroundStyle(Tok.text2)
-                    .padding(.horizontal, 12).padding(.vertical, 14)
-            } else {
-                ScrollView {
-                    VStack(spacing: 1) {
-                        ForEach(filtered, id: \.id) { window in
-                            PanelRow(icon: "macwindow", title: window.name, detail: window.appName,
-                                     selected: app.windowID == window.id, action: {
-                                app.windowID = window.id
-                                app.kind = .window
-                                FloatingBarController.current?.closePanels()
-                            })
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-                .frame(maxHeight: 246)
-            }
-        }
-        .frame(width: 292)
-        .onAppear { Task { await app.refreshWindows() } }
-    }
-}
-
 // MARK: - Camera
 
 struct CameraPanel: View {
@@ -288,47 +233,6 @@ private struct MicTestMeter: View {
         }
         .frame(width: 46, height: 12)
         .accessibilityLabel("Microphone level")
-    }
-}
-
-// MARK: - Areas
-
-struct AreaPanel: View {
-    let app: AppModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PanelHeader(title: "Area")
-            PanelToggleRow(title: "Intelligent crop", on: Binding(get: { app.smartCrop.enabled },
-                                                                  set: { app.smartCrop.enabled = $0 }))
-            Text("Frames the page, reveals chrome while you type.").font(.system(size: 10))
-                .foregroundStyle(Tok.text2).padding(.horizontal, 10).padding(.bottom, 4)
-            if app.smartCrop.enabled {
-                Text("Raw footage keeps the full display.").font(.system(size: 10))
-                    .foregroundStyle(Tok.text2).padding(.horizontal, 10).padding(.bottom, 4)
-            }
-            PanelRow(icon: "rectangle.dashed", title: app.lastArea == nil ? "Select an area…" : "Select a new area…") {
-                FloatingBarController.current?.selectArea(openPicker: true)
-            }
-            if !app.areaPresets.isEmpty {
-                DividerlessGap()
-                Text("Saved").font(.system(size: 10, weight: .medium)).foregroundStyle(Tok.text2)
-                    .padding(.horizontal, 10).padding(.bottom, 1)
-                ForEach(app.areaPresets) { preset in
-                    PanelRow(icon: "rectangle", title: preset.name, detail: preset.sizeLabel,
-                             selected: app.lastArea?.id == preset.id) {
-                        app.lastArea = preset
-                        app.kind = .region
-                        FloatingBarController.current?.closePanels()
-                    }
-                    .contextMenu {
-                        Button("Forget this area") { app.removeAreaPreset(preset.id) }
-                    }
-                }
-            }
-            DividerlessGap()
-        }
-        .frame(width: 268)
     }
 }
 

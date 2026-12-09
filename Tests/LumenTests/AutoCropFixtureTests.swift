@@ -113,18 +113,16 @@ import LumenCapture
         #expect(plan.track.rect(at: 6).y > 89)
     }
 
-    /// Manual override: `CropSettings.overrides` produce `.window` spans in the
-    /// plan's change list during [start, end).
+    /// Manual override: `CropSettings.overrides` produce `.full` spans in the
+    /// plan's change list during [start, end). (A17: the retired `.window`
+    /// override mode decodes to `.full`; see ScreenOnlyNaturalCropTests.)
     @Test func manualOverrideIsHonored() {
         let web = PxRect(x: 100, y: 100, w: 800, h: 300)
         var settings = CropSettings()
-        settings.overrides = [CropOverride(start: 2.0, end: 3.0, mode: .window)]
+        settings.overrides = [CropOverride(start: 2.0, end: 3.0, mode: .full)]
         let samples = Self.makeSamples(0, 10, web: web, window: PxRect(x: 0, y: 0, w: 1920, h: 1080))
         let p = Self.plan(samples, settings)
-        #expect(p.changes.contains { $0.mode == .window }, "\(p.changes)")
-        if let wc = p.changes.first(where: { $0.mode == .window }) {
-            #expect(abs(wc.start - 2.0) < 0.01, "\(wc)")
-        }
+        #expect(p.changes.contains { $0.mode == .full && abs($0.start - 2.0) < 0.01 }, "\(p.changes)")
     }
 
     /// Multi-display: crops computed for a display whose coords are the source

@@ -215,7 +215,6 @@ public final class InputRecorder: @unchecked Sendable {
     private let url: URL, clock: RecordingClock, axURL: URL
     private let origin: OSAllocatedUnfairLock<CGPoint>
     private let sourceScale: OSAllocatedUnfairLock<SIMD2<Double>>
-    private let windowID: CGWindowID?
     private let shape = OSAllocatedUnfairLock<UInt16>(initialState: 0)
     private let loop = OSAllocatedUnfairLock<CFRunLoop?>(uncheckedState: nil)
     /// AX frames are addressed by a stable 1-based reservation, never by an
@@ -236,9 +235,7 @@ public final class InputRecorder: @unchecked Sendable {
     /// can block a CGEventTap long enough for the tap to be disabled, so they
     /// run here, off the tap thread, stamped with the click's own event time.
     private let surfaceQ = DispatchQueue(label: "lumen.ax.surfaces", qos: .userInteractive)
-    private let windowOriginQ = DispatchQueue(label: "lumen.window.origin", qos: .utility)
     private var axTimer: DispatchSourceTimer?
-    private var windowOriginTimer: DispatchSourceTimer?
     private var enhancedApps: Set<pid_t> = []
     private let launcherPIDs = OSAllocatedUnfairLock<[pid_t]>(initialState: [])
     private static let launcherIDs: Set<String> = [
@@ -263,14 +260,12 @@ public final class InputRecorder: @unchecked Sendable {
     private let debugSurfaceProbe = OSAllocatedUnfairLock<(@Sendable (InputEvent) -> [AXSurface]?)?>(initialState: nil)
     private let surfaceWatch = OSAllocatedUnfairLock(initialState: SurfaceWatch())
 
-    @MainActor public init(url: URL, axURL: URL, origin: CGPoint, scale: Double, clock: RecordingClock,
-                           windowID: CGWindowID? = nil) {
+    @MainActor public init(url: URL, axURL: URL, origin: CGPoint, scale: Double, clock: RecordingClock) {
         self.url = url
         self.axURL = axURL
         self.origin = OSAllocatedUnfairLock(initialState: origin)
         self.sourceScale = OSAllocatedUnfairLock(initialState: SIMD2(repeating: scale))
         self.clock = clock
-        self.windowID = windowID
         catalog = CursorCatalog()
     }
 
@@ -311,8 +306,6 @@ public final class InputRecorder: @unchecked Sendable {
         fh = try FileHandle(forWritingTo: url); try fh?.seekToEnd()
         running.withLock { $0 = true }
         axTrusted.withLock { $0 = AXIsProcessTrusted() }
-        refreshWindowOrigin()
-        startWindowOriginMonitor()
         refreshLauncherPIDs()
         let types: [CGEventType] = [.mouseMoved, .leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp, .otherMouseDown, .otherMouseUp,
                                     .leftMouseDragged, .rightMouseDragged, .otherMouseDragged, .scrollWheel, .keyDown, .keyUp, .flagsChanged]
@@ -375,7 +368,6 @@ public final class InputRecorder: @unchecked Sendable {
         loop.withLock { if let l = $0 { CFRunLoopStop(l) } }
         timer?.cancel()
         axTimer?.cancel(); axTimer = nil
-        windowOriginTimer?.cancel(); windowOriginTimer = nil
         // Every drain below is bounded. A wedged AX query (a hung app, VoiceOver
         // walking a dead tree) used to hold Stop forever, because the wait was a
         // plain continuation with no way out.
@@ -853,25 +845,6 @@ public final class InputRecorder: @unchecked Sendable {
             .filter { Self.launcherIDs.contains($0.bundleIdentifier ?? "") }
             .map(\.processIdentifier)
         launcherPIDs.withLock { $0 = pids }
-    }
-
-    private func startWindowOriginMonitor() {
-        guard windowID != nil else { return }
-        let source = DispatchSource.makeTimerSource(queue: windowOriginQ)
-        source.schedule(deadline: .now(), repeating: .milliseconds(33), leeway: .milliseconds(5))
-        source.setEventHandler { [weak self] in self?.refreshWindowOrigin() }
-        source.resume()
-        windowOriginTimer = source
-    }
-
-    private func refreshWindowOrigin() {
-        guard let windowID,
-              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [NSDictionary],
-              let entry = windows.first(where: { ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value == windowID }),
-              let bounds = entry[kCGWindowBounds as String] as? NSDictionary,
-              let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary),
-              frame.origin.x.isFinite, frame.origin.y.isFinite else { return }
-        origin.withLock { $0 = frame.origin }
     }
 
     private func enableAccessibility(_ app: AXUIElement) {

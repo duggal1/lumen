@@ -11,10 +11,12 @@ import LumenDirector
 
 public enum CaptureError: Error { case noSource, writer(String) }
 
-/// Vision fallback for window content capture. Pure and testable: the SCK
-/// sample loop only builds a small luminance grid and calls `cropRect`, which
-/// runs the same ChromeDetector → CropPlanner path as the offline planner.
-/// The result is a **source-pixel crop rect**; no camera zoom is involved.
+/// Vision fallback for browser-content detection. Pure and testable:
+/// `cropRect` runs the ChromeDetector → CropPlanner path and returns a
+/// **source-pixel crop rect**; no camera zoom is involved. Screen-only
+/// capture keeps raw footage as the full display, so this is now an offline
+/// utility (used when AX yields no content rect): when it returns `nil` the
+/// planner keeps the full frame — never a guessed crop.
 public enum CaptureVisionFallback {
     /// AX/AXWebArea resolution produced no usable content rect — the window
     /// belongs to a generic app (or AX is off), so pixels must decide.
@@ -39,33 +41,14 @@ public enum CaptureVisionFallback {
     }
 }
 
-/// Pure guards for the values that come from user-drawn Area selections and
-/// the display system. A hostile rect must never reach SCStreamConfiguration:
-/// a zero/negative/NaN sourceRect produces a zero-sized writer and a stream
-/// that fails at start with no usable frames.
-public enum CaptureValidation {
-    /// Minimum usable region, in source points. Smaller regions round down to
-    /// almost nothing once multiplied by the backing scale and made even.
-    public static let minimumRegionPoints: Double = 16
-
-    /// Clips `rect` into `bounds` and returns a region that is safe to capture.
-    /// Returns nil for non-finite, zero-area, degenerate or off-screen regions.
-    public static func safeRegion(_ rect: CGRect, in bounds: CGRect) -> CGRect? {
-        guard bounds.width.isFinite, bounds.height.isFinite,
-              bounds.width >= minimumRegionPoints, bounds.height >= minimumRegionPoints,
-              rect.minX.isFinite, rect.minY.isFinite,
-              rect.width.isFinite, rect.height.isFinite,
-              rect.width > 0, rect.height > 0 else { return nil }
-        let clipped = rect.intersection(bounds)
-        guard !clipped.isNull,
-              clipped.width >= minimumRegionPoints,
-              clipped.height >= minimumRegionPoints else { return nil }
-        return clipped
-    }
-}
-
 public struct RecordingConfig: Sendable {
-    public enum Source: Sendable { case display(CGDirectDisplayID), window(CGWindowID), region(CGDirectDisplayID, CGRect) }
+    /// The only capture source: a whole display. Window and Area capture
+    /// modes are retired; raw footage is always the full display and any
+    /// content framing lives in the derived crop track, never in the stream.
+    /// (Legacy persisted window/region selections migrate to display at the
+    /// AppModel/UserDefaults seam — see AppModel's tolerant SourceKind decode
+    /// replacement and the A17 migration tests.)
+    public enum Source: Sendable { case display(CGDirectDisplayID) }
     public enum Resolution: String, Sendable, CaseIterable {
         case native, eightK, ultraHD, twoK, p1080, p720
         /// Cap on the native pixel height; width follows the source aspect, always even.
@@ -110,9 +93,6 @@ public struct RecordingConfig: Sendable {
     public var webcamQuality: String = "auto"
     /// AGENT: carries the agent's auto-mask choice from the tool into finalize.
     public var privacyAutoMask = false
-    /// Intelligent Area crop. When enabled the capture is the full display and
-    /// the crop lives in the derived camera track, not in SCStream.sourceRect.
-    public var smartCrop = SmartCropConfig()
     /// Raw-footage retention defaults, set from Settings before a recording.
     public var rawRetentionDays: Int = 7
     public var deleteRawAfterExport = false
@@ -421,22 +401,6 @@ public final class CaptureEngine: NSObject, SCStreamOutput, SCStreamDelegate, @u
     private var vin: AVAssetWriterInput?
     private var adaptor: AVAssetWriterInputPixelBufferAdaptor?
     private var started = false
-    // Window capture: the chrome band above the content is cropped off every
-    // frame, and re-measured while recording so a toolbar appearing later is
-    // cropped too. `cropper == nil` means the whole frame is content.
-    private var cropper: FrameCropper?
-    private struct WindowTrack: Sendable { var id: CGWindowID; var pid: pid_t; var frame: CGRect }
-    private let windowTrack = OSAllocatedUnfairLock<WindowTrack?>(initialState: nil)
-    private var chromeTimer: DispatchSourceTimer?
-    private let chromeFraction = OSAllocatedUnfairLock<Double>(initialState: 0)
-    /// Generic-app window capture: AX gave no content rect, so each sample is
-    /// inspected for chrome and the detected band drives the SAME `chromeFraction`
-    /// → `FrameCropper` path as AX. No extra crop pipeline is introduced.
-    private let visionFallback = OSAllocatedUnfairLock(initialState: false)
-    private let visionPending = OSAllocatedUnfairLock(initialState: false)
-    private var lastVisionDetect = 0.0                  // video queue only
-    private let visionGrid = (w: 12, h: 8)              // ChromeDetector grid
-    private let visionSignpost = OSLog(subsystem: "com.lumen.studio", category: "capture.vision")
     private var pendingVideo: (buffer: CVPixelBuffer, pts: CMTime)?
     private var meta: FrameMetaWriter?
     private let dropped = OSAllocatedUnfairLock(initialState: 0)
@@ -499,62 +463,19 @@ public final class CaptureEngine: NSObject, SCStreamOutput, SCStreamDelegate, @u
         let sc = SCStreamConfiguration()
         let filter: SCContentFilter
         var pw = 0, ph = 0, scale = 2.0, origin = CGPoint.zero, points = CGSize.zero
+        // Screen-only: the raw take is always the whole display. Browser
+        // content framing is derived offline from viewport.bin; nothing is
+        // cropped out of the recorded pixels, so chrome stays recoverable.
         switch cfg.source {
-        case .display(let id), .region(let id, _):
+        case .display(let id):
             guard let d = content.displays.first(where: { $0.displayID == id }) else { throw CaptureError.noSource }
             filter = SCContentFilter(display: d, excludingWindows: own)
             if let m = CGDisplayCopyDisplayMode(id) { scale = Double(m.pixelWidth) / Double(m.width) }
             if !scale.isFinite || scale <= 0 { scale = 1 }
             let b = CGDisplayBounds(id)
-            var size = b.size; origin = b.origin
-            if case .region(_, let rawRect) = cfg.source {
-                // A drawn Area can be stale (display reconfigured) or hostile.
-                // Area rects are display-relative (top-left origin), while
-                // CGDisplayBounds is in global space — clip against a local
-                // bounds rect, then fold the display origin back in for event
-                // coordinate conversion.
-                let localBounds = CGRect(x: 0, y: 0, width: b.width, height: b.height)
-                guard let r = CaptureValidation.safeRegion(rawRect, in: localBounds) else { throw CaptureError.noSource }
-                sc.sourceRect = r; size = r.size; origin = CGPoint(x: b.minX + r.minX, y: b.minY + r.minY)
-            }
+            let size = b.size; origin = b.origin
             points = size
             pw = Int((size.width * scale).rounded()) & ~1; ph = Int((size.height * scale).rounded()) & ~1
-        case .window(let wid):
-            guard let w = content.windows.first(where: { $0.windowID == wid }) else { throw CaptureError.noSource }
-            filter = SCContentFilter(desktopIndependentWindow: w)
-            sc.ignoreShadowsSingleWindow = true
-            // A window can be captured on a non-Retina or secondary screen.
-            // Use the backing scale of the display containing most of the window.
-            let hostDisplay = content.displays.max { lhs, rhs in
-                let a = CGDisplayBounds(lhs.displayID).intersection(w.frame)
-                let b = CGDisplayBounds(rhs.displayID).intersection(w.frame)
-                return a.width * a.height < b.width * b.height
-            }
-            if let id = hostDisplay?.displayID, let mode = CGDisplayCopyDisplayMode(id) {
-                scale = Double(mode.pixelWidth) / Double(mode.width)
-            } else {
-                scale = 1
-            }
-            // Content-only capture: measure the title bar and toolbar band once,
-            // then crop it off every frame. Nothing of the window chrome ever
-            // reaches the writer.
-            let pid = w.owningApplication?.processID ?? 0
-            let isBrowser = w.owningApplication.map { WindowContent.webBrowsers.contains($0.bundleIdentifier) } ?? false
-            // Browser chrome is recoverable editing content. Keep the whole
-            // source and let viewport.bin drive reversible page framing.
-            let chrome = isBrowser ? 0 : (WindowContent.resolve(windowID: wid, processID: pid, frame: w.frame)?.topInset ?? 0)
-            let axContent = isBrowser ? nil : WindowContent.resolveContent(windowID: wid, processID: pid, frame: w.frame)
-            let useVision = !isBrowser && CaptureVisionFallback.shouldUseVision(axContent: axContent)
-            visionFallback.withLock { $0 = useVision }
-            visionPending.withLock { $0 = useVision }   // first complete frame detects
-            windowTrack.withLock { $0 = WindowTrack(id: wid, pid: pid, frame: w.frame) }
-            chromeFraction.withLock { $0 = w.frame.height > 0 ? chrome / w.frame.height : 0 }
-            if chrome > 0 || useVision { cropper = FrameCropper() }
-            let contentHeight = max(w.frame.height - chrome, 1)
-            origin = CGPoint(x: w.frame.minX, y: w.frame.minY + chrome)
-            points = CGSize(width: w.frame.width, height: contentHeight)
-            pw = Int((w.frame.width * scale).rounded()) & ~1
-            ph = Int((contentHeight * scale).rounded()) & ~1
         }
         let fps = min(cfg.fps, 120)
         // Capture resolution: cap native pixels, never above native.
@@ -571,7 +492,6 @@ public final class CaptureEngine: NSObject, SCStreamOutput, SCStreamDelegate, @u
             ph = maxH & ~1
         }
         sc.width = pw; sc.height = ph
-        cropper?.configure(width: pw, height: ph)
         sc.pixelFormat = kCVPixelFormatType_32BGRA
         sc.colorSpaceName = CGColorSpace.displayP3
         sc.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(fps))
@@ -630,53 +550,13 @@ public final class CaptureEngine: NSObject, SCStreamOutput, SCStreamDelegate, @u
     }
 
     public func start() async throws {
-        startChromeTracking()
         try await stream?.startCapture()
-    }
-
-    /// Re-measures the chrome band twice a second while recording. A window can
-    /// gain a toolbar, enter full screen, or be resized; the crop follows.
-    private func startChromeTracking() {
-        guard cropper != nil else { return }
-        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
-        timer.schedule(deadline: .now() + 1, repeating: .milliseconds(1200), leeway: .milliseconds(300))
-        timer.setEventHandler { [weak self] in
-            guard let self, let track = self.windowTrack.withLock({ $0 }) else { return }
-            guard let info = CGWindowListCopyWindowInfo([.optionIncludingWindow], track.id) as? [NSDictionary],
-                  let entry = info.first,
-                  let bounds = entry[kCGWindowBounds as String] as? NSDictionary,
-                  let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary),
-                  frame.height > 8 else { return }
-            let chrome = WindowContent.resolve(windowID: track.id, processID: track.pid, frame: frame)?.topInset ?? 0
-            let axContent = WindowContent.resolveContent(windowID: track.id, processID: track.pid, frame: frame)
-            let useVision = CaptureVisionFallback.shouldUseVision(axContent: axContent)
-            let wasVision = self.visionFallback.withLock { current -> Bool in
-                let previous = current
-                current = useVision
-                return previous
-            }
-            if useVision, chrome <= 0.0001 {
-                // Re-detect on the next complete frame; window contents change.
-                self.visionPending.withLock { $0 = true }
-            } else if wasVision && !useVision {
-                self.visionPending.withLock { $0 = false }
-            }
-            self.chromeFraction.withLock { $0 = chrome / frame.height }
-            self.windowTrack.withLock { $0?.frame = frame }
-        }
-        timer.resume()
-        chromeTimer = timer
-    }
-
-    private func stopChromeTracking() {
-        chromeTimer?.cancel(); chromeTimer = nil
     }
 
     /// Correct shutdown order: stop capture, drain the SCK sample queue,
     /// mark the video input finished, then await finishWriting off main.
     /// Signposted so a stop hang is visible in Instruments/Console.
     public func stop() async throws {
-        stopChromeTracking()
         let sp = OSSignposter(logger: Logger(subsystem: "com.lumen.studio", category: "capture"))
         let state = sp.beginInterval("engine.stop")
         defer { sp.endInterval("engine.stop", state) }
@@ -711,7 +591,6 @@ public final class CaptureEngine: NSObject, SCStreamOutput, SCStreamDelegate, @u
     /// finalized, and every open file is closed — the bundle is about to be
     /// deleted, so no playable output is needed.
     public func cancel() async {
-        stopChromeTracking()
         try? await stream?.stopCapture()
         writer?.cancelWriting()
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
@@ -747,22 +626,9 @@ public final class CaptureEngine: NSObject, SCStreamOutput, SCStreamDelegate, @u
               let pb = CMSampleBufferGetImageBuffer(sb), let w = writer, vin != nil, adaptor != nil else { return }
         let pts = sb.presentationTimeStamp
         guard pts.seconds.isFinite, pts.seconds >= 0 else { return }
-        // Generic-app window capture: AX gave no content rect. Inspect pixels
-        // and drive the SAME chromeFraction → FrameCropper path as the AX case.
-        if visionFallback.withLock({ $0 }) {
-            let wasPending = visionPending.withLock { pending -> Bool in
-                let value = pending; pending = false; return value
-            }
-            let due = wasPending || pts.seconds - lastVisionDetect >= 1.0
-            if due {
-                detectVisionCrop(from: pb)
-                lastVisionDetect = pts.seconds
-            }
-        }
-        // Window capture: the title bar and toolbar band are cropped away here,
-        // so the writer only ever sees content pixels.
-        let frame = cropped(pb)
-        guard let frame else { return }
+        // Screen-only: frames reach the writer untouched (full display).
+        // Content framing is derived offline; no pixels are ever cropped out.
+        let frame = pb
         updateSourceScale(from: frame)
         if !started {
             guard w.startWriting() else { return }
@@ -775,67 +641,6 @@ public final class CaptureEngine: NSObject, SCStreamOutput, SCStreamDelegate, @u
         var rect = CGRect.zero
         if let d = info[.contentRect] as? [String: Any], let r = CGRect(dictionaryRepresentation: d as CFDictionary) { rect = r }
         meta?.write(pts: pts.seconds, status: raw, rect: rect)
-    }
-
-    /// Vision fallback for a window with no AXWebArea. Builds a tiny luminance
-    /// image by strided sampling (no pixel-buffer copy), runs the detector,
-    /// feeds the edge grid through `CropPlanner.contentRect(fromEdges:)`, and
-    /// publishes the band as `chromeFraction`. The existing `cropped(_:)` then
-    /// applies a true source-pixel crop — nothing downstream changes.
-    private func detectVisionCrop(from pixelBuffer: CVPixelBuffer) {
-        os_signpost(.begin, log: visionSignpost, name: "capture.vision.detect")
-        defer { os_signpost(.end, log: visionSignpost, name: "capture.vision.detect") }
-        let width = CVPixelBufferGetWidth(pixelBuffer)
-        let height = CVPixelBufferGetHeight(pixelBuffer)
-        guard width > 16, height > 16 else { return }
-        let lw = visionGrid.w * 8, lh = visionGrid.h * 8
-        var luminance = [UInt8](repeating: 0, count: lw * lh)
-        guard CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly) == kCVReturnSuccess else { return }
-        defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
-        guard let base = CVPixelBufferGetBaseAddress(pixelBuffer) else { return }
-        let bpr = CVPixelBufferGetBytesPerRow(pixelBuffer)
-        let bytes = base.assumingMemoryBound(to: UInt8.self)
-        for oy in 0..<lh {
-            let sy = min(height - 1, oy * height / lh)
-            let row = bytes + sy * bpr
-            for ox in 0..<lw {
-                let sx = min(width - 1, ox * width / lw)
-                let p = row + sx * 4                    // kCVPixelFormatType_32BGRA
-                let luma = (77 * Int(p[2]) + 150 * Int(p[1]) + 29 * Int(p[0])) / 256
-                luminance[oy * lw + ox] = UInt8(min(255, max(0, luma)))
-            }
-        }
-        guard let edges = ChromeDetector.edgeGrid(pixels: luminance, width: lw, height: lh,
-                                                  gridW: visionGrid.w, gridH: visionGrid.h),
-              let crop = CaptureVisionFallback.cropRect(edges: edges,
-                                                        gridW: visionGrid.w, gridH: visionGrid.h,
-                                                        source: PxRect(x: 0, y: 0,
-                                                                       w: Double(width), h: Double(height))),
-              crop.y.isFinite else { return }
-        let fraction = min(max(crop.y / Double(height), 0), 0.6)
-        let previous = chromeFraction.withLock { current -> Double in
-            let old = current
-            if abs(current - fraction) > 0.005 { current = fraction }
-            return old
-        }
-        if abs(previous - fraction) > 0.005 {
-            os_log("A4 vision fallback: content crop top=%.1f%% (AX unavailable)", log: .default,
-                   type: .info, fraction * 100)
-        }
-    }
-
-    /// Crops the chrome band off a window frame. Display and region captures
-    /// pass straight through with no copy.
-    private func cropped(_ pb: CVPixelBuffer) -> CVPixelBuffer? {
-        guard let cropper else { return pb }
-        let fraction = chromeFraction.withLock { $0 }
-        guard fraction > 0.0005 else { return pb }
-        guard let result = cropper.crop(pb, topFraction: fraction) else {
-            cropper.logIfNeeded("no output buffer for \(CVPixelBufferGetWidth(pb))x\(CVPixelBufferGetHeight(pb))")
-            dropped.withLock { $0 += 1 }
-            return nil
-        }
-        return result
     }
 
     private func updateSourceScale(from pixelBuffer: CVPixelBuffer) {

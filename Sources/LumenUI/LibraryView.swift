@@ -263,26 +263,9 @@ struct LibrarySurface: View {
 
     private var captureTab: some View {
         VStack(alignment: .leading, spacing: 16) {
-            LSegmented(sel: Bindable(app).kind,
-                       items: AppModel.SourceKind.allCases.map { ($0, label($0)) },
-                       track: Tok.control, thumb: Tok.controlPressed)
-                .frame(height: 32)
-                .fixedSize(horizontal: false, vertical: true)
-            switch app.kind {
-            case .display:
-                field("Display", icon: "display") {
-                    LDropdown(sel: Bindable(app).displayID,
-                              options: app.displays.map { ($0.id, $0.name, "display") })
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            case .window:
-                field("Window", icon: "macwindow") {
-                    LDropdown(sel: Bindable(app).windowID,
-                              options: app.windows.map { ($0.id, $0.name, "macwindow") })
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            case .region:
-                Text("Drag to choose an area after you press Record.").font(AppType.caption).foregroundStyle(Tok.text2)
+            field("Display", icon: "display") {
+                LDropdown(sel: Bindable(app).displayID,
+                          options: app.displays.map { ($0.id, $0.name, "display") })
                     .fixedSize(horizontal: false, vertical: true)
             }
             Row(label: "Frame rate", icon: "speedometer") {
@@ -363,7 +346,6 @@ struct LibrarySurface: View {
     }
 
     private var resolutionReadout: String {
-        if app.kind == .window { return "The window's native pixels, capped at \(resolutionTitle(app.captureResolution))." }
         let p = capturePixels
         let mp = Double(p.w * p.h) / 1_000_000
         let isCapped = Int(CGDisplayPixelsHigh(app.displayID)) > app.captureResolution.resolutionHeight
@@ -374,7 +356,6 @@ struct LibrarySurface: View {
 
     private var qualityReadout: String {
         let bpp = app.captureQuality.bitsPerPixel
-        if app.kind == .window { return "HEVC · bitrate follows the window size." }
         guard bpp > 0 else { return "HEVC · \(Int(app.captureMbps)) Mbps" }
         let p = capturePixels
         let mbps = min(Double(p.w * p.h) * Double(app.fps) * bpp, 250_000_000) / 1_000_000
@@ -418,20 +399,10 @@ struct LibrarySurface: View {
         }
     }
 
-    private var canRecord: Bool {
-        app.kind != .window || app.windowID != 0
-    }
+    private var canRecord: Bool { true }
 
     private var preview: String {
-        switch app.kind {
-        case .display: return "Full display at \(app.fps) fps."
-        case .window: return "The selected window at \(app.fps) fps."
-        case .region: return "Drag to choose an area after you press Record."
-        }
-    }
-
-    private func label(_ kind: AppModel.SourceKind) -> String {
-        switch kind { case .display: "Display"; case .window: "Window"; case .region: "Area" }
+        "Full display at \(app.fps) fps."
     }
 
     // MARK: Actions
