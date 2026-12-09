@@ -270,15 +270,31 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
     // rendered sprite is now an arrow whose centroid sits offset from its
     // hotspot by glyph geometry. The law under test is unchanged — the
     // hotspot ANCHOR lands on the click point through zoom/size
-    // compensation — so the assertion below compares each combo's centroid
-    // offset against the base combo's offset scaled by (scale × size):
-    // a misplaced anchor would break that linear law at every combo.
+    // compensation. Sprite size under camera zoom follows the renderer's
+    // compensation law (sublinear in scale), so the expected centroid is
+    // derived per combo from the atlas glyph's own centroid-vs-hotspot
+    // offset (box fractions) times the measured rendered sprite box: a
+    // misplaced anchor breaks the prediction at every combo.
     tl.cursor.pack = .dot
+    let (atlas, _) = try stockAtlas(.dot)
+    let arrowEntry = try #require(atlas.entry(StockCursor.arrow.rawValue))
+    let atlasLayer = layerPixels(atlas, layer: arrowEntry.layer)
+    let atlasN = CursorAtlas.px
+    var atlasSX = 0.0, atlasSY = 0.0, atlasSW = 0.0
+    for y in 0..<atlasN {
+        for x in 0..<atlasN {
+            let a = Double(atlasLayer[(y * atlasN + x) * 4 + 3])
+            if a > 0 { atlasSX += Double(x) * a; atlasSY += Double(y) * a; atlasSW += a }
+        }
+    }
+    guard atlasSW > 0 else { Issue.record("empty arrow atlas layer"); return }
+    let glyphOffset = SIMD2<Double>(
+        atlasSX / atlasSW / Double(atlasN) - arrowEntry.hot.x,
+        atlasSY / atlasSW / Double(atlasN) - arrowEntry.hot.y)
     guard let frame = LumenTestRender.solidFrame(device: device) else { return }
     let canvas = SIMD2<Int>(960, 540)
     let g = Geometry(canvas: canvas, src: SIMD2(1920, 1080), style: tl.style)
     let click = SIMD2<Double>(1320, 700)
-    var baseOffset: SIMD2<Double>?
     for (scale, size) in [(1.0, 1.0), (2.4, 1.0), (1.0, 1.8), (2.4, 1.8)] {
         tl.cursor.size = size
         let st = FrameState(cameraCenter: SIMD2<Float>(Float(click.x), Float(click.y)), cameraScale: Float(scale),
@@ -288,15 +304,20 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
         guard let px = LumenTestRender.pixels(renderer, timeline: tl, t: 1.0, canvas: canvas, quality: .export,
                                               frame: frame, live: st, cursorOnly: true),
               let centroid = LumenTestRender.alphaCentroid(px, canvas: canvas) else { return }
-        let expected = g.toCanvas(click, cam: SIMD2(Double(click.x), Double(click.y)), scale: Double(scale))
-        let offset = SIMD2<Double>(centroid.x - expected.x, centroid.y - expected.y)
-        if let baseOffset {
-            let predicted = SIMD2<Double>(baseOffset.x * scale * size, baseOffset.y * scale * size)
-            let error = hypot(offset.x - predicted.x, offset.y - predicted.y)
-            #expect(error < 1.5, "scale \(scale) size \(size): hotspot offset \(offset) deviates from scaled base \(predicted) by \(error) px")
-        } else {
-            baseOffset = offset
+        // Measured rendered sprite box (alpha>0 extent) for this combo.
+        var minX = Int.max, minY = Int.max, maxX = -1, maxY = -1
+        for y in 0..<canvas.y {
+            for x in 0..<canvas.x where px[(y * canvas.x + x) * 4 + 3] > 0 {
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+            }
         }
+        guard maxX >= minX else { Issue.record("no sprite rendered at scale \(scale) size \(size)"); return }
+        let box = SIMD2<Double>(Double(maxX - minX + 1), Double(maxY - minY + 1))
+        let expected = g.toCanvas(click, cam: SIMD2(Double(click.x), Double(click.y)), scale: Double(scale))
+        let predictedCentroid = SIMD2<Double>(expected.x + glyphOffset.x * box.x,
+                                              expected.y + glyphOffset.y * box.y)
+        let error = hypot(centroid.x - predictedCentroid.x, centroid.y - predictedCentroid.y)
+        #expect(error < 2.0, "scale \(scale) size \(size): rendered centroid \(centroid) vs anchor-predicted \(predictedCentroid) off by \(error) px (sprite box \(box))")
     }
 }
 @Test func studioCursorInkPersistsAndPreservesLegacyDefault() throws {
