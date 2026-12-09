@@ -275,10 +275,11 @@ import LumenAudio
         let buf = fillMono(signal, chunkFrames: 333, retention: .unbounded)
         for windowFrames in [1, 7, 333, 48000] {
             var joined: [Float] = []
-            var lastStart: Int64 = -1
+            var expectedStart: Int64 = 0
             buf.forEachWindow(windowFrames: windowFrames) { w in
-                #expect(w.startFrame == lastStart + Int64(joined.count) || joined.isEmpty)
-                lastStart = w.startFrame
+                #expect(w.startFrame == expectedStart,
+                        "windowFrames=\(windowFrames): window at \(w.startFrame), expected \(expectedStart)")
+                expectedStart += Int64(w.left.count)
                 joined.append(contentsOf: w.left)
             }
             #expect(joined == signal, "windowFrames=\(windowFrames)")
