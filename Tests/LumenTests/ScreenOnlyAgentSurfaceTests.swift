@@ -27,7 +27,9 @@ import LumenCore
     }
 
     @Test func legacyRegionTargetJSONMigratesToDisplay() throws {
-        let t = try decodeTarget(#"{"kind":"region","display_id":3,"rect":{"x":0,"y":0,"width":10,"height":10}}"#)
+        // `displayID` is the legacy synthesized key (RecordingTarget never
+        // had custom CodingKeys); `rect` was the region payload, now ignored.
+        let t = try decodeTarget(#"{"kind":"region","displayID":3,"rect":{"x":0,"y":0,"width":10,"height":10}}"#)
         #expect(t.kind == .display)
         #expect(t.displayID == 3)
     }
