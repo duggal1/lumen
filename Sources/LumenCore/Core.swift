@@ -25,11 +25,10 @@ public func panPosition(center: SIMD2<Double>, logScale lz: Double) -> SIMD2<Dou
 }
 
 /// Exact critically damped step, stable at any dt. Pure function.
+/// Evaluated through the analytic spring core (zeta = 1 branch,
+/// `AnalyticSpring`); arithmetic is bit-identical to the pre-port step.
 public func springStep(_ x: inout Double, _ v: inout Double, target: Double, omega w: Double, dt: Double) {
-    let d = x - target, e = exp(-w * dt)
-    let nx = target + (d + (v + w * d) * dt) * e
-    v = (v - w * (v + w * d) * dt) * e
-    x = nx
+    analyticSpringStep(&x, &v, target: target, omega: w, dt: dt)
 }
 
 /// Three independent critically damped springs. Value type.
