@@ -1,2 +1,0 @@
-# Studio refinement
-Base 62558fdaed11ff664d12e76260496fe887f9bc50: debug build passed; full Swift verification failed with 24 existing issues (run 46244915446). This slice changes Studio presentation only. Native screenshot, display cadence and CI on the new head are not yet verified. Separate audio and asset slices planned independently.
