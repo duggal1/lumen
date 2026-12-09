@@ -35,8 +35,16 @@ public func panPosition(center: SIMD2<Double>, logScale lz: Double) -> SIMD2<Dou
 /// Exact critically damped step, stable at any dt. Pure function.
 /// Evaluated through the analytic spring core (zeta = 1 branch,
 /// `AnalyticSpring`); arithmetic is bit-identical to the pre-port step.
+/// Hostile inputs (A15 battery): non-finite or negative dt, non-finite
+/// target, or non-positive/non-finite omega are a no-op — state is left
+/// finite instead of being poisoned. Within the analytic core's own
+/// critical tolerance of rest, the step snaps to exact rest (x == target,
+/// v == 0) so a settled spring holds bit-exact zero (§5.2 zero-float law)
+/// rather than an asymptotic tail.
 public func springStep(_ x: inout Double, _ v: inout Double, target: Double, omega w: Double, dt: Double) {
+    guard dt.isFinite, dt >= 0, target.isFinite, w.isFinite, w > 0 else { return }
     analyticSpringStep(&x, &v, target: target, omega: w, dt: dt)
+    if abs(x - target) <= 1e-12 && abs(v) <= 1e-12 { x = target; v = 0 }
 }
 
 /// Three independent critically damped springs. Value type.

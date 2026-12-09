@@ -231,6 +231,20 @@ public enum Director {
     public static func deriveCancellable(_ tl: Timeline, input: DirectorInput, revision: Int,
                                          cache: inout DeriveCache, cancelled: () -> Bool) -> Timeline? {
         var t = tl
+        // Hostile-input law (A15 battery): events that cannot be placed in
+        // time or space (non-finite t/x/y — e.g. t = ∞/1e300 from a corrupt
+        // stream) must never reach the Int conversions downstream, where
+        // Int(1e300) traps and kills the whole derive. Drop those, and
+        // clamp the rest into the recording window.
+        var input = input
+        let recordWindow: Double? = input.source.duration.isFinite && input.source.duration > 0
+            ? input.source.duration : nil
+        input.events = input.events.compactMap { event -> InputEvent? in
+            guard event.t.isFinite, event.x.isFinite, event.y.isFinite else { return nil }
+            var placed = event
+            if let recordWindow { placed.t = min(max(placed.t, 0), recordWindow) }
+            return placed
+        }
         let src = input.source
         var followPaths: [UUID: [(t: Double, c: SIMD2<Double>)]] = [:]
         if cancelled() { return nil }
