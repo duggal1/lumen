@@ -95,10 +95,13 @@ public final class MCPServer: @unchecked Sendable {
                                     "idempotentHint": spec.idempotent,
                                     "openWorldHint": spec.capability == .network || spec.capability == .actuate
                                         || spec.additionalCapabilities.contains(.network) || spec.name == "produce_demo"],
-                    "inputSchema": (try? JSONSerialization.jsonObject(with: Data(spec.inputSchema.jsonText.utf8))) ?? [:],
+                    // The schema travels as a JSONValue tree; converting it
+                    // directly means a serialization hiccup can never publish
+                    // an empty {} schema that presents the tool as argument-free.
+                    "inputSchema": spec.inputSchema.foundationValue,
                 ]
                 if let outputSchema = spec.outputSchema {
-                    item["outputSchema"] = (try? JSONSerialization.jsonObject(with: Data(outputSchema.jsonText.utf8))) ?? [:]
+                    item["outputSchema"] = outputSchema.foundationValue
                 }
                 return item
             }
@@ -289,8 +292,14 @@ public final class MCPServer: @unchecked Sendable {
         // (a Swift enum, an empty array), and an agent must never be able to
         // crash the daemon with a tool result.
         let clean = Self.sanitize(value)
-        guard let data = try? JSONSerialization.data(withJSONObject: clean, options: [.sortedKeys]) else { return "{}" }
-        return String(decoding: data, as: UTF8.self)
+        do {
+            let data = try JSONSerialization.data(withJSONObject: clean, options: [.sortedKeys])
+            return String(decoding: data, as: UTF8.self)
+        } catch {
+            // Sanitized values should always serialize; if one somehow does
+            // not, answer with a real JSON-RPC internal error, not "{}".
+            return "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"Internal error\"}}"
+        }
     }
 
     /// Converts an arbitrary value tree into something JSONSerialization can

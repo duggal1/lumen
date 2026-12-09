@@ -4,6 +4,7 @@ import os
 /// Long work (export, privacy scan, record finalize) runs as a job with an id,
 /// progress and a cancel switch. Never on the main actor.
 public final class JobManager: @unchecked Sendable {
+    private static let log = Logger(subsystem: "com.lumen.studio", category: "control")
     public enum State: String, Sendable, Codable {
         case queued, running, done, failed, cancelled
     }
@@ -85,7 +86,14 @@ public final class JobManager: @unchecked Sendable {
         state.withLock { s in
             if let job = s.jobs[id] { return job }
             guard let journal else { return nil }
-            return try? journal.read(id)
+            do {
+                return try journal.read(id)
+            } catch {
+                // A corrupt journal receipt must not read exactly like
+                // "no such job": keep the nil contract, log the failure.
+                Self.log.error("job journal read failed for \(id, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                return nil
+            }
         }
     }
 

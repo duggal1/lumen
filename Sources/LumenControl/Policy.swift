@@ -49,6 +49,7 @@ public final class Policy: @unchecked Sendable {
     }
 
     public let fileURL: URL
+    private static let log = Logger(subsystem: "com.lumen.studio", category: "control")
     private let store = OSAllocatedUnfairLock<Store>(initialState: Store())
     private let loadedAt = OSAllocatedUnfairLock<Date?>(initialState: nil)
 
@@ -57,9 +58,18 @@ public final class Policy: @unchecked Sendable {
             ?? FileManager.default.temporaryDirectory
         self.fileURL = fileURL ?? base.appendingPathComponent("Lumen", isDirectory: true)
             .appendingPathComponent("agent-policy.json")
-        if let data = try? Data(contentsOf: self.fileURL),
-           let decoded = try? JSONDecoder().decode(Store.self, from: data) {
-            store.withLock { $0 = decoded }
+        if FileManager.default.fileExists(atPath: self.fileURL.path) {
+            // §10 fail-closed: an existing but unreadable/corrupt policy file
+            // keeps the empty (default-deny) in-memory store and is NEVER
+            // overwritten with fresh grants or a new token. The old path
+            // silently replaced the human-owned policy on any read failure.
+            do {
+                let data = try Data(contentsOf: self.fileURL)
+                let decoded = try JSONDecoder().decode(Store.self, from: data)
+                store.withLock { $0 = decoded }
+            } catch {
+                Self.log.error("policy file unreadable; keeping default-deny store and leaving the file untouched: \(error.localizedDescription, privacy: .public)")
+            }
         } else {
             store.withLock { $0.token = Self.makeToken() }
             persist()
@@ -79,10 +89,15 @@ public final class Policy: @unchecked Sendable {
         let modified = (attributes?[.modificationDate] as? Date) ?? Date.distantPast
         let known = loadedAt.withLock { $0 }
         guard known != modified else { return }
-        if let data = try? Data(contentsOf: fileURL),
-           let decoded = try? JSONDecoder().decode(Store.self, from: data) {
+        do {
+            let data = try Data(contentsOf: fileURL)
+            let decoded = try JSONDecoder().decode(Store.self, from: data)
             store.withLock { $0 = decoded }
             loadedAt.withLock { $0 = modified }
+        } catch {
+            // Keep the in-memory grants; say so loudly instead of retrying
+            // silently on every capability check.
+            Self.log.error("policy refresh failed; keeping in-memory grants: \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -90,12 +105,18 @@ public final class Policy: @unchecked Sendable {
         let snapshot = store.withLock { $0 }
         loadedAt.withLock { $0 = nil }
         let dir = fileURL.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        if let data = try? encoder.encode(snapshot) {
-            try? data.write(to: fileURL, options: .atomic)
-            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let data = try encoder.encode(snapshot)
+            try data.write(to: fileURL, options: .atomic)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+        } catch {
+            // Grants are security decisions: a persistence failure must be
+            // visible, not an in-memory-only grant that vanishes on restart.
+            // (persist() stays non-throwing for its UI/daemon callers.)
+            Self.log.error("policy persistence failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
