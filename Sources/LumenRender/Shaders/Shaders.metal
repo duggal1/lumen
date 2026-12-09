@@ -246,6 +246,24 @@ static float3 catmull5Bounded(texture2d<float> t, float2 uv, uint lv, float2 val
 static float3 catmull5(texture2d<float> t, float2 uv, uint lv) {
     return catmull5Bounded(t, uv, lv, float2(t.get_width(lv), t.get_height(lv)));
 }
+// Upscaled-lattice sample with mip-aware minification. `q0`/`valid0` are in
+// level-0 texels; each level's valid size scales by 1/2^lv and `lod` is
+// clamped to the levels the texture really has, so a non-mipmapped texture
+// (lod forced to 0) behaves exactly like the old mip0-only sample.
+static float3 sampleUpBounded(texture2d<float> t, float2 q0, float2 texSize0, float2 valid0, float lod) {
+    float maxL = float(t.get_num_mip_levels() - 1);
+    float L = clamp(lod, 0.0, max(maxL, 0.0));
+    float l0f = floor(L);
+    uint l0 = uint(l0f);
+    float2 uv = q0 / max(texSize0, float2(1.0));
+    float3 a = catmull5Bounded(t, uv, l0, valid0 / exp2(l0f));
+    float frac = L - l0f;
+    if (frac > 0.001 && l0f + 1.0 <= maxL) {
+        float3 b = catmull5Bounded(t, uv, l0 + 1u, valid0 / exp2(l0f + 1.0));
+        a = mix(a, b, frac);
+    }
+    return a;
+}
 static float3 sampleMip(texture2d<float> t, float2 uv, float minif) {
     float maxL = float(t.get_num_mip_levels() - 1);
     float L = clamp(log2(max(minif, 1.0)), 0.0, maxL);
@@ -307,9 +325,17 @@ fragment float4 contentFS(VO in [[stage_in]], constant ContentU &u [[buffer(0)]]
     float3 rgb = sampleMip(src, sp / u.src, view.x / u.content.z);
     if (u.upBlend > 0.001) {
         // Same source-pixel position, sampled from the upscaled lattice.
+        // The rung can exceed the display magnification (ceil selection), so
+        // this sample may minify: pick the mip level from the worse axis'
+        // minification ratio instead of always reading mip0, whose Catmull
+        // taps alias into shimmer while the zoom moves continuously.
         float2 q = (sp - u.upRegion.xy) * u.upFactor;
-        q = clamp(q, float2(0.5), u.upRegion.zw * u.upFactor - 0.5);
-        rgb = mix(rgb, catmull5Bounded(up, q / u.upTexSize, 0u, u.upRegion.zw * u.upFactor), u.upBlend);
+        float2 valid0 = u.upRegion.zw * u.upFactor;
+        q = clamp(q, float2(0.5), valid0 - 0.5);
+        float2 dispMag = u.content.zw / max(view, float2(1e-3));
+        float minif = u.upFactor / max(min(dispMag.x, dispMag.y), 1e-3);
+        float lod = clamp(log2(max(minif, 1.0)), 0.0, float(up.get_num_mip_levels() - 1));
+        rgb = mix(rgb, sampleUpBounded(up, q, u.upTexSize, valid0, lod), u.upBlend);
     }
     if (u.border > 0.5) rgb = mix(rgb, float3(1.0), 0.08 * clamp(0.5 + (d + 1.0) / w, 0.0, 1.0));
     a *= u.opacity;

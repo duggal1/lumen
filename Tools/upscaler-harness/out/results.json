@@ -1,0 +1,1555 @@
+{
+ "meta": {
+  "pillow_version": "12.3.0",
+  "numpy_version": "2.5.5",
+  "factors": [
+   2,
+   3,
+   4,
+   6
+  ],
+  "replica_note": "numpy transliteration of Upscale.metal + effectiveParams clamps; NOT Metal measurements",
+  "source_model": "BOX area downscale of synthetic GT (stand-in for capture AA, not a capture measurement)",
+  "pop_note": "display proxy: rung outputs bilinear-resampled to straddling display magnifications"
+ },
+ "scores": [
+  {
+   "scene": "code_editor",
+   "factor": 2,
+   "method": "nearest",
+   "psnr_db": 21.119,
+   "ssim": 0.8712,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 2,
+   "method": "bilinear",
+   "psnr_db": 21.107,
+   "ssim": 0.8575,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 2,
+   "method": "bicubic",
+   "psnr_db": 21.457,
+   "ssim": 0.87265,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 2,
+   "method": "lanczos",
+   "psnr_db": 21.472,
+   "ssim": 0.8697,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 2,
+   "method": "replica",
+   "psnr_db": 19.213,
+   "ssim": 0.83957,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 3,
+   "method": "nearest",
+   "psnr_db": 19.734,
+   "ssim": 0.7861,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 3,
+   "method": "bilinear",
+   "psnr_db": 19.823,
+   "ssim": 0.78824,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 3,
+   "method": "bicubic",
+   "psnr_db": 19.952,
+   "ssim": 0.79334,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 3,
+   "method": "lanczos",
+   "psnr_db": 19.915,
+   "ssim": 0.78657,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 3,
+   "method": "replica",
+   "psnr_db": 18.586,
+   "ssim": 0.75792,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 4,
+   "method": "nearest",
+   "psnr_db": 19.108,
+   "ssim": 0.76126,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 4,
+   "method": "bilinear",
+   "psnr_db": 19.416,
+   "ssim": 0.76424,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 4,
+   "method": "bicubic",
+   "psnr_db": 19.601,
+   "ssim": 0.77023,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 4,
+   "method": "lanczos",
+   "psnr_db": 19.63,
+   "ssim": 0.76324,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 4,
+   "method": "replica",
+   "psnr_db": 17.346,
+   "ssim": 0.71636,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 6,
+   "method": "nearest",
+   "psnr_db": 17.584,
+   "ssim": 0.67264,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 6,
+   "method": "bilinear",
+   "psnr_db": 17.994,
+   "ssim": 0.69007,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 6,
+   "method": "bicubic",
+   "psnr_db": 18.121,
+   "ssim": 0.6915,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 6,
+   "method": "lanczos",
+   "psnr_db": 18.139,
+   "ssim": 0.68535,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "code_editor",
+   "factor": 6,
+   "method": "replica",
+   "psnr_db": 16.357,
+   "ssim": 0.64422,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 2,
+   "method": "nearest",
+   "psnr_db": 20.978,
+   "ssim": 0.85836,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 2,
+   "method": "bilinear",
+   "psnr_db": 20.852,
+   "ssim": 0.83509,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 2,
+   "method": "bicubic",
+   "psnr_db": 21.59,
+   "ssim": 0.86379,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 2,
+   "method": "lanczos",
+   "psnr_db": 21.901,
+   "ssim": 0.86801,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 2,
+   "method": "replica",
+   "psnr_db": 19.996,
+   "ssim": 0.85256,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 3,
+   "method": "nearest",
+   "psnr_db": 18.76,
+   "ssim": 0.7455,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 3,
+   "method": "bilinear",
+   "psnr_db": 19.069,
+   "ssim": 0.7445,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 3,
+   "method": "bicubic",
+   "psnr_db": 19.268,
+   "ssim": 0.75681,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 3,
+   "method": "lanczos",
+   "psnr_db": 19.357,
+   "ssim": 0.75336,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 3,
+   "method": "replica",
+   "psnr_db": 18.428,
+   "ssim": 0.75443,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 4,
+   "method": "nearest",
+   "psnr_db": 18.635,
+   "ssim": 0.7109,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 4,
+   "method": "bilinear",
+   "psnr_db": 18.675,
+   "ssim": 0.70606,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 4,
+   "method": "bicubic",
+   "psnr_db": 18.957,
+   "ssim": 0.71726,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 4,
+   "method": "lanczos",
+   "psnr_db": 19.075,
+   "ssim": 0.70733,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 4,
+   "method": "replica",
+   "psnr_db": 18.367,
+   "ssim": 0.73181,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 6,
+   "method": "nearest",
+   "psnr_db": 17.303,
+   "ssim": 0.6007,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 6,
+   "method": "bilinear",
+   "psnr_db": 17.556,
+   "ssim": 0.62709,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 6,
+   "method": "bicubic",
+   "psnr_db": 17.583,
+   "ssim": 0.61872,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 6,
+   "method": "lanczos",
+   "psnr_db": 17.584,
+   "ssim": 0.60272,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "diagonal_edges",
+   "factor": 6,
+   "method": "replica",
+   "psnr_db": 17.186,
+   "ssim": 0.615,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 2,
+   "method": "nearest",
+   "psnr_db": 24.577,
+   "ssim": 0.92772,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 2,
+   "method": "bilinear",
+   "psnr_db": 24.154,
+   "ssim": 0.91197,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 2,
+   "method": "bicubic",
+   "psnr_db": 24.762,
+   "ssim": 0.92254,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 2,
+   "method": "lanczos",
+   "psnr_db": 24.793,
+   "ssim": 0.9177,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 2,
+   "method": "replica",
+   "psnr_db": 22.923,
+   "ssim": 0.91706,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 3,
+   "method": "nearest",
+   "psnr_db": 22.483,
+   "ssim": 0.87964,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 3,
+   "method": "bilinear",
+   "psnr_db": 22.707,
+   "ssim": 0.88344,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 3,
+   "method": "bicubic",
+   "psnr_db": 22.764,
+   "ssim": 0.88123,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 3,
+   "method": "lanczos",
+   "psnr_db": 22.68,
+   "ssim": 0.86847,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 3,
+   "method": "replica",
+   "psnr_db": 21.688,
+   "ssim": 0.87731,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 4,
+   "method": "nearest",
+   "psnr_db": 21.388,
+   "ssim": 0.83658,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 4,
+   "method": "bilinear",
+   "psnr_db": 21.44,
+   "ssim": 0.83495,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 4,
+   "method": "bicubic",
+   "psnr_db": 21.602,
+   "ssim": 0.83701,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 4,
+   "method": "lanczos",
+   "psnr_db": 21.562,
+   "ssim": 0.82325,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 4,
+   "method": "replica",
+   "psnr_db": 20.201,
+   "ssim": 0.82423,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 6,
+   "method": "nearest",
+   "psnr_db": 20.077,
+   "ssim": 0.7701,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 6,
+   "method": "bilinear",
+   "psnr_db": 20.231,
+   "ssim": 0.7843,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 6,
+   "method": "bicubic",
+   "psnr_db": 20.31,
+   "ssim": 0.7806,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 6,
+   "method": "lanczos",
+   "psnr_db": 20.298,
+   "ssim": 0.7687,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "mixed_gradient",
+   "factor": 6,
+   "method": "replica",
+   "psnr_db": 19.135,
+   "ssim": 0.75586,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 2,
+   "method": "nearest",
+   "psnr_db": 13.135,
+   "ssim": 0.67422,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 2,
+   "method": "bilinear",
+   "psnr_db": 13.147,
+   "ssim": 0.67038,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 2,
+   "method": "bicubic",
+   "psnr_db": 13.185,
+   "ssim": 0.67636,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 2,
+   "method": "lanczos",
+   "psnr_db": 13.188,
+   "ssim": 0.67055,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 2,
+   "method": "replica",
+   "psnr_db": 13.06,
+   "ssim": 0.66219,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 3,
+   "method": "nearest",
+   "psnr_db": 13.247,
+   "ssim": 0.68882,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 3,
+   "method": "bilinear",
+   "psnr_db": 12.386,
+   "ssim": 0.5998,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 3,
+   "method": "bicubic",
+   "psnr_db": 12.63,
+   "ssim": 0.61946,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 3,
+   "method": "lanczos",
+   "psnr_db": 12.632,
+   "ssim": 0.60757,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 3,
+   "method": "replica",
+   "psnr_db": 13.086,
+   "ssim": 0.67643,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 4,
+   "method": "nearest",
+   "psnr_db": 12.871,
+   "ssim": 0.62156,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 4,
+   "method": "bilinear",
+   "psnr_db": 12.882,
+   "ssim": 0.60931,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 4,
+   "method": "bicubic",
+   "psnr_db": 12.933,
+   "ssim": 0.60831,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 4,
+   "method": "lanczos",
+   "psnr_db": 12.935,
+   "ssim": 0.59274,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 4,
+   "method": "replica",
+   "psnr_db": 12.641,
+   "ssim": 0.59518,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 6,
+   "method": "nearest",
+   "psnr_db": 11.594,
+   "ssim": 0.52604,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 6,
+   "method": "bilinear",
+   "psnr_db": 12.029,
+   "ssim": 0.52977,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 6,
+   "method": "bicubic",
+   "psnr_db": 12.001,
+   "ssim": 0.50733,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 6,
+   "method": "lanczos",
+   "psnr_db": 12.004,
+   "ssim": 0.4799,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "stripes_nyquist",
+   "factor": 6,
+   "method": "replica",
+   "psnr_db": 11.312,
+   "ssim": 0.50701,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "text_block",
+   "factor": 2,
+   "method": "nearest",
+   "psnr_db": 17.402,
+   "ssim": 0.83776,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 2,
+   "method": "bilinear",
+   "psnr_db": 16.919,
+   "ssim": 0.79442,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 2,
+   "method": "bicubic",
+   "psnr_db": 17.979,
+   "ssim": 0.84069,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 2,
+   "method": "lanczos",
+   "psnr_db": 18.268,
+   "ssim": 0.84448,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 2,
+   "method": "replica",
+   "psnr_db": 14.865,
+   "ssim": 0.77999,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "text_block",
+   "factor": 3,
+   "method": "nearest",
+   "psnr_db": 14.118,
+   "ssim": 0.6152,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 3,
+   "method": "bilinear",
+   "psnr_db": 14.188,
+   "ssim": 0.59439,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 3,
+   "method": "bicubic",
+   "psnr_db": 14.383,
+   "ssim": 0.61297,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 3,
+   "method": "lanczos",
+   "psnr_db": 14.421,
+   "ssim": 0.60972,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 3,
+   "method": "replica",
+   "psnr_db": 13.119,
+   "ssim": 0.58012,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "text_block",
+   "factor": 4,
+   "method": "nearest",
+   "psnr_db": 13.579,
+   "ssim": 0.54333,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 4,
+   "method": "bilinear",
+   "psnr_db": 13.416,
+   "ssim": 0.50526,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 4,
+   "method": "bicubic",
+   "psnr_db": 13.584,
+   "ssim": 0.52188,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 4,
+   "method": "lanczos",
+   "psnr_db": 13.549,
+   "ssim": 0.51029,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 4,
+   "method": "replica",
+   "psnr_db": 12.279,
+   "ssim": 0.48872,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "text_block",
+   "factor": 6,
+   "method": "nearest",
+   "psnr_db": 12.201,
+   "ssim": 0.34599,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 6,
+   "method": "bilinear",
+   "psnr_db": 12.301,
+   "ssim": 0.35367,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 6,
+   "method": "bicubic",
+   "psnr_db": 12.318,
+   "ssim": 0.35183,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 6,
+   "method": "lanczos",
+   "psnr_db": 12.273,
+   "ssim": 0.34276,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "text_block",
+   "factor": 6,
+   "method": "replica",
+   "psnr_db": 11.391,
+   "ssim": 0.29585,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 2,
+   "method": "nearest",
+   "psnr_db": 23.512,
+   "ssim": 0.87935,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 2,
+   "method": "bilinear",
+   "psnr_db": 23.39,
+   "ssim": 0.86222,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 2,
+   "method": "bicubic",
+   "psnr_db": 23.855,
+   "ssim": 0.87741,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 2,
+   "method": "lanczos",
+   "psnr_db": 23.906,
+   "ssim": 0.8734,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 2,
+   "method": "replica",
+   "psnr_db": 22.018,
+   "ssim": 0.86532,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 3,
+   "method": "nearest",
+   "psnr_db": 21.597,
+   "ssim": 0.7853,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 3,
+   "method": "bilinear",
+   "psnr_db": 21.754,
+   "ssim": 0.78778,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 3,
+   "method": "bicubic",
+   "psnr_db": 21.872,
+   "ssim": 0.79174,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 3,
+   "method": "lanczos",
+   "psnr_db": 21.837,
+   "ssim": 0.78456,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 3,
+   "method": "replica",
+   "psnr_db": 20.462,
+   "ssim": 0.76174,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 4,
+   "method": "nearest",
+   "psnr_db": 21.359,
+   "ssim": 0.77598,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 4,
+   "method": "bilinear",
+   "psnr_db": 21.439,
+   "ssim": 0.76994,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 4,
+   "method": "bicubic",
+   "psnr_db": 21.652,
+   "ssim": 0.77341,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 4,
+   "method": "lanczos",
+   "psnr_db": 21.644,
+   "ssim": 0.7595,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 4,
+   "method": "replica",
+   "psnr_db": 20.167,
+   "ssim": 0.75139,
+   "kind": "replica-approx"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 6,
+   "method": "nearest",
+   "psnr_db": 18.787,
+   "ssim": 0.65755,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 6,
+   "method": "bilinear",
+   "psnr_db": 19.296,
+   "ssim": 0.67949,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 6,
+   "method": "bicubic",
+   "psnr_db": 19.382,
+   "ssim": 0.67888,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 6,
+   "method": "lanczos",
+   "psnr_db": 19.4,
+   "ssim": 0.66844,
+   "kind": "baseline-pillow"
+  },
+  {
+   "scene": "ui_window",
+   "factor": 6,
+   "method": "replica",
+   "psnr_db": 17.79,
+   "ssim": 0.63019,
+   "kind": "replica-approx"
+  }
+ ],
+ "pop": [
+  {
+   "scene": "code_editor",
+   "method": "nearest",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.803
+  },
+  {
+   "scene": "code_editor",
+   "method": "nearest",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 1.151
+  },
+  {
+   "scene": "code_editor",
+   "method": "nearest",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.662
+  },
+  {
+   "scene": "code_editor",
+   "method": "nearest",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.646
+  },
+  {
+   "scene": "code_editor",
+   "method": "bilinear",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.756
+  },
+  {
+   "scene": "code_editor",
+   "method": "bilinear",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 0.618
+  },
+  {
+   "scene": "code_editor",
+   "method": "bilinear",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.599
+  },
+  {
+   "scene": "code_editor",
+   "method": "bilinear",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.609
+  },
+  {
+   "scene": "code_editor",
+   "method": "lanczos",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.539
+  },
+  {
+   "scene": "code_editor",
+   "method": "lanczos",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 0.643
+  },
+  {
+   "scene": "code_editor",
+   "method": "lanczos",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.358
+  },
+  {
+   "scene": "code_editor",
+   "method": "lanczos",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.4
+  },
+  {
+   "scene": "code_editor",
+   "method": "replica",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 2.544
+  },
+  {
+   "scene": "code_editor",
+   "method": "replica",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 2.996
+  },
+  {
+   "scene": "code_editor",
+   "method": "replica",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 2.556
+  },
+  {
+   "scene": "code_editor",
+   "method": "replica",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 2.496
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "nearest",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.663
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "nearest",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 1.017
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "nearest",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.607
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "nearest",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.723
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "bilinear",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.633
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "bilinear",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 0.496
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "bilinear",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.522
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "bilinear",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.552
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "lanczos",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.531
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "lanczos",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 0.634
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "lanczos",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.408
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "lanczos",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.459
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "replica",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 2.923
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "replica",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 2.986
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "replica",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 2.685
+  },
+  {
+   "scene": "diagonal_edges",
+   "method": "replica",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 2.645
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "nearest",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.543
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "nearest",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 0.926
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "nearest",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.468
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "nearest",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.619
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "bilinear",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.514
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "bilinear",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 0.402
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "bilinear",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.533
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "bilinear",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.627
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "lanczos",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.467
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "lanczos",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 0.543
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "lanczos",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.317
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "lanczos",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.378
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "replica",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 1.668
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "replica",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 2.066
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "replica",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 1.707
+  },
+  {
+   "scene": "mixed_gradient",
+   "method": "replica",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 1.77
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "nearest",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.886
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "nearest",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 1.242
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "nearest",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.682
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "nearest",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 1.381
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "bilinear",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.965
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "bilinear",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 0.817
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "bilinear",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.594
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "bilinear",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.853
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "lanczos",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.713
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "lanczos",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 0.769
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "lanczos",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.4
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "lanczos",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.603
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "replica",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 2.085
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "replica",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 2.403
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "replica",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 2.218
+  },
+  {
+   "scene": "stripes_nyquist",
+   "method": "replica",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 2.662
+  },
+  {
+   "scene": "text_block",
+   "method": "nearest",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 1.578
+  },
+  {
+   "scene": "text_block",
+   "method": "nearest",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 2.232
+  },
+  {
+   "scene": "text_block",
+   "method": "nearest",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 1.351
+  },
+  {
+   "scene": "text_block",
+   "method": "nearest",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 1.665
+  },
+  {
+   "scene": "text_block",
+   "method": "bilinear",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 1.611
+  },
+  {
+   "scene": "text_block",
+   "method": "bilinear",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 1.254
+  },
+  {
+   "scene": "text_block",
+   "method": "bilinear",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 1.129
+  },
+  {
+   "scene": "text_block",
+   "method": "bilinear",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 1.287
+  },
+  {
+   "scene": "text_block",
+   "method": "lanczos",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.993
+  },
+  {
+   "scene": "text_block",
+   "method": "lanczos",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 1.23
+  },
+  {
+   "scene": "text_block",
+   "method": "lanczos",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.603
+  },
+  {
+   "scene": "text_block",
+   "method": "lanczos",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.736
+  },
+  {
+   "scene": "text_block",
+   "method": "replica",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 6.319
+  },
+  {
+   "scene": "text_block",
+   "method": "replica",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 7.007
+  },
+  {
+   "scene": "text_block",
+   "method": "replica",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 7.057
+  },
+  {
+   "scene": "text_block",
+   "method": "replica",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 6.661
+  },
+  {
+   "scene": "ui_window",
+   "method": "nearest",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.597
+  },
+  {
+   "scene": "ui_window",
+   "method": "nearest",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 0.867
+  },
+  {
+   "scene": "ui_window",
+   "method": "nearest",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.432
+  },
+  {
+   "scene": "ui_window",
+   "method": "nearest",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.796
+  },
+  {
+   "scene": "ui_window",
+   "method": "bilinear",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.825
+  },
+  {
+   "scene": "ui_window",
+   "method": "bilinear",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 0.581
+  },
+  {
+   "scene": "ui_window",
+   "method": "bilinear",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.447
+  },
+  {
+   "scene": "ui_window",
+   "method": "bilinear",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.638
+  },
+  {
+   "scene": "ui_window",
+   "method": "lanczos",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 0.603
+  },
+  {
+   "scene": "ui_window",
+   "method": "lanczos",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 0.646
+  },
+  {
+   "scene": "ui_window",
+   "method": "lanczos",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 0.37
+  },
+  {
+   "scene": "ui_window",
+   "method": "lanczos",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 0.458
+  },
+  {
+   "scene": "ui_window",
+   "method": "replica",
+   "boundary": "ceil_2_3",
+   "mean_abs_delta_255": 1.75
+  },
+  {
+   "scene": "ui_window",
+   "method": "replica",
+   "boundary": "geom_2_3",
+   "mean_abs_delta_255": 2.045
+  },
+  {
+   "scene": "ui_window",
+   "method": "replica",
+   "boundary": "ceil_3_4",
+   "mean_abs_delta_255": 1.841
+  },
+  {
+   "scene": "ui_window",
+   "method": "replica",
+   "boundary": "geom_3_4",
+   "mean_abs_delta_255": 2.107
+  }
+ ]
+}
