@@ -69,7 +69,12 @@ private enum A1Sharp {
     #expect(Upscaler.factor(forMagnification: 3.2, maxFactor: 8) == 4)
     #expect(Upscaler.factor(forMagnification: 7.9, maxFactor: 8) == 8)
     #expect(Upscaler.factor(forMagnification: 9, maxFactor: 4) == 4, "cap ignored")
-    #expect(Upscaler.factor(forMagnification: .nan, maxFactor: 8) == 8, "NaN must not make a fake rung")
+    // Contract change (A06 elite upscaler, ratified at integration): NaN now
+    // resolves to the cheapest real rung instead of the top rung — corrupt
+    // magnification must not manufacture a fake 8x rung. The engagement path
+    // still refuses non-finite outright (boundedFactor/blend). Pinned in
+    // UpscalerEliteTests.upscalerEliteHostileFactorResolution.
+    #expect(Upscaler.factor(forMagnification: .nan, maxFactor: 8) == 2, "NaN must not make a fake rung")
     #expect(Upscaler.factor(forMagnification: -4, maxFactor: 8) == 2, "negative must clamp to real rung")
     var params = UpscaleParams()
     #expect(Upscaler.blend(forMagnification: 1.0, params) == 0, "blend below 1:1")
