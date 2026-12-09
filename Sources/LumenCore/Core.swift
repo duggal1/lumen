@@ -15,13 +15,21 @@ public func smoothstep(_ x: Double) -> Double { let t = clamp(x, 0, 1); return t
 // centre is only C0, which shows up as a jerk when the clamp engages.
 
 /// How far the centre may travel from the middle of the source at `lz`.
-public func panMargin(logScale lz: Double) -> Double { 0.5 - 0.5 / exp(max(lz, 0)) }
+/// Hostile inputs stay finite (A15 brutal battery): NaN log-scale has no
+/// honest magnification, so it resolves to a zero margin (centre only);
+/// +inf is past every scale, so the full half-range applies.
+public func panMargin(logScale lz: Double) -> Double {
+    guard lz.isFinite else { return lz == .infinity ? 0.5 : 0 }
+    return 0.5 - 0.5 / exp(max(lz, 0))
+}
 
 /// The pan coordinate (-1...1) of a centre at a given log-scale.
+/// A non-finite centre component has no honest position and resolves to
+/// the middle (0) instead of propagating NaN into the camera track.
 public func panPosition(center: SIMD2<Double>, logScale lz: Double) -> SIMD2<Double> {
     let m = max(panMargin(logScale: lz), 1e-8)
-    let o = (center - SIMD2<Double>(repeating: 0.5)) / m
-    return SIMD2(clamp(o.x, -1, 1), clamp(o.y, -1, 1))
+    func axis(_ c: Double) -> Double { c.isFinite ? clamp((c - 0.5) / m, -1, 1) : 0 }
+    return SIMD2(axis(center.x), axis(center.y))
 }
 
 /// Exact critically damped step, stable at any dt. Pure function.
