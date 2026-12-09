@@ -35,8 +35,8 @@ import LumenRender
         return url
     }
 
-    private static func expectStageFailure(_ body: () throws -> Void,
-                                           stage: ExportStage, reason: ExportFailureReason) {
+    private func expectStageFailure(_ body: () throws -> Void,
+                                    stage: ExportStage, reason: ExportFailureReason) {
         do {
             try body()
             Issue.record("expected ExportStageFailure(stage: \(stage.rawValue), reason: \(reason.rawValue)), but nothing was thrown")
@@ -323,7 +323,7 @@ import LumenRender
         guard let provider = CGDataProvider(data: Data(rgba) as CFData),
               let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
                                   bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue,
+                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
                                   provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
         else { throw ExportError.writer("test gif image") }
         for i in 0..<frames {
