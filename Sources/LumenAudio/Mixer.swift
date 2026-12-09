@@ -2,6 +2,7 @@ import Foundation
 import Accelerate
 import AVFoundation
 import CryptoKit
+import os
 import LumenCore
 import LumenProject
 import LumenDirector
@@ -70,6 +71,229 @@ public enum AudioRange: Sendable, Equatable {
     public var seconds: Double? {
         if case .prefix(let s) = self { return s }
         return nil
+    }
+}
+
+/// Mouse-button sound themes (plan §9.3, Track 8). Three user-selectable
+/// themes rendered from real Sound-Library CC0 files. Every mapped file is a
+/// Kenney CC0 1.0 recording per the Sound-Library collection manifest
+/// (`mouse-down` ← mouseclick1, `mouse-up` ← mouserelease1, `click-soft-contact`
+/// ← click1, `click-light` ← click4, `drop-snap` ← drop_003, `drop-soft` ←
+/// drop_001); the preview-only Mechvibes mouse packs in Sound-Library are NOT
+/// used. Bundled copies land under `Resources/Sounds/clicks/` with manifest
+/// rows via Track 7 — this lane resolves exactly those paths and never
+/// substitutes another recording for a missing one (plan §10).
+///
+/// Deterministic timeline-render semantics: mouse sounds exist only inside
+/// the offline mix (`AudioMixer.mix` / `previewWindow` renders of the derived
+/// cue list). Scrubbing, seeking, or moving the playhead never triggers a
+/// sound; the only live playback is the settings panel's explicit audition
+/// button, which does not touch the transport. Preview and export share this
+/// lane, so what is heard in preview is bit-identical to what exports.
+public enum MouseSoundTheme: String, Codable, CaseIterable, Sendable {
+    case recorded, soft, off
+
+    public var title: String {
+        switch self {
+        case .recorded: return "Recorded"
+        case .soft: return "Soft"
+        case .off: return "Off"
+        }
+    }
+
+    /// Bundled path (relative to the Sounds root) for one event kind, or nil
+    /// when the theme has no recording for it. `.off` never maps to a file.
+    public func fileName(for kind: MouseSoundEventKind) -> String? {
+        switch (self, kind) {
+        case (.recorded, .click): return "clicks/mouse-down.wav"
+        case (.recorded, .release): return "clicks/mouse-up.wav"
+        case (.recorded, .dragRelease): return "clicks/drop-snap.wav"
+        case (.soft, .click): return "clicks/click-soft-contact.wav"
+        case (.soft, .release): return "clicks/click-light.wav"
+        case (.soft, .dragRelease): return "clicks/drop-soft.wav"
+        case (.off, _): return nil
+        }
+    }
+}
+
+/// Distinct mouse events with distinct real recordings. The derived cue list
+/// emits only `.click` today (Director `CursorPipeline` records button-down);
+/// `.release` / `.dragRelease` are rendered when a cue exists and are never
+/// fabricated by pairing clicks. Wheel is deliberately absent: the only CC0
+/// wheel takes are ~0.97 s multi-detent sequences (measured by
+/// Tools/mouse-sound-harness), not single-detent ticks.
+public enum MouseSoundEventKind: String, Sendable, CaseIterable {
+    case click, release, dragRelease
+}
+
+public struct MouseSoundCue: Sendable, Equatable {
+    /// Output-timeline seconds, placed sample-accurately like key cues.
+    public var t: Double
+    public var kind: MouseSoundEventKind
+    /// Per-cue gain from derivation (historically `AudioPlan.clickGainDb`).
+    public var gainDb: Double
+    public init(t: Double, kind: MouseSoundEventKind, gainDb: Double) {
+        self.t = t; self.kind = kind; self.gainDb = gainDb
+    }
+}
+
+/// Per-theme mouse settings. Gains are stored per theme so switching themes
+/// never loses the other theme's level. Bounds match the existing click
+/// volume slider (-36...+6 dB). Non-finite stored values resolve to the
+/// documented domain default for that theme — an explicit, tested default
+/// (plan §10.3), never a silent substitution of another file.
+public struct MouseSoundSettings: Codable, Sendable, Equatable {
+    public var theme: MouseSoundTheme = .recorded
+    public var recordedGainDb: Double = MouseSoundSettings.defaultRecordedGainDb
+    public var softGainDb: Double = MouseSoundSettings.defaultSoftGainDb
+
+    public static let defaultRecordedGainDb = -12.0
+    public static let defaultSoftGainDb = -16.0
+    public static let gainRangeDb: ClosedRange<Double> = -36...6
+
+    public init(theme: MouseSoundTheme = .recorded,
+                recordedGainDb: Double = MouseSoundSettings.defaultRecordedGainDb,
+                softGainDb: Double = MouseSoundSettings.defaultSoftGainDb) {
+        self.theme = theme; self.recordedGainDb = recordedGainDb; self.softGainDb = softGainDb
+    }
+
+    private enum CodingKeys: String, CodingKey { case theme, recordedGainDb, softGainDb }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        theme = try c.decodeIfPresent(MouseSoundTheme.self, forKey: .theme) ?? .recorded
+        recordedGainDb = try c.decodeIfPresent(Double.self, forKey: .recordedGainDb) ?? Self.defaultRecordedGainDb
+        softGainDb = try c.decodeIfPresent(Double.self, forKey: .softGainDb) ?? Self.defaultSoftGainDb
+    }
+
+    public var isEnabled: Bool { theme != .off }
+
+    /// Effective clamped gain for a theme, or nil for `.off`.
+    public func gainDb(for theme: MouseSoundTheme) -> Double? {
+        switch theme {
+        case .off: return nil
+        case .recorded: return Self.clamped(recordedGainDb, fallback: Self.defaultRecordedGainDb)
+        case .soft: return Self.clamped(softGainDb, fallback: Self.defaultSoftGainDb)
+        }
+    }
+
+    public mutating func setGainDb(_ db: Double, for theme: MouseSoundTheme) {
+        guard db.isFinite else { return }
+        let value = min(max(db, Self.gainRangeDb.lowerBound), Self.gainRangeDb.upperBound)
+        switch theme {
+        case .recorded: recordedGainDb = value
+        case .soft: softGainDb = value
+        case .off: break // Off has no lane and therefore no gain to store.
+        }
+    }
+
+    static func clamped(_ db: Double, fallback: Double) -> Double {
+        db.isFinite ? min(max(db, gainRangeDb.lowerBound), gainRangeDb.upperBound) : fallback
+    }
+}
+
+/// One take per (theme, kind), loaded once and shared by mix and preview.
+/// A missing bundled file leaves that slot empty and logs a fault: the lane
+/// renders silence for the slot instead of substituting another recording.
+public struct MouseSoundLibrary: Sendable {
+    public var takes: [MouseSoundTheme: [MouseSoundEventKind: KeyTake]] = [:]
+    public init() {}
+
+    public func take(_ theme: MouseSoundTheme, _ kind: MouseSoundEventKind) -> KeyTake? {
+        takes[theme]?[kind]
+    }
+
+    public var identity: String {
+        var hash = SHA256()
+        for theme in MouseSoundTheme.allCases {
+            for kind in MouseSoundEventKind.allCases {
+                guard let take = take(theme, kind) else { continue }
+                hash.update(data: Data("\(theme.rawValue)|\(kind.rawValue)|\(take.id)|\(take.samples.count)".utf8))
+                take.samples.withUnsafeBytes { hash.update(bufferPointer: $0) }
+            }
+        }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    public static func load(root: URL? = nil) -> MouseSoundLibrary {
+        var library = MouseSoundLibrary()
+        let logger = Logger(subsystem: "com.lumen.studio", category: "audio")
+        for theme in MouseSoundTheme.allCases where theme != .off {
+            for kind in MouseSoundEventKind.allCases {
+                guard let name = theme.fileName(for: kind) else { continue }
+                let url = root.map { $0.appendingPathComponent(name) } ?? BundledAudioAssets.sound(named: name)
+                guard let url, let pcm = try? AudioIO.readMono(url), !pcm.isEmpty,
+                      pcm.allSatisfy(\.isFinite) else {
+                    logger.fault("Mouse sound theme file missing or unreadable: \(name, privacy: .public)")
+                    continue
+                }
+                library.takes[theme, default: [:]][kind] = KeyTake(id: name, samples: pcm)
+            }
+        }
+        return library
+    }
+}
+
+public enum MouseSoundLibraryCache {
+    public static let shared = MouseSoundLibrary.load()
+    public static let identity = shared.identity
+}
+
+/// Offline mouse-lane renderer. Sample-accurate placement, no variation
+/// jitter (one take per slot, so repeats are bit-identical), cues sorted by
+/// (time, kind) so input order never changes the result, and the shared
+/// lookahead bus limiter so dense click bursts cannot clip. Ducking law
+/// (plan §9.4): the lane sums under voice/system/music and passes through
+/// the same master stage (-1 dBTP) as every other lane — no sidechain.
+public enum MouseSoundEngine {
+    public static func render(cues: [MouseSoundCue], library: MouseSoundLibrary,
+                              settings: MouseSoundSettings, frames: Int, startFrame: Int64 = 0,
+                              limiterCeiling: Float = 0.89) -> StereoBuffer {
+        guard frames > 0 else { return StereoBuffer(l: [], r: []) }
+        let zeros = StereoBuffer(l: [Float](repeating: 0, count: frames),
+                                 r: [Float](repeating: 0, count: frames))
+        guard settings.isEnabled, let themeGain = settings.gainDb(for: settings.theme) else { return zeros }
+        // Mirror KeySoundEngine: a preview window gets a small limiter
+        // warm-up so seek-window renders match the full mix at the boundary.
+        let prefix = Int(min(max(startFrame, 0), 48_000))
+        let suffix = prefix > 0 ? 144 : 0
+        let renderStart = startFrame - Int64(prefix)
+        guard frames <= Int.max - prefix - suffix else { return zeros }
+        let total = frames + prefix + suffix
+        var left = [Float](repeating: 0, count: total)
+        var right = [Float](repeating: 0, count: total)
+        func gain(_ db: Double) -> Float {
+            guard db.isFinite else { return 0 }
+            return Float(pow(10, min(max(db, -96), 24) / 20))
+        }
+        let logger = Logger(subsystem: "com.lumen.studio", category: "audio")
+        var missingKinds = Set<MouseSoundEventKind>()
+        let ordered = cues.sorted { ($0.t, $0.kind.rawValue) < ($1.t, $1.kind.rawValue) }
+        for cue in ordered {
+            guard cue.t.isFinite, cue.gainDb.isFinite else { continue }
+            guard let take = library.take(settings.theme, cue.kind) else {
+                missingKinds.insert(cue.kind); continue
+            }
+            let relative = cue.t * AudioIO.fs - Double(renderStart)
+            guard relative.isFinite, relative >= -Double(take.samples.count), relative < Double(total) else { continue }
+            let start = Int(relative.rounded())
+            let first = max(0, -start), end = min(take.samples.count, total - start)
+            guard first < end else { continue }
+            let amplitude = gain(cue.gainDb + themeGain)
+            for k in first..<end where take.samples[k].isFinite {
+                let v = take.samples[k] * amplitude
+                left[start + k] += v
+                right[start + k] += v
+            }
+        }
+        for kind in missingKinds.sorted(by: { $0.rawValue < $1.rawValue }) {
+            logger.fault("Mouse sound slot silent, no bundled take: theme=\(settings.theme.rawValue, privacy: .public) kind=\(kind.rawValue, privacy: .public)")
+        }
+        BusLimiter(ceiling: limiterCeiling).process(left: &left, right: &right)
+        if prefix > 0 {
+            return StereoBuffer(l: Array(left[prefix..<(prefix + frames)]),
+                                r: Array(right[prefix..<(prefix + frames)]))
+        }
+        return StereoBuffer(l: left, r: right)
     }
 }
 
@@ -210,6 +434,25 @@ public final class AudioMixer: @unchecked Sendable {
             voice.removeAll()
             state.unlock()
         }
+    }
+
+    // Mouse lane (plan §9.3): theme settings live on the mixer until the
+    // AudioPlan persistence patch lands (orchestrator-owned Models.swift);
+    // the library override mirrors `denoiser` as a rendering/test seam.
+    private var customMouseSoundSettings: MouseSoundSettings?
+    public var mouseSoundSettings: MouseSoundSettings {
+        get { state.lock(); defer { state.unlock() }; return customMouseSoundSettings ?? MouseSoundSettings() }
+        set { state.lock(); customMouseSoundSettings = newValue; state.unlock() }
+    }
+
+    private var customMouseSoundLibrary: MouseSoundLibrary?
+    public var mouseSoundLibrary: MouseSoundLibrary? {
+        get { state.lock(); defer { state.unlock() }; return customMouseSoundLibrary }
+        set { state.lock(); customMouseSoundLibrary = newValue; state.unlock() }
+    }
+
+    func resolvedMouseLibrary() -> MouseSoundLibrary {
+        mouseSoundLibrary ?? MouseSoundLibraryCache.shared
     }
 
     private var defaultDenoiser: any Denoiser { TrainedVoiceDenoiser(strength: 1) }
@@ -731,22 +974,32 @@ public final class AudioMixer: @unchecked Sendable {
         // Real recorded CC0 one-shots, routed with per-class round-robin and a
         // bus limiter. Replaces the old single-file-per-key Mechvibes path and
         // the old click mp3s; key releases carry their own recorded timestamps.
+        // Mouse clicks render on their own theme lane below (plan §9.3):
+        // the derived list emits button-down as `.click` only, so release and
+        // drag-release slots stay silent until Director emits those cues.
+        let mouse = mouseSoundSettings
         let activeCues = d.cues.filter { cue in
             switch cue.kind {
             case .key, .keyUp: return a.soundEffectsEnabled && a.keySounds
-            case .click: return a.soundEffectsEnabled && a.clickSounds
+            case .click: return a.soundEffectsEnabled && a.clickSounds && mouse.isEnabled
             case .whooshIn, .whooshOut: return false
             }
         }
+        let keyCues = activeCues.filter { $0.kind == .key || $0.kind == .keyUp }
+        let clickCues = activeCues.filter { $0.kind == .click }
         // An offline mix must not emit real-time UI feedback for every cue.
-        if !activeCues.isEmpty {
+        if !keyCues.isEmpty {
             var settings = KeyMixSettings()
             settings.keyLevelDb = a.typingLevelDb - 5   // one gain stage; preserve default headroom
-            settings.clickLevelDb = a.sfxGainDb
-            settings.clickTone = a.clickTone
             var router = KeyVariationRouter()
-            let sfx = KeySoundEngine.render(cues: activeCues, library: KeySoundLibraryCache.shared,
+            let sfx = KeySoundEngine.render(cues: keyCues, library: KeySoundLibraryCache.shared,
                                             router: &router, settings: settings, frames: n)
+            for i in 0..<n { L[i] += sfx.l[i]; R[i] += sfx.r[i] }
+        }
+        if !clickCues.isEmpty {
+            let mapped = clickCues.map { MouseSoundCue(t: $0.t, kind: .click, gainDb: $0.gainDb) }
+            let sfx = MouseSoundEngine.render(cues: mapped, library: resolvedMouseLibrary(),
+                                              settings: mouse, frames: n)
             for i in 0..<n { L[i] += sfx.l[i]; R[i] += sfx.r[i] }
         }
         guard cancelled?() != true else { return nil }
@@ -759,22 +1012,33 @@ public final class AudioMixer: @unchecked Sendable {
                             cancelled: (@Sendable () -> Bool)? = nil) {
         let a = tl.audio
         guard a.soundEffectsEnabled, cancelled?() != true, let cues = tl.derived?.cues else { return }
+        let mouse = mouseSoundSettings
         let active = cues.filter { cue in
             guard cue.t.isFinite else { return false }
             switch cue.kind {
             case .key, .keyUp: return a.keySounds
-            case .click: return a.clickSounds
+            case .click: return a.clickSounds && mouse.isEnabled
             case .whooshIn, .whooshOut: return false
             }
         }
-        var settings = KeyMixSettings()
-        settings.keyLevelDb = a.typingLevelDb - 5
-        settings.clickLevelDb = a.sfxGainDb
-        settings.clickTone = a.clickTone
-        var router = KeyVariationRouter()
-        let sfx = KeySoundEngine.render(cues: active, library: KeySoundLibraryCache.shared,
-                                        router: &router, settings: settings, frames: left.count, startFrame: startFrame)
-        for i in left.indices { left[i] += sfx.l[i]; right[i] += sfx.r[i] }
+        let keyCues = active.filter { $0.kind == .key || $0.kind == .keyUp }
+        let clickCues = active.filter { $0.kind == .click }
+        if !keyCues.isEmpty {
+            var settings = KeyMixSettings()
+            settings.keyLevelDb = a.typingLevelDb - 5
+            var router = KeyVariationRouter()
+            let sfx = KeySoundEngine.render(cues: keyCues, library: KeySoundLibraryCache.shared,
+                                            router: &router, settings: settings, frames: left.count, startFrame: startFrame)
+            for i in left.indices { left[i] += sfx.l[i]; right[i] += sfx.r[i] }
+        }
+        // Same deterministic lane as the full mix: preview windows render the
+        // mouse lane from cues, never from scrub/playhead events (plan §9.3).
+        if !clickCues.isEmpty {
+            let mapped = clickCues.map { MouseSoundCue(t: $0.t, kind: .click, gainDb: $0.gainDb) }
+            let sfx = MouseSoundEngine.render(cues: mapped, library: resolvedMouseLibrary(),
+                                              settings: mouse, frames: left.count, startFrame: startFrame)
+            for i in left.indices { left[i] += sfx.l[i]; right[i] += sfx.r[i] }
+        }
     }
 
     /// Bounded program for any seek position, while the canonical
@@ -962,6 +1226,8 @@ public final class AudioMixer: @unchecked Sendable {
         var hash = SHA256()
         hash.update(data: Data((ProcessedVoiceCache.mixRevision + "|\(n)|\(customDenoiser == nil ? DeepFilterNet.cacheIdentity : "custom")").utf8))
         hash.update(data: Data(KeySoundLibraryCache.identity.utf8))
+        hash.update(data: Data(resolvedMouseLibrary().identity.utf8))
+        if let d = try? encoder.encode(mouseSoundSettings) { hash.update(data: d) }
         if let d = try? encoder.encode(tl.audio) { hash.update(data: d) }
         if let d = try? encoder.encode(tl.timeMap) { hash.update(data: d) }
         for clip in tl.clips {

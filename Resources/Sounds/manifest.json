@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "sampleRate": 48000,
   "masteringPolicy": "static-gain-transient-preserved",
   "targetPeakDb": -6,
@@ -2243,6 +2243,3223 @@
         "gainDb": 2.244,
         "sampleRate": 48000
       }
+    }
+  ],
+  "keyboardMap": {
+    "description": "Physical-key sound map: macOS virtual keycode -> recorded Sound-Library strike. Down always present; up is a real class-pool release only for class-fallback keys, otherwise documented single-strike.",
+    "sourceLibrary": {
+      "name": "Sound-Library (Tunnel)",
+      "collectionPath": "~/side-projects/Sound-Library/public/sounds/collection",
+      "collectionManifest": "public/sounds/collection/manifest.json",
+      "credits": "licenses/sound-collection.md",
+      "checkoutHeadAtCopy": "fc2672d0975f985e6e6ad4502afdf08f1c1138a1"
+    },
+    "masteringPolicy": "As published by Sound-Library: 48 kHz mono PCM16, trimmed, conservatively levelled, 85 Hz high-pass on keyboard recordings (see licenses/sound-collection.md). Files copied verbatim; per-file peakDb measured at copy time.",
+    "macCodeTable": "Sources/LumenAudio/TypingPacks.swift TypingPackLoader.macToMechvibes (104 codes) plus Fn=63 (no W3C code).",
+    "counts": {
+      "entries": 105,
+      "recordedSingleStrike": 61,
+      "classFallback": 44
+    },
+    "entries": [
+      {
+        "macKeyCode": 0,
+        "w3cCode": "KeyA",
+        "key": "a",
+        "slug": "key-a",
+        "name": "A key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-a.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4560,
+          "durationSeconds": 0.095,
+          "peakDb": -9.28,
+          "sha256": "3b1b33ee40ae492008dc27f4172fafb9464cf15547a88b28bb4bb8728e8a3209",
+          "bytes": 9164
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-007.wav (48 kHz mono frames 45072\u201349632)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 1,
+        "w3cCode": "KeyS",
+        "key": "s",
+        "slug": "key-s",
+        "name": "S key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-s.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4176,
+          "durationSeconds": 0.087,
+          "peakDb": -10.339,
+          "sha256": "43b935e58fba91279ab6c7c82d70dad39d1dbadd2796437490c1e7cc4010d128",
+          "bytes": 8396
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-007.wav (48 kHz mono frames 79824\u201384384)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 2,
+        "w3cCode": "KeyD",
+        "key": "d",
+        "slug": "key-d",
+        "name": "D key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-d.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4368,
+          "durationSeconds": 0.091,
+          "peakDb": -10.201,
+          "sha256": "c768aecd930dc4244c2041152b719f615f8c88dba018f802bf422e5c501112d2",
+          "bytes": 8780
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-007.wav (48 kHz mono frames 87024\u201391584)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 3,
+        "w3cCode": "KeyF",
+        "key": "f",
+        "slug": "key-f",
+        "name": "F key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-f.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4368,
+          "durationSeconds": 0.091,
+          "peakDb": -9.581,
+          "sha256": "c1c52df23b1f130c51a33bebdb435e662dcf2591915c2fa40d32452205200d0d",
+          "bytes": 8780
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-008.wav (48 kHz mono frames 29328\u201333888)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 4,
+        "w3cCode": "KeyH",
+        "key": "h",
+        "slug": "key-h",
+        "name": "H key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-h.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6288,
+          "durationSeconds": 0.131,
+          "peakDb": -9.952,
+          "sha256": "31752f1783f262d01b5384d3a72f0a9b84d5f6ab5bfc687e04756393583d93cb",
+          "bytes": 12620
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-032.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 5,
+        "w3cCode": "KeyG",
+        "key": "g",
+        "slug": "key-g",
+        "name": "G key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-g.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 8400,
+          "durationSeconds": 0.175,
+          "peakDb": -9.931,
+          "sha256": "6e2909971748ff9e0ae8bffb32acea7503bc3448464559fcadb5501ed9891465",
+          "bytes": 16844
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-008.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 6,
+        "w3cCode": "KeyZ",
+        "key": "z",
+        "slug": "key-z",
+        "name": "Z key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-z.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6192,
+          "durationSeconds": 0.129,
+          "peakDb": -10.155,
+          "sha256": "d925832e8e8a0ac375dc671ba8d551f1b7ff7e609f3fbb541c982d5dc6dbd634",
+          "bytes": 12428
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-003.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 7,
+        "w3cCode": "KeyX",
+        "key": "x",
+        "slug": "key-x",
+        "name": "X key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-x.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 7152,
+          "durationSeconds": 0.149,
+          "peakDb": -10.207,
+          "sha256": "ca9452f3fe8c21edddb3a66dfef6a2c88f5824454817a41fc2fe46974fea92c9",
+          "bytes": 14348
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-031.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 8,
+        "w3cCode": "KeyC",
+        "key": "c",
+        "slug": "key-c",
+        "name": "C key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-c.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 5712,
+          "durationSeconds": 0.119,
+          "peakDb": -10.288,
+          "sha256": "f074b42927d2d6c43cf0262b23d272a941b005f43177143caa211710869495a7",
+          "bytes": 11468
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-025.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 9,
+        "w3cCode": "KeyV",
+        "key": "v",
+        "slug": "key-v",
+        "name": "V key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-v.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6480,
+          "durationSeconds": 0.135,
+          "peakDb": -10.345,
+          "sha256": "b639b370e02fce6a52d7f178363c966132346f8613d4a8c7bddfd99c04ef7208",
+          "bytes": 13004
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-023.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 11,
+        "w3cCode": "KeyB",
+        "key": "b",
+        "slug": "key-b",
+        "name": "B key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-b.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6288,
+          "durationSeconds": 0.131,
+          "peakDb": -10.404,
+          "sha256": "2d3efaa43bf033f24ee8e4e02a8ca7aadc66d885c8463799191ee506accbedd1",
+          "bytes": 12620
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-018.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 12,
+        "w3cCode": "KeyQ",
+        "key": "q",
+        "slug": "key-q",
+        "name": "Q key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-q.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 2448,
+          "durationSeconds": 0.051,
+          "peakDb": -9.106,
+          "sha256": "135f998d16e6e540295fd0fe9a26fa997bb519417f227ac1b12ee6bfa9b318cc",
+          "bytes": 4940
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-004.wav (48 kHz mono frames 31536\u201336096)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 13,
+        "w3cCode": "KeyW",
+        "key": "w",
+        "slug": "key-w",
+        "name": "W key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-w.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 2544,
+          "durationSeconds": 0.053,
+          "peakDb": -11.175,
+          "sha256": "1216498fc9495eea15e3ef994c2a31611cff5647cea8fa3a3a5b6839cac20206",
+          "bytes": 5132
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-004.wav (48 kHz mono frames 37584\u201342144)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 14,
+        "w3cCode": "KeyE",
+        "key": "e",
+        "slug": "key-e",
+        "name": "E key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-e.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4080,
+          "durationSeconds": 0.085,
+          "peakDb": -10.805,
+          "sha256": "dae1f24e2e3ee9b2d41fa8c40e942bf1e60512f24542e9b4588df57018808cdd",
+          "bytes": 8204
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-004.wav (48 kHz mono frames 43056\u201347616)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 15,
+        "w3cCode": "KeyR",
+        "key": "r",
+        "slug": "key-r",
+        "name": "R key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-r.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4368,
+          "durationSeconds": 0.091,
+          "peakDb": -11.028,
+          "sha256": "700fa6b58e5765dec7d9518a761b9d403d8a9dcc8923f731a00d89bcc088a2f3",
+          "bytes": 8780
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-005.wav (48 kHz mono frames 8688\u201313248)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 16,
+        "w3cCode": "KeyY",
+        "key": "y",
+        "slug": "key-y",
+        "name": "Y key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-y.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 1872,
+          "durationSeconds": 0.039,
+          "peakDb": -9.54,
+          "sha256": "4aac6e6e58ab89ea157f7ddef0bb6bbf1ae55e395e974f7c6e02c6b67b392e7d",
+          "bytes": 3788
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-005.wav (48 kHz mono frames 35472\u201340032)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 17,
+        "w3cCode": "KeyT",
+        "key": "t",
+        "slug": "key-t",
+        "name": "T key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-t.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 2256,
+          "durationSeconds": 0.047,
+          "peakDb": -10.229,
+          "sha256": "a6e409288028e806b591d2274e4686b1227cad40042ae3c0f5ecaa598a422f16",
+          "bytes": 4556
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-005.wav (48 kHz mono frames 16848\u201321408)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 18,
+        "w3cCode": "Digit1",
+        "key": "1",
+        "slug": "key-1",
+        "name": "1 key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-1.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4176,
+          "durationSeconds": 0.087,
+          "peakDb": -10.703,
+          "sha256": "07f79fd91348c24c04e41bf08180b0fdbc6727efc11cd079aca3154978003f06",
+          "bytes": 8396
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-001.wav (48 kHz mono frames 42096\u201346656)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 19,
+        "w3cCode": "Digit2",
+        "key": "2",
+        "slug": "key-2",
+        "name": "2 key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-2.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 3600,
+          "durationSeconds": 0.075,
+          "peakDb": -11.107,
+          "sha256": "225adef25a0e9774dc274eba4dfc72e1ca450cbbef43e24ecfc3bf4fa1ef4705",
+          "bytes": 7244
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-001.wav (48 kHz mono frames 53904\u201358464)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 20,
+        "w3cCode": "Digit3",
+        "key": "3",
+        "slug": "key-3",
+        "name": "3 key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-3.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 2928,
+          "durationSeconds": 0.061,
+          "peakDb": -10.147,
+          "sha256": "d14f8829cf61bb6e2afd99f83fc9958f9b7d1974b337bfa24a8e02e80d963d16",
+          "bytes": 5900
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-001.wav (48 kHz mono frames 79824\u201384384)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 21,
+        "w3cCode": "Digit4",
+        "key": "4",
+        "slug": "key-4",
+        "name": "4 key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-4.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4080,
+          "durationSeconds": 0.085,
+          "peakDb": -12.15,
+          "sha256": "60d7a79f49cb9aeb452c613e380af5a3c8042e61a663c5e71f55c53c9a67880a",
+          "bytes": 8204
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-002.wav (48 kHz mono frames 2736\u20137296)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 22,
+        "w3cCode": "Digit6",
+        "key": "6",
+        "slug": "key-6",
+        "name": "6 key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-6.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4080,
+          "durationSeconds": 0.085,
+          "peakDb": -11.229,
+          "sha256": "599a6d51d4d0249f6f586f47a03aacae8f15625ff50a4fa58f434f89ddf452c0",
+          "bytes": 8204
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-002.wav (48 kHz mono frames 15408\u201319968)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 23,
+        "w3cCode": "Digit5",
+        "key": "5",
+        "slug": "key-5",
+        "name": "5 key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-5.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4560,
+          "durationSeconds": 0.095,
+          "peakDb": -11.161,
+          "sha256": "0b54ffe60777b5643df2d106dbbccefae81245528d36485b73b763155175c11e",
+          "bytes": 9164
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-002.wav (48 kHz mono frames 9360\u201313920)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 24,
+        "w3cCode": "Equal",
+        "key": "equal",
+        "slug": "key-equal",
+        "name": "Equals key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-equal.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4560,
+          "durationSeconds": 0.095,
+          "peakDb": -10.14,
+          "sha256": "3f730dec65dfcb23f631c74c757bb0cb16004382edb46e6ddd8d5c03c3d009d3",
+          "bytes": 9164
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-004.wav (48 kHz mono frames 18384\u201322944)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 25,
+        "w3cCode": "Digit9",
+        "key": "9",
+        "slug": "key-9",
+        "name": "9 key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-9.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4176,
+          "durationSeconds": 0.087,
+          "peakDb": -10.693,
+          "sha256": "66fbd88694acb84abf74f8c3d557a1a852518852e61c206ff13518d949270b84",
+          "bytes": 8396
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-003.wav (48 kHz mono frames 65712\u201370272)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 26,
+        "w3cCode": "Digit7",
+        "key": "7",
+        "slug": "key-7",
+        "name": "7 key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-7.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 3984,
+          "durationSeconds": 0.083,
+          "peakDb": -11.338,
+          "sha256": "53bc499d81102aa90c4d993390a857dacedee6107cc9307973455958879a0fae",
+          "bytes": 8012
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-002.wav (48 kHz mono frames 23472\u201328032)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 27,
+        "w3cCode": "Minus",
+        "key": "minus",
+        "slug": "key-minus",
+        "name": "Minus key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-minus.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 2640,
+          "durationSeconds": 0.055,
+          "peakDb": -10.666,
+          "sha256": "3b7316cd7d7e317acd925c3869a5c3d5cb6c097905b0f82bea80a98d1ebd6e65",
+          "bytes": 5324
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-003.wav (48 kHz mono frames 89328\u201393888)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 28,
+        "w3cCode": "Digit8",
+        "key": "8",
+        "slug": "key-8",
+        "name": "8 key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-8.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 3792,
+          "durationSeconds": 0.079,
+          "peakDb": -12.355,
+          "sha256": "7f6b74574098ba5853dc196b01b2c5cad5a56d5de98ddead6406ca7d575564e7",
+          "bytes": 7628
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-003.wav (48 kHz mono frames 27120\u201331680)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 29,
+        "w3cCode": "Digit0",
+        "key": "0",
+        "slug": "key-0",
+        "name": "0 key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-0.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 3024,
+          "durationSeconds": 0.063,
+          "peakDb": -10.199,
+          "sha256": "d1f371c2439b89d6815d3fbc2c3356fc5a312d5e43924493b241e7f88afd7a2e",
+          "bytes": 6092
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-003.wav (48 kHz mono frames 70704\u201375264)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 30,
+        "w3cCode": "BracketRight",
+        "key": "bracket-right",
+        "slug": "key-bracket-right",
+        "name": "Right bracket key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-bracket-right.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 3216,
+          "durationSeconds": 0.067,
+          "peakDb": -8.705,
+          "sha256": "366521c6ec0dc0c2e802ca6fc271337f03a439d6955e6b818677df59c52607e8",
+          "bytes": 6476
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-007.wav (48 kHz mono frames 17712\u201322272)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 31,
+        "w3cCode": "KeyO",
+        "key": "o",
+        "slug": "key-o",
+        "name": "O key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-o.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 2544,
+          "durationSeconds": 0.053,
+          "peakDb": -9.339,
+          "sha256": "eee8d9363746ebadc6c79c95115ac88602feac971face1dfe52b1019fb1e8f8a",
+          "bytes": 5132
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-006.wav (48 kHz mono frames 21168\u201325728)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 32,
+        "w3cCode": "KeyU",
+        "key": "u",
+        "slug": "key-u",
+        "name": "U key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-u.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 3120,
+          "durationSeconds": 0.065,
+          "peakDb": -11.051,
+          "sha256": "b1532f19d98a4e3e5812085971c394e82d2a3fe9516a4dded43a22ff856955f0",
+          "bytes": 6284
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-005.wav (48 kHz mono frames 42192\u201346752)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 33,
+        "w3cCode": "BracketLeft",
+        "key": "bracket-left",
+        "slug": "key-bracket-left",
+        "name": "Left bracket key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-bracket-left.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 3792,
+          "durationSeconds": 0.079,
+          "peakDb": -9.738,
+          "sha256": "24e8d4813657076466b004eeac719e111e31d321c6a5d150c17eba43fb11f0d6",
+          "bytes": 7628
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-006.wav (48 kHz mono frames 42096\u201346656)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 34,
+        "w3cCode": "KeyI",
+        "key": "i",
+        "slug": "key-i",
+        "name": "I key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-i.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 3984,
+          "durationSeconds": 0.083,
+          "peakDb": -10.293,
+          "sha256": "9a1ed5a1a079b5cfc15a67667ce7739cff918c1d3dbca103c38b54c78a21da94",
+          "bytes": 8012
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-006.wav (48 kHz mono frames 13296\u201317856)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 35,
+        "w3cCode": "KeyP",
+        "key": "p",
+        "slug": "key-p",
+        "name": "P key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-p.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 3984,
+          "durationSeconds": 0.083,
+          "peakDb": -10.959,
+          "sha256": "cf62f7aa7f03ec1be4b65a8e58b0db34d8639cb8a24b1128038ef00f3182defc",
+          "bytes": 8012
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-006.wav (48 kHz mono frames 35472\u201340032)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 36,
+        "w3cCode": "Enter",
+        "key": "enter",
+        "slug": "key-enter",
+        "name": "Enter key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-enter.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 5136,
+          "durationSeconds": 0.107,
+          "peakDb": -8.81,
+          "sha256": "4df6254b7184ed3e315d6b0f9ef054d76dec8001d7a47109732f267af31d7ea3",
+          "bytes": 10316
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-006.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 37,
+        "w3cCode": "KeyL",
+        "key": "l",
+        "slug": "key-l",
+        "name": "L key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-l.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 8016,
+          "durationSeconds": 0.167,
+          "peakDb": -10.106,
+          "sha256": "197f9b7579513a40b63dd41bd3762b53f6663e737817ca75d31ea0f1debd6723",
+          "bytes": 16076
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-015.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 38,
+        "w3cCode": "KeyJ",
+        "key": "j",
+        "slug": "key-j",
+        "name": "J key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-j.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6096,
+          "durationSeconds": 0.127,
+          "peakDb": -9.999,
+          "sha256": "3e766338f91af2fb1d90507f38a979b1239592bc92fef6c51093cdb14af5d4d4",
+          "bytes": 12236
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-024.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 39,
+        "w3cCode": "Quote",
+        "key": "quote",
+        "slug": "key-quote",
+        "name": "Apostrophe key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-quote.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6960,
+          "durationSeconds": 0.145,
+          "peakDb": -10.149,
+          "sha256": "5414b0d92243a3faa207b656036dac33b1a8388ec54ca8ef3c0fe6f62ae5e7aa",
+          "bytes": 13964
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-021.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 40,
+        "w3cCode": "KeyK",
+        "key": "k",
+        "slug": "key-k",
+        "name": "K key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-k.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6480,
+          "durationSeconds": 0.135,
+          "peakDb": -10.066,
+          "sha256": "2e093eeeecc83458ec283cec3c8cf020218cab986564452267a062affc9b7fa5",
+          "bytes": 13004
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-014.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 41,
+        "w3cCode": "Semicolon",
+        "key": "semicolon",
+        "slug": "key-semicolon",
+        "name": "Semicolon key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-semicolon.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6960,
+          "durationSeconds": 0.145,
+          "peakDb": -10.139,
+          "sha256": "71acd53b009a77e9ed01aa47f3d4acef275d25bfcd9f8882c7b67504ee48d290",
+          "bytes": 13964
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-016.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 42,
+        "w3cCode": "Backslash",
+        "key": "backslash",
+        "slug": "key-backslash",
+        "name": "Backslash key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-backslash.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6768,
+          "durationSeconds": 0.141,
+          "peakDb": -8.792,
+          "sha256": "5f6d6865338e2958ca6a9758d01ba21a8fee7725c467e74b66ace816c31c3612",
+          "bytes": 13580
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-001.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 43,
+        "w3cCode": "Comma",
+        "key": "comma",
+        "slug": "key-comma",
+        "name": "Comma key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-comma.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 9264,
+          "durationSeconds": 0.193,
+          "peakDb": -10.516,
+          "sha256": "5361820f0a03ae46c9ea18e3d0ea8f301094abb32f100b5b5e6243bf98079a6f",
+          "bytes": 18572
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-012.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 44,
+        "w3cCode": "Slash",
+        "key": "slash",
+        "slug": "key-slash",
+        "name": "Slash key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-slash.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 8688,
+          "durationSeconds": 0.181,
+          "peakDb": -11.735,
+          "sha256": "5d53bf01614e74a8b6d49a70d9bdbd32a936b7e74a80de512d71e8c1b988c1f0",
+          "bytes": 17420
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-020.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 45,
+        "w3cCode": "KeyN",
+        "key": "n",
+        "slug": "key-n",
+        "name": "N key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-n.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6672,
+          "durationSeconds": 0.139,
+          "peakDb": -10.441,
+          "sha256": "4d7d3f040cf679149b3dc1abdf799976b1046c18208933c9ea122c324103a6ea",
+          "bytes": 13388
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-005.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 46,
+        "w3cCode": "KeyM",
+        "key": "m",
+        "slug": "key-m",
+        "name": "M key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-m.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6192,
+          "durationSeconds": 0.129,
+          "peakDb": -10.455,
+          "sha256": "a643bb27663e5047b7d658e8a12bb00fd7ce1afbb085ee128d6cdae0a3f08adf",
+          "bytes": 12428
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-002.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 47,
+        "w3cCode": "Period",
+        "key": "period",
+        "slug": "key-period",
+        "name": "Period key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-period.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 12000,
+          "durationSeconds": 0.25,
+          "peakDb": -10.999,
+          "sha256": "a1c3c1dbff320b4ea8360142700d4b0e9e7d3e189cc5e0542f6cb85bc6a45a07",
+          "bytes": 24044
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-009.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 48,
+        "w3cCode": "Tab",
+        "key": "tab",
+        "slug": "key-tab",
+        "name": "Tab key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-tab.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6000,
+          "durationSeconds": 0.125,
+          "peakDb": -8.708,
+          "sha256": "325ac5595ad956b55be2ce5d63d5b30a1653184894499f27a9b92148bdebc826",
+          "bytes": 12044
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-030.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 49,
+        "w3cCode": "Space",
+        "key": "space",
+        "slug": "key-space",
+        "name": "Spacebar key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-space.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 5520,
+          "durationSeconds": 0.115,
+          "peakDb": -9.625,
+          "sha256": "a757dde08c3e4dd8477a95c595e24e2a618c5364fdd8052fce4f396109515940",
+          "bytes": 11084
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-010.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 50,
+        "w3cCode": "Backquote",
+        "key": "backquote",
+        "slug": "backquote",
+        "name": "Backquote",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/number/number-down-1.wav",
+          "sha256": "95345a94497fbf2c3f56c8425af53305e2e1f7d848b8062fc84c6ef55f7c7b9a",
+          "bytes": 8492,
+          "fallbackClass": "number"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/number/number-up-1.wav",
+          "sha256": "856a3256c70bf01bf51fda1fff01a456565a9e649dd22975bada0def90f8ae4f",
+          "bytes": 4556,
+          "fallbackClass": "number",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 51,
+        "w3cCode": "Backspace",
+        "key": "backspace",
+        "slug": "key-backspace",
+        "name": "Backspace key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-backspace.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 5904,
+          "durationSeconds": 0.123,
+          "peakDb": -8.576,
+          "sha256": "6c527d21e15bbc095ff72463b4555bcae9cc8b52fa25eb32364266bb64adca02",
+          "bytes": 11852
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-017.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 53,
+        "w3cCode": "Escape",
+        "key": "escape",
+        "slug": "key-escape",
+        "name": "Escape key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-escape.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4560,
+          "durationSeconds": 0.095,
+          "peakDb": -10.945,
+          "sha256": "f7a48c9bcbaee87dfc4a1b4f3f45cbeba0d55f5f92ac3dbe30b19e7d5233f8f9",
+          "bytes": 9164
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Human Typing/human_vel-001.wav (48 kHz mono frames 25776\u201330336)"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 54,
+        "w3cCode": "MetaRight",
+        "key": "meta-right",
+        "slug": "key-meta-right",
+        "name": "Right Command key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-meta-right.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6384,
+          "durationSeconds": 0.133,
+          "peakDb": -9.703,
+          "sha256": "aedbf36671f047fea475376e0bbd42c5ded3864eae17804771428b216295b985",
+          "bytes": 12812
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-022.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 55,
+        "w3cCode": "MetaLeft",
+        "key": "meta-left",
+        "slug": "key-meta-left",
+        "name": "Left Command key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-meta-left.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4368,
+          "durationSeconds": 0.091,
+          "peakDb": -9.481,
+          "sha256": "d0cb39190332905d07c4e2840918c7f6ec1e7fc7d1b333649cd426f962a32f12",
+          "bytes": 8780
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-007.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 56,
+        "w3cCode": "ShiftLeft",
+        "key": "shift-left",
+        "slug": "key-shift-left",
+        "name": "Left Shift key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-shift-left.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4752,
+          "durationSeconds": 0.099,
+          "peakDb": -8.882,
+          "sha256": "c2f2b66a62c9a41f5deaa96e9f94f96396995ca4569a1b2f7a8f51f56327e241",
+          "bytes": 9548
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-019.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 57,
+        "w3cCode": "CapsLock",
+        "key": "caps-lock",
+        "slug": "key-caps-lock",
+        "name": "Caps Lock key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-caps-lock.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 5808,
+          "durationSeconds": 0.121,
+          "peakDb": -8.8,
+          "sha256": "0398c2fd53164de64d26244a7dadd8b08062388311f35cbe4c5611cc1574805b",
+          "bytes": 11660
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-004.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 58,
+        "w3cCode": "AltLeft",
+        "key": "alt-left",
+        "slug": "key-alt-left",
+        "name": "Left Option key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-alt-left.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6192,
+          "durationSeconds": 0.129,
+          "peakDb": -9.528,
+          "sha256": "2c8b8f0f2d17033fcb81eb1923f730824a3d1d34b7382db775d39bd809f59503",
+          "bytes": 12428
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-027.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 59,
+        "w3cCode": "ControlLeft",
+        "key": "control-left",
+        "slug": "key-control-left",
+        "name": "Left Control key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-control-left.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 4944,
+          "durationSeconds": 0.103,
+          "peakDb": -9.323,
+          "sha256": "f77a0b12b0a88c5c6cfd6da40c0d4595ad5d3dc06fc65dbf06107f728de5ccac",
+          "bytes": 9932
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-029.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 60,
+        "w3cCode": "ShiftRight",
+        "key": "shift-right",
+        "slug": "key-shift-right",
+        "name": "Right Shift key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-shift-right.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 5616,
+          "durationSeconds": 0.117,
+          "peakDb": -8.995,
+          "sha256": "b7693980a68cb6c4d7956299b972a824fe2d1f08bc4019edf3cfb2a8a00e11e0",
+          "bytes": 11276
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-013.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 61,
+        "w3cCode": "AltRight",
+        "key": "alt-right",
+        "slug": "key-alt-right",
+        "name": "Right Option key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-alt-right.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 5904,
+          "durationSeconds": 0.123,
+          "peakDb": -9.642,
+          "sha256": "10f46fbec64389afd15fd2dc9b8585366bb3c5cd4c9bf0dd2917ad5c7d5e3c55",
+          "bytes": 11852
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-028.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 62,
+        "w3cCode": "ControlRight",
+        "key": "control-right",
+        "slug": "key-control-right",
+        "name": "Right Control key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-control-right.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 6480,
+          "durationSeconds": 0.135,
+          "peakDb": -9.883,
+          "sha256": "52595b4183f5997efc570a37767132a861490b073f64c4ab64411dbd02cfeca3",
+          "bytes": 13004
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-011.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 63,
+        "w3cCode": null,
+        "key": "fn",
+        "slug": null,
+        "name": null,
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/modifier/modifier-down-1.wav",
+          "sha256": "10d3c97d2ad4a2ac9118fee1b4bd8b283308d26dc7bc948988e8e5329f904a2b",
+          "bytes": 6188,
+          "fallbackClass": "modifier"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/modifier/modifier-up-1.wav",
+          "sha256": "e24751a629f94dc16058eb2e60e3eaee8fe3162c5c64528bf4ec2e74f87aaebe",
+          "bytes": 4556,
+          "fallbackClass": "modifier",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 65,
+        "w3cCode": "NumpadDecimal",
+        "key": "numpad-decimal",
+        "slug": "numpad-decimal",
+        "name": "NumpadDecimal",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 67,
+        "w3cCode": "NumpadMultiply",
+        "key": "numpad-multiply",
+        "slug": "numpad-multiply",
+        "name": "NumpadMultiply",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 69,
+        "w3cCode": "NumpadAdd",
+        "key": "numpad-add",
+        "slug": "numpad-add",
+        "name": "NumpadAdd",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 71,
+        "w3cCode": "NumLock",
+        "key": "num-lock",
+        "slug": "num-lock",
+        "name": "NumLock",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 75,
+        "w3cCode": "NumpadDivide",
+        "key": "numpad-divide",
+        "slug": "numpad-divide",
+        "name": "NumpadDivide",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 76,
+        "w3cCode": "NumpadEnter",
+        "key": "numpad-enter",
+        "slug": "numpad-enter",
+        "name": "NumpadEnter",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/enter/enter-down-1.wav",
+          "sha256": "fe9e813bf66c925d073dad344b8585167fbe92de8b5a6118ee5aa52e5b7b6136",
+          "bytes": 8492,
+          "fallbackClass": "enter"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/enter/enter-up-1.wav",
+          "sha256": "1c0a99ad58bb6df611c9e10164a190d0fb5e5a5a8cf24a917e666e5073a4a45e",
+          "bytes": 4556,
+          "fallbackClass": "enter",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 78,
+        "w3cCode": "NumpadSubtract",
+        "key": "numpad-subtract",
+        "slug": "numpad-subtract",
+        "name": "NumpadSubtract",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 82,
+        "w3cCode": "Numpad0",
+        "key": "numpad0",
+        "slug": "numpad0",
+        "name": "Numpad0",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 83,
+        "w3cCode": "Numpad1",
+        "key": "numpad1",
+        "slug": "numpad1",
+        "name": "Numpad1",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 84,
+        "w3cCode": "Numpad2",
+        "key": "numpad2",
+        "slug": "numpad2",
+        "name": "Numpad2",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 85,
+        "w3cCode": "Numpad3",
+        "key": "numpad3",
+        "slug": "numpad3",
+        "name": "Numpad3",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 86,
+        "w3cCode": "Numpad4",
+        "key": "numpad4",
+        "slug": "numpad4",
+        "name": "Numpad4",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 87,
+        "w3cCode": "Numpad5",
+        "key": "numpad5",
+        "slug": "numpad5",
+        "name": "Numpad5",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 88,
+        "w3cCode": "Numpad6",
+        "key": "numpad6",
+        "slug": "numpad6",
+        "name": "Numpad6",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 89,
+        "w3cCode": "Numpad7",
+        "key": "numpad7",
+        "slug": "numpad7",
+        "name": "Numpad7",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 90,
+        "w3cCode": "Numpad8",
+        "key": "numpad8",
+        "slug": "numpad8",
+        "name": "Numpad8",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 91,
+        "w3cCode": "Numpad9",
+        "key": "numpad9",
+        "slug": "numpad9",
+        "name": "Numpad9",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 96,
+        "w3cCode": "F5",
+        "key": "f5",
+        "slug": "f5",
+        "name": "F5",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-down-1.wav",
+          "sha256": "64dcdc7422af93a88b65c8530f051c790301bb1ec089ea1ae93424ff89fe845b",
+          "bytes": 8492,
+          "fallbackClass": "fn"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-up-1.wav",
+          "sha256": "ca52a3bcbbc39c43e3c502d88bf4c96d7eb7fb95a2f0fd6ac3e11ff21c516a55",
+          "bytes": 4556,
+          "fallbackClass": "fn",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 97,
+        "w3cCode": "F6",
+        "key": "f6",
+        "slug": "f6",
+        "name": "F6",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-down-1.wav",
+          "sha256": "64dcdc7422af93a88b65c8530f051c790301bb1ec089ea1ae93424ff89fe845b",
+          "bytes": 8492,
+          "fallbackClass": "fn"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-up-1.wav",
+          "sha256": "ca52a3bcbbc39c43e3c502d88bf4c96d7eb7fb95a2f0fd6ac3e11ff21c516a55",
+          "bytes": 4556,
+          "fallbackClass": "fn",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 98,
+        "w3cCode": "F7",
+        "key": "f7",
+        "slug": "f7",
+        "name": "F7",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-down-1.wav",
+          "sha256": "64dcdc7422af93a88b65c8530f051c790301bb1ec089ea1ae93424ff89fe845b",
+          "bytes": 8492,
+          "fallbackClass": "fn"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-up-1.wav",
+          "sha256": "ca52a3bcbbc39c43e3c502d88bf4c96d7eb7fb95a2f0fd6ac3e11ff21c516a55",
+          "bytes": 4556,
+          "fallbackClass": "fn",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 99,
+        "w3cCode": "F3",
+        "key": "f3",
+        "slug": "f3",
+        "name": "F3",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-down-1.wav",
+          "sha256": "64dcdc7422af93a88b65c8530f051c790301bb1ec089ea1ae93424ff89fe845b",
+          "bytes": 8492,
+          "fallbackClass": "fn"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-up-1.wav",
+          "sha256": "ca52a3bcbbc39c43e3c502d88bf4c96d7eb7fb95a2f0fd6ac3e11ff21c516a55",
+          "bytes": 4556,
+          "fallbackClass": "fn",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 100,
+        "w3cCode": "F8",
+        "key": "f8",
+        "slug": "f8",
+        "name": "F8",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-down-1.wav",
+          "sha256": "64dcdc7422af93a88b65c8530f051c790301bb1ec089ea1ae93424ff89fe845b",
+          "bytes": 8492,
+          "fallbackClass": "fn"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-up-1.wav",
+          "sha256": "ca52a3bcbbc39c43e3c502d88bf4c96d7eb7fb95a2f0fd6ac3e11ff21c516a55",
+          "bytes": 4556,
+          "fallbackClass": "fn",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 101,
+        "w3cCode": "F9",
+        "key": "f9",
+        "slug": "f9",
+        "name": "F9",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-down-1.wav",
+          "sha256": "64dcdc7422af93a88b65c8530f051c790301bb1ec089ea1ae93424ff89fe845b",
+          "bytes": 8492,
+          "fallbackClass": "fn"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-up-1.wav",
+          "sha256": "ca52a3bcbbc39c43e3c502d88bf4c96d7eb7fb95a2f0fd6ac3e11ff21c516a55",
+          "bytes": 4556,
+          "fallbackClass": "fn",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 102,
+        "w3cCode": "F10",
+        "key": "f10",
+        "slug": "f10",
+        "name": "F10",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-down-1.wav",
+          "sha256": "64dcdc7422af93a88b65c8530f051c790301bb1ec089ea1ae93424ff89fe845b",
+          "bytes": 8492,
+          "fallbackClass": "fn"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-up-1.wav",
+          "sha256": "ca52a3bcbbc39c43e3c502d88bf4c96d7eb7fb95a2f0fd6ac3e11ff21c516a55",
+          "bytes": 4556,
+          "fallbackClass": "fn",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 103,
+        "w3cCode": "F11",
+        "key": "f11",
+        "slug": "f11",
+        "name": "F11",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-down-1.wav",
+          "sha256": "64dcdc7422af93a88b65c8530f051c790301bb1ec089ea1ae93424ff89fe845b",
+          "bytes": 8492,
+          "fallbackClass": "fn"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-up-1.wav",
+          "sha256": "ca52a3bcbbc39c43e3c502d88bf4c96d7eb7fb95a2f0fd6ac3e11ff21c516a55",
+          "bytes": 4556,
+          "fallbackClass": "fn",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 104,
+        "w3cCode": "F12",
+        "key": "f12",
+        "slug": "f12",
+        "name": "F12",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-down-1.wav",
+          "sha256": "64dcdc7422af93a88b65c8530f051c790301bb1ec089ea1ae93424ff89fe845b",
+          "bytes": 8492,
+          "fallbackClass": "fn"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-up-1.wav",
+          "sha256": "ca52a3bcbbc39c43e3c502d88bf4c96d7eb7fb95a2f0fd6ac3e11ff21c516a55",
+          "bytes": 4556,
+          "fallbackClass": "fn",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 110,
+        "w3cCode": "ContextMenu",
+        "key": "context-menu",
+        "slug": "key-context-menu",
+        "name": "Menu key",
+        "down": {
+          "mode": "recorded",
+          "file": "keyboard/key-context-menu.wav",
+          "sampleRate": 48000,
+          "channels": 1,
+          "bitsPerSample": 16,
+          "frames": 7824,
+          "durationSeconds": 0.163,
+          "peakDb": -9.809,
+          "sha256": "f12c8a7bfbe9a313eefed2d2c9e4758e653c55dd5c9deccdcb32efda45c35b9d",
+          "bytes": 15692
+        },
+        "up": {
+          "mode": "single-strike",
+          "file": null,
+          "note": "No separate per-key key-up recording exists in Sound-Library for this key; the recorded strike is the only playback (honest single-strike, never a synthesised release)."
+        },
+        "license": "CC0 1.0",
+        "source": {
+          "name": "Keyboard Soundpack #1",
+          "author": "unicaegames",
+          "url": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+          "license": "CC0-1.0",
+          "take": "Single Keys/keypress-026.wav"
+        },
+        "review": "pending"
+      },
+      {
+        "macKeyCode": 111,
+        "w3cCode": "PrintScreen",
+        "key": "print-screen",
+        "slug": "print-screen",
+        "name": "PrintScreen",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 112,
+        "w3cCode": "ScrollLock",
+        "key": "scroll-lock",
+        "slug": "scroll-lock",
+        "name": "ScrollLock",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 113,
+        "w3cCode": "Pause",
+        "key": "pause",
+        "slug": "pause",
+        "name": "Pause",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 114,
+        "w3cCode": "Insert",
+        "key": "insert",
+        "slug": "insert",
+        "name": "Insert",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-down-1.wav",
+          "sha256": "5c73a49680f3c03a4384d566054d5fd43a9d8cf5908f82ca3e412caa66be93d2",
+          "bytes": 8492,
+          "fallbackClass": "alpha"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/alpha/alpha-up-1.wav",
+          "sha256": "8a2cb702d3eee996c2c5e066a879c0a9896e1049bb0a769a4730e10c5d235981",
+          "bytes": 4556,
+          "fallbackClass": "alpha",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 115,
+        "w3cCode": "Home",
+        "key": "home",
+        "slug": "home",
+        "name": "Home",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-down-1.wav",
+          "sha256": "4ae76dc4efd2315b43630ecbe2fab35b45db0f9c9f7214399f968366c70706ef",
+          "bytes": 8492,
+          "fallbackClass": "nav"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-up-1.wav",
+          "sha256": "8fe5a80c60843c6522bdea4ff458015d483a9a461ec909d8ea30b5498bb2920d",
+          "bytes": 4556,
+          "fallbackClass": "nav",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 116,
+        "w3cCode": "PageUp",
+        "key": "page-up",
+        "slug": "page-up",
+        "name": "PageUp",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-down-1.wav",
+          "sha256": "4ae76dc4efd2315b43630ecbe2fab35b45db0f9c9f7214399f968366c70706ef",
+          "bytes": 8492,
+          "fallbackClass": "nav"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-up-1.wav",
+          "sha256": "8fe5a80c60843c6522bdea4ff458015d483a9a461ec909d8ea30b5498bb2920d",
+          "bytes": 4556,
+          "fallbackClass": "nav",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 117,
+        "w3cCode": "Delete",
+        "key": "delete",
+        "slug": "delete",
+        "name": "Delete",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/backspace/backspace-down-1.wav",
+          "sha256": "eba697a41a8facd2d07ad45ba0b0e0ad0831ac5b167f472a977cb6e27038b05b",
+          "bytes": 8492,
+          "fallbackClass": "backspace"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/backspace/backspace-up-1.wav",
+          "sha256": "dc15f73eeb1403764a636fc88a706c910c936ea97f84451ab5cb51d559cf6459",
+          "bytes": 4556,
+          "fallbackClass": "backspace",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 118,
+        "w3cCode": "F4",
+        "key": "f4",
+        "slug": "f4",
+        "name": "F4",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-down-1.wav",
+          "sha256": "4ae76dc4efd2315b43630ecbe2fab35b45db0f9c9f7214399f968366c70706ef",
+          "bytes": 8492,
+          "fallbackClass": "nav"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-up-1.wav",
+          "sha256": "8fe5a80c60843c6522bdea4ff458015d483a9a461ec909d8ea30b5498bb2920d",
+          "bytes": 4556,
+          "fallbackClass": "nav",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 119,
+        "w3cCode": "End",
+        "key": "end",
+        "slug": "end",
+        "name": "End",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-down-1.wav",
+          "sha256": "4ae76dc4efd2315b43630ecbe2fab35b45db0f9c9f7214399f968366c70706ef",
+          "bytes": 8492,
+          "fallbackClass": "nav"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-up-1.wav",
+          "sha256": "8fe5a80c60843c6522bdea4ff458015d483a9a461ec909d8ea30b5498bb2920d",
+          "bytes": 4556,
+          "fallbackClass": "nav",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 120,
+        "w3cCode": "F2",
+        "key": "f2",
+        "slug": "f2",
+        "name": "F2",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-down-1.wav",
+          "sha256": "64dcdc7422af93a88b65c8530f051c790301bb1ec089ea1ae93424ff89fe845b",
+          "bytes": 8492,
+          "fallbackClass": "fn"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-up-1.wav",
+          "sha256": "ca52a3bcbbc39c43e3c502d88bf4c96d7eb7fb95a2f0fd6ac3e11ff21c516a55",
+          "bytes": 4556,
+          "fallbackClass": "fn",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 121,
+        "w3cCode": "PageDown",
+        "key": "page-down",
+        "slug": "page-down",
+        "name": "PageDown",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-down-1.wav",
+          "sha256": "4ae76dc4efd2315b43630ecbe2fab35b45db0f9c9f7214399f968366c70706ef",
+          "bytes": 8492,
+          "fallbackClass": "nav"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-up-1.wav",
+          "sha256": "8fe5a80c60843c6522bdea4ff458015d483a9a461ec909d8ea30b5498bb2920d",
+          "bytes": 4556,
+          "fallbackClass": "nav",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 122,
+        "w3cCode": "F1",
+        "key": "f1",
+        "slug": "f1",
+        "name": "F1",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-down-1.wav",
+          "sha256": "64dcdc7422af93a88b65c8530f051c790301bb1ec089ea1ae93424ff89fe845b",
+          "bytes": 8492,
+          "fallbackClass": "fn"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/fn/fn-up-1.wav",
+          "sha256": "ca52a3bcbbc39c43e3c502d88bf4c96d7eb7fb95a2f0fd6ac3e11ff21c516a55",
+          "bytes": 4556,
+          "fallbackClass": "fn",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 123,
+        "w3cCode": "ArrowLeft",
+        "key": "arrow-left",
+        "slug": "arrow-left",
+        "name": "ArrowLeft",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-down-1.wav",
+          "sha256": "4ae76dc4efd2315b43630ecbe2fab35b45db0f9c9f7214399f968366c70706ef",
+          "bytes": 8492,
+          "fallbackClass": "nav"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-up-1.wav",
+          "sha256": "8fe5a80c60843c6522bdea4ff458015d483a9a461ec909d8ea30b5498bb2920d",
+          "bytes": 4556,
+          "fallbackClass": "nav",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 124,
+        "w3cCode": "ArrowRight",
+        "key": "arrow-right",
+        "slug": "arrow-right",
+        "name": "ArrowRight",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-down-1.wav",
+          "sha256": "4ae76dc4efd2315b43630ecbe2fab35b45db0f9c9f7214399f968366c70706ef",
+          "bytes": 8492,
+          "fallbackClass": "nav"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-up-1.wav",
+          "sha256": "8fe5a80c60843c6522bdea4ff458015d483a9a461ec909d8ea30b5498bb2920d",
+          "bytes": 4556,
+          "fallbackClass": "nav",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 125,
+        "w3cCode": "ArrowDown",
+        "key": "arrow-down",
+        "slug": "arrow-down",
+        "name": "ArrowDown",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-down-1.wav",
+          "sha256": "4ae76dc4efd2315b43630ecbe2fab35b45db0f9c9f7214399f968366c70706ef",
+          "bytes": 8492,
+          "fallbackClass": "nav"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-up-1.wav",
+          "sha256": "8fe5a80c60843c6522bdea4ff458015d483a9a461ec909d8ea30b5498bb2920d",
+          "bytes": 4556,
+          "fallbackClass": "nav",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      },
+      {
+        "macKeyCode": 126,
+        "w3cCode": "ArrowUp",
+        "key": "arrow-up",
+        "slug": "arrow-up",
+        "name": "ArrowUp",
+        "down": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-down-1.wav",
+          "sha256": "4ae76dc4efd2315b43630ecbe2fab35b45db0f9c9f7214399f968366c70706ef",
+          "bytes": 8492,
+          "fallbackClass": "nav"
+        },
+        "up": {
+          "mode": "class-fallback",
+          "file": "typing/nav/nav-up-1.wav",
+          "sha256": "8fe5a80c60843c6522bdea4ff458015d483a9a461ec909d8ea30b5498bb2920d",
+          "bytes": 4556,
+          "fallbackClass": "nav",
+          "releaseEvidence": "detected-secondary-transient"
+        },
+        "license": "CC0 1.0",
+        "note": "No Sound-Library recording exists for this macOS keycode; plays the first variant of its existing verified class pool (KeyClass.forCode). Not a per-key recording."
+      }
+    ]
+  },
+  "availableAssets": [
+    {
+      "id": "mouse-down",
+      "file": "mouse/mouse-down.wav",
+      "sampleRate": 48000,
+      "channels": 1,
+      "bitsPerSample": 16,
+      "frames": 2850,
+      "durationSeconds": 0.059375,
+      "peakDb": -12.396,
+      "sha256": "20f27fbe5b50be5ab984d5ba2569839de8c80425128f254d50d767872bbd825d",
+      "bytes": 5744,
+      "intendedFor": "A08 mouse themes (available asset, NOT wired into any theme yet)",
+      "themeHint": "recorded theme, switch press (down)",
+      "name": "Mouse down",
+      "category": "pointer",
+      "license": "CC0 1.0",
+      "source": {
+        "name": "51 UI sound effects",
+        "author": "Kenney",
+        "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+        "license": "CC0-1.0",
+        "take": "mouseclick1.wav"
+      },
+      "review": "pending"
+    },
+    {
+      "id": "mouse-up",
+      "file": "mouse/mouse-up.wav",
+      "sampleRate": 48000,
+      "channels": 1,
+      "bitsPerSample": 16,
+      "frames": 2739,
+      "durationSeconds": 0.057063,
+      "peakDb": -12.215,
+      "sha256": "3ca950faa30280e232a715fe14cded9b4f646b8bee24a7ac47ad4d8b1d217045",
+      "bytes": 5522,
+      "intendedFor": "A08 mouse themes (available asset, NOT wired into any theme yet)",
+      "themeHint": "recorded theme, switch release (up)",
+      "name": "Mouse up",
+      "category": "pointer",
+      "license": "CC0 1.0",
+      "source": {
+        "name": "51 UI sound effects",
+        "author": "Kenney",
+        "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+        "license": "CC0-1.0",
+        "take": "mouserelease1.wav"
+      },
+      "review": "pending"
+    },
+    {
+      "id": "click-light",
+      "file": "mouse/click-light.wav",
+      "sampleRate": 48000,
+      "channels": 1,
+      "bitsPerSample": 16,
+      "frames": 1754,
+      "durationSeconds": 0.036542,
+      "peakDb": -11.799,
+      "sha256": "d5b820b8f59220a8d5594db7ce917d1db3cfc974c93a25683f945da5db76091e",
+      "bytes": 3552,
+      "intendedFor": "A08 mouse themes (available asset, NOT wired into any theme yet)",
+      "themeHint": "soft theme, light contact",
+      "name": "Light click",
+      "category": "pointer",
+      "license": "CC0 1.0",
+      "source": {
+        "name": "51 UI sound effects",
+        "author": "Kenney",
+        "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+        "license": "CC0-1.0",
+        "take": "click4.wav"
+      },
+      "review": "pending"
+    },
+    {
+      "id": "click-soft-contact",
+      "file": "mouse/click-soft-contact.wav",
+      "sampleRate": 48000,
+      "channels": 1,
+      "bitsPerSample": 16,
+      "frames": 2112,
+      "durationSeconds": 0.044,
+      "peakDb": -9.074,
+      "sha256": "eee60c8e9cb9c28d2a4599c7465865488e30ab87c8bea264e7b463e362a7c81e",
+      "bytes": 4268,
+      "intendedFor": "A08 mouse themes (available asset, NOT wired into any theme yet)",
+      "themeHint": "soft theme, soft contact",
+      "name": "Soft contact",
+      "category": "pointer",
+      "license": "CC0 1.0",
+      "source": {
+        "name": "51 UI sound effects",
+        "author": "Kenney",
+        "url": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+        "license": "CC0-1.0",
+        "take": "click1.wav"
+      },
+      "review": "pending"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "modern-keyboard-preview",
+      "source": "Sound-Library public/sounds/catalog/config.json + audio.ogg (Custom Keyboard by remains)",
+      "reason": "Preview-only; no license declared in supplied config (licenses/sound-collection.md, Modern keyboard preview). Excluded from redistribution; not copied."
+    },
+    {
+      "id": "mechvibes-mouse-sound-1",
+      "source": "Sound-Library public/sounds/catalog/mouse/collection/sound-1",
+      "reason": "Preview-only imported mouse pack; no declared license. Excluded; not copied."
+    },
+    {
+      "id": "mechvibes-mouse-sound-2",
+      "source": "Sound-Library public/sounds/catalog/mouse/collection/sound-2",
+      "reason": "Preview-only imported mouse pack; no declared license. Excluded; not copied."
+    },
+    {
+      "id": "mechvibes-mouse-sound-3",
+      "source": "Sound-Library public/sounds/catalog/mouse/collection/sound-3",
+      "reason": "Preview-only imported mouse pack; explicit personal-use-only license (LICENSE.txt beside it). Excluded; not copied."
+    },
+    {
+      "id": "mechvibes-mouse-sound-4",
+      "source": "Sound-Library public/sounds/catalog/mouse/collection/sound-4",
+      "reason": "Preview-only imported mouse pack; no declared license. Excluded; not copied."
     }
   ]
 }
