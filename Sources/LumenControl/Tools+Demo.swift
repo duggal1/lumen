@@ -159,7 +159,9 @@ public extension ToolRegistry {
                     options.fps = 30
                     options.microphone = false
                     options.privacyAutoMask = true
-                    let target = RecordingTarget(kind: .window, bundleID: input.bundleID)
+                    // Screen-only: the demo waits for the target app's window
+                    // (above), then records the full display it appears on.
+                    let target = RecordingTarget(kind: .display, displayID: CGMainDisplayID())
                     var isRecording = false
                     var recoveryProject: String?
                     do {
