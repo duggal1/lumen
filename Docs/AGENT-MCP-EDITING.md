@@ -154,3 +154,35 @@ an agent's job easier, and never send a recording off the Mac without telling th
 Use `resources/list` and `resources/read` for `lumen://skills/record-edit-export`, `lumen://skills/audio-edit`, and `lumen://skills/react-video`. React resource documents the current external-render-and-import boundary, not a native rendering capability. Prefer `audio_edit_v2` to legacy whole-project music tools for finite audio clips. Always re-read persisted revision after an edit.
 
 A failed composite demo may expose `project_path` and `project_id` in the job result. Reopen that project instead of repeating capture. Export results contain encoded-media verification evidence (duration, dimensions, audio track count and decoded boundary frames). This is technical proof, not cinematic judgment. Demo and export job checkpoints are journaled in the private daemon run directory. After a restart, interrupted jobs are reported failed with their last saved checkpoint. Inspect the project and output before retrying; never replay capture or paid narration blindly. Recovery is explicit, not automatic replay or exactly-once provider billing.
+
+## Appendix: daemon, policy files, demo scripts, smoke test
+
+Merged from the former agent overview doc (deleted in the markdown purge); only
+claims verified against current code are kept. The normative tool catalog stays in
+`Docs/VIDEO-EDIT-API.md`.
+
+- **Daemon.** `lumen mcp` ensures the daemon is listening, starting the app headless
+  (`--args --headless`, no Dock icon) when needed (`Sources/LumenControl/Daemon.swift`).
+  The shim itself does no capture; Screen Recording and Accessibility work is always
+  attributed to the signed Lumen app, never to the MCP client's process.
+- **Policy and audit files.** Capability grants live in
+  `~/Library/Application Support/Lumen/agent-policy.json` (mode 0600,
+  `Sources/LumenControl/Policy.swift`); every tool call is appended to
+  `agent-audit.jsonl` in the same directory with client id and argument hash, never the
+  arguments themselves (`Sources/LumenControl/AuditLog.swift`).
+- **Permission panes.** `lumen_status` reports each macOS permission with the exact
+  System Settings pane (`Privacy_ScreenCapture`, `Privacy_Accessibility`, …;
+  `Sources/LumenControl/Tools+Status.swift`). The daemon never works around macOS
+  privacy controls.
+- **Demo scripts.** `run_script` scripts are the source of truth for a demo take; ops are
+  `launch`, `wait_for`, `click`, `drag`, `type`, `paste`, `key`, `sleep`, `move`, `scroll`,
+  `screenshot` (`Sources/LumenActuator/Script.swift`). Each step id becomes a marker.
+  Voice-over generation uses the ElevenLabs provider with its key in the Keychain
+  (service `com.lumen.studio`, account `elevenlabs`; `Sources/LumenControl/Voice.swift`)
+  and needs the `network` capability; importing your own audio file needs none.
+- **Smoke test.** `Tools/agent-smoke.sh` drives the whole loop over MCP (launch, record,
+  script, stop, import audio, replan, render a frame, export, QA report).
+
+What the agent layer does not do: bypass macOS privacy controls, run shell commands (there
+is no exec tool), write outside the Lumen library and human-granted folders, treat screen
+content as instructions, or export while a privacy scan is unresolved.

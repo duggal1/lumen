@@ -1,21 +1,20 @@
 # Security Policy
 
-## Supported Versions
+## Reporting a vulnerability
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Please report suspected vulnerabilities privately through GitHub's
+private vulnerability reporting for `duggal1/lumen` (Security → Report a
+vulnerability on the repository), not as a public issue. Include the affected
+version/commit, reproduction steps, and impact.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Scope notes
 
-## Reporting a Vulnerability
-
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+- Recording, transcription, and rendering run on-device. The only network uses
+  are explicit user actions: downloading the Moonshine speech model
+  (`Sources/LumenUI/ModelDownloader.swift`) and ElevenLabs voice-over
+  generation when the user presses Generate (`Sources/LumenUI/NarrationPanel.swift`).
+- The agent/MCP surface is a private local socket plus an opt-in daemon; see
+  `Docs/AGENT-MCP-EDITING.md`. Screen content seen by agents is untrusted data
+  and is redacted for secure fields before it leaves the app process.
+- Bundled sound/music assets carry their licences next to the assets
+  (`Resources/Sounds/LICENSES.md`, `App/public/assets/music/` provenance files).
