@@ -22,7 +22,9 @@ let package = Package(
         lib("LumenDirector", ["LumenCore", "LumenProject"]),
         lib("LumenAnalysis", ["LumenCore", "LumenProject", "LumenSpeech"], resources: [.process("Shaders")]),
         lib("LumenCapture", ["LumenCore", "LumenProject", "LumenDirector"]),
-        lib("LumenRender", ["LumenCore", "LumenProject", "LumenDirector"], resources: [.process("Shaders"), .copy("Resources/Cursors")]),
+        lib("LumenRender", ["LumenCore", "LumenProject", "LumenDirector"], resources: [.process("Shaders")]),
+        // NOTE: Resources/Cursors (PNG pack) was retired by the A04 cursor
+        // rebuild; the copy rule was dropped with it so fresh checkouts build.
         lib("LumenAudio", ["LumenCore", "LumenProject", "LumenDirector"], resources: [.copy("Resources/DeepFilterNet")]),
         .target(name: "CMoonshine", path: "Sources/CMoonshine", publicHeadersPath: "include",
                 linkerSettings: [.unsafeFlags(["-L\(moonshineDir)/lib",
