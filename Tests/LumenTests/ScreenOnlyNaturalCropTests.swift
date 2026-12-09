@@ -232,7 +232,13 @@ import LumenCapture
         }
         #expect(p.track.rect(at: 1.8) == Self.source, "\(p.track.rect(at: 1.8))")
         #expect(abs(p.track.rect(at: 3.4).y - 132) < 1.5, "settled page: \(p.track.rect(at: 3.4))")
-        #expect(abs(p.track.rect(at: 6.5).y - 132) < 1.5, "settled page 2: \(p.track.rect(at: 6.5))")
+        // Burst 2's span releases at 6.1 (UI end 5.3 + holdAfterTyping 0.8);
+        // the recrop transition runs 6.1 -> 6.8 (recropDuration 0.7), so the
+        // settled window between bursts is 6.8...7.9 (burst 3 reveal). The
+        // previous 6.5 check landed mid-transition by the planner's own law.
+        #expect(abs(p.track.rect(at: 7.2).y - 132) < 1.5, "settled page 2: \(p.track.rect(at: 7.2))")
+        // Burst 3: span releases 9.6, recrop settles 10.3.
+        #expect(abs(p.track.rect(at: 10.6).y - 132) < 1.5, "settled page 3: \(p.track.rect(at: 10.6))")
     }
 
     @Test func manualFullOverrideDecodesAndSpans() {
