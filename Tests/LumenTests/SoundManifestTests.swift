@@ -95,7 +95,12 @@ private func macToW3CFromSource() throws -> [Int: String] {
         .components(separatedBy: "\n")
         .filter { !$0.contains("//") }
         .joined(separator: "\n")
-    for chunk in uncommented.components(separatedBy: ",") {
+    // Start after the opening bracket: the first entry shares a comma-chunk
+    // with the `public static let ... = [` header, whose colon makes the
+    // naive key parse fail and silently drops keycode 0.
+    guard let bracket = uncommented.firstIndex(of: "[") else { return [:] }
+    let body = uncommented[uncommented.index(after: bracket)...]
+    for chunk in body.components(separatedBy: ",") {
         let parts = chunk.split(separator: ":", maxSplits: 1)
         guard parts.count == 2,
               let code = Int(parts[0].trimmingCharacters(in: .whitespacesAndNewlines)),
