@@ -32,7 +32,9 @@ private func dtLine(containing needle: String, in source: String) -> String? {
     #expect(design.contains("enum Tok"), "token enum missing; scan is vacuous")
 
     let timelineLine = try #require(dtLine(containing: "static let timelineAccent", in: design))
-    let accentLine = try #require(dtLine(containing: "static let accent =", in: design))
+    // The Tok accent (an earlier NSColor `accent` in Ramp expresses the same
+    // two steps as decimal fractions, so match the Color token line itself).
+    let accentLine = try #require(dtLine(containing: "static let accent = Color(", in: design))
     #expect(timelineLine.contains("0x0067D5") && timelineLine.contains("0x46A4FF"),
             "timelineAccent must be bright blue 0067D5/46A4FF, got: \(timelineLine.trimmingCharacters(in: .whitespaces))")
     #expect(accentLine.contains("0x0067D5") && accentLine.contains("0x46A4FF"),
