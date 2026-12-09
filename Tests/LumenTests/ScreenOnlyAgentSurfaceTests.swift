@@ -42,10 +42,10 @@ import LumenCore
     @Test func targetEncodesDisplayOnlyShape() throws {
         let data = try JSONEncoder().encode(RecordingTarget(kind: .display, displayID: 9))
         let json = String(decoding: data, as: UTF8.self)
-        #expect(json.contains("\"display\""), json)
-        #expect(!json.contains("window"), json)
-        #expect(!json.contains("rect"), json)
-        #expect(!json.contains("bundle"), json)
+        #expect(json.contains("\"display\""), "\(json)")
+        #expect(!json.contains("window"), "\(json)")
+        #expect(!json.contains("rect"), "\(json)")
+        #expect(!json.contains("bundle"), "\(json)")
     }
 
     @Test func kindHasExactlyOneCase() {
@@ -93,8 +93,8 @@ import LumenCore
         for json in ["{}", #"{"target":"display"}"#, #"{"target":"display","display_id":0}"#,
                      #"{"target":"display","window_id":0,"region_x":0,"region_width":1}"#] {
             let t = try decodeInput(json).validatedTarget()
-            #expect(t.kind == .display, json)
-            #expect(t.displayID == CGMainDisplayID(), json)
+            #expect(t.kind == .display, "\(json)")
+            #expect(t.displayID == CGMainDisplayID(), "\(json)")
         }
         let named = try decodeInput(#"{"target":"display","display_id":5}"#).validatedTarget()
         #expect(named.displayID == 5)
