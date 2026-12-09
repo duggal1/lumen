@@ -282,18 +282,21 @@ transient (`detected-secondary-transient` in `manifest.json` `files[]`). This is
 documented fallback class, **not** a per-key recording, and it guarantees no
 mappable key is silent. Keys: Backquote(50), Fn(63), NumpadDecimal(65), NumpadMultiply(67), NumpadAdd(69), NumLock(71), NumpadDivide(75), NumpadEnter(76), NumpadSubtract(78), Numpad0(82), Numpad1(83), Numpad2(84), Numpad3(85), Numpad4(86), Numpad5(87), Numpad6(88), Numpad7(89), Numpad8(90), Numpad9(91), F5(96), F6(97), F7(98), F3(99), F8(100), F9(101), F10(102), F11(103), F12(104), PrintScreen(111), ScrollLock(112), Pause(113), Insert(114), Home(115), PageUp(116), Delete(117), F4(118), End(119), F2(120), PageDown(121), F1(122), ArrowLeft(123), ArrowRight(124), ArrowDown(125), ArrowUp(126).
 
-### Mouse candidate assets for Track 8 (`mouse/`) — available, not wired
+### Mouse theme assets for Track 8 (`clicks/`) — wired into Mixer themes
 
-Copied as available assets only (labelled `intendedFor: A08 mouse themes` in
-`manifest.json`); no theme or UI uses them yet. Existing shipped click
-(`clicks/mouse-click-2.wav`, above) is unchanged.
+Bundled under `clicks/` (the layout `Mixer.MouseSoundTheme.fileName(for:)`
+resolves; labelled `intendedFor: A08 mouse themes` in `manifest.json`
+`availableAssets`). Existing shipped click (`clicks/mouse-click-2.wav`,
+above) is unchanged.
 
 | File | Theme hint | Source take | SHA-256 |
 |---|---|---|---|
-| `mouse/mouse-down.wav` | recorded theme, switch press (down) | mouseclick1.wav (Kenney, CC0 1.0) | `20f27fbe5b50be5ab984d5ba2569839de8c80425128f254d50d767872bbd825d` |
-| `mouse/mouse-up.wav` | recorded theme, switch release (up) | mouserelease1.wav (Kenney, CC0 1.0) | `3ca950faa30280e232a715fe14cded9b4f646b8bee24a7ac47ad4d8b1d217045` |
-| `mouse/click-light.wav` | soft theme, light contact | click4.wav (Kenney, CC0 1.0) | `d5b820b8f59220a8d5594db7ce917d1db3cfc974c93a25683f945da5db76091e` |
-| `mouse/click-soft-contact.wav` | soft theme, soft contact | click1.wav (Kenney, CC0 1.0) | `eee60c8e9cb9c28d2a4599c7465865488e30ab87c8bea264e7b463e362a7c81e` |
+| `clicks/mouse-down.wav` | recorded theme, switch press (down) | mouseclick1.wav (Kenney, CC0 1.0) | `20f27fbe5b50be5ab984d5ba2569839de8c80425128f254d50d767872bbd825d` |
+| `clicks/mouse-up.wav` | recorded theme, switch release (up) | mouserelease1.wav (Kenney, CC0 1.0) | `3ca950faa30280e232a715fe14cded9b4f646b8bee24a7ac47ad4d8b1d217045` |
+| `clicks/click-light.wav` | soft theme, light contact | click4.wav (Kenney, CC0 1.0) | `d5b820b8f59220a8d5594db7ce917d1db3cfc974c93a25683f945da5db76091e` |
+| `clicks/click-soft-contact.wav` | soft theme, soft contact | click1.wav (Kenney, CC0 1.0) | `eee60c8e9cb9c28d2a4599c7465865488e30ab87c8bea264e7b463e362a7c81e` |
+| `clicks/drop-snap.wav` | recorded theme, drag release | drop_003.wav (Interface Sounds, Kenney, CC0 1.0) | `f1d4be42325212d7f76135e9a2f31946a4d20de3f1fd587e7144e1dcb86887c5` |
+| `clicks/drop-soft.wav` | soft theme, drag release | drop_001.wav (Interface Sounds, Kenney, CC0 1.0) | `4ffec699b17fc0dacffbe0ab96d4ca18da1a4c72343489a2ebb60f89640396f5` |
 
 ### Excluded by licence (preview-only — NOT bundled, do not copy)
 
