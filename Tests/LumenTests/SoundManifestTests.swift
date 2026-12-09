@@ -88,7 +88,14 @@ private func macToW3CFromSource() throws -> [Int: String] {
         return [:]
     }
     var table: [Int: String] = [:]
-    for chunk in swift[start.lowerBound..<end.lowerBound].components(separatedBy: ",") {
+    // Comment lines must be stripped first: the entry following a "//" group
+    // comment otherwise lands in a chunk whose key text is unparseable and
+    // is silently dropped (7 entries — one per comment group — were lost).
+    let uncommented = swift[start.lowerBound..<end.lowerBound]
+        .components(separatedBy: "\n")
+        .filter { !$0.contains("//") }
+        .joined(separator: "\n")
+    for chunk in uncommented.components(separatedBy: ",") {
         let parts = chunk.split(separator: ":", maxSplits: 1)
         guard parts.count == 2,
               let code = Int(parts[0].trimmingCharacters(in: .whitespacesAndNewlines)),
