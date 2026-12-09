@@ -148,7 +148,13 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
     #expect(atlas.entry(StockCursor.arrow.rawValue) != nil)
     #expect(atlas.entry(StockCursor.pointingHand.rawValue) != nil)
     guard let snow = atlas.entry(StockCursor.arrow.rawValue) else { return }
-    #expect(abs(snow.hot.x - 0.5) < 0.05 && abs(snow.hot.y - 0.5) < 0.05, "snowflake hotspot must be centered")
+    // CONTRACT CHANGE (A04 cursor rebuild, ratified at integration): the
+    // holiday pack's snowflake glyph was deleted; legacy packs migrate to
+    // rebuilt skins (.holiday → .standard), so the arrow hotspot is the
+    // design anchor (4.5, 3.0)pt in the 32pt atlas box, not a centered
+    // snowflake. See CursorRebuilt.swift `rebuiltSkin`.
+    #expect(abs(snow.hot.x - 4.5 / 32) < 0.001 && abs(snow.hot.y - 3.0 / 32) < 0.001,
+            "holiday-migrated arrow hotspot must be the standard design anchor, got \(snow.hot)")
 }
 
 // MARK: - Distinct art per stock shape
@@ -169,15 +175,22 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
 }
 
 @Test func stylizedPacksKeepOneGlyphForEveryShape() throws {
+    // CONTRACT CHANGE (A04 cursor rebuild): the one-glyph stylized packs
+    // (dot/outline/holiday) were deleted — every rebuilt skin draws its own
+    // artwork per recorded shape (`CursorPack.preservesShape == true`), so
+    // these legacy packs now preserve shape instead of collapsing to one
+    // glyph. Each shape must resolve and draw distinct art.
     for pack in [CursorPack.dot, CursorPack.outline, CursorPack.holiday] {
         let (atlas, _) = try stockAtlas(pack)
         var hashes: Set<UInt64> = []
+        var resolved = 0
         for shape in StockCursor.allCases {
             guard let entry = atlas.entry(shape.rawValue) else { continue }
+            resolved += 1
             hashes.insert(byteHash(layerPixels(atlas, layer: entry.layer)))
         }
-        // The stylized packs are an explicit user override: one glyph, any shape.
-        #expect(hashes.count == 1, "\(pack) must draw one glyph for every shape, got \(hashes.count)")
+        #expect(hashes.count == resolved,
+                "\(pack) must draw distinct art per shape, got \(hashes.count) distinct of \(resolved)")
     }
 }
 
@@ -303,9 +316,18 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
         let pixels = layerPixels(atlas, layer: entry.layer)
         hashes.insert(byteHash(pixels))
         if pack == .outline {
-            #expect(abs(entry.hot.x - 0.125) < 0.001)
-            #expect(abs(entry.hot.y - 0.125) < 0.001)
+            // CONTRACT CHANGE (A04 rebuild): .outline migrates to the
+            // Standard skin, whose arrow anchor is (4.5, 3.0)pt of the 32pt
+            // box — the old outline-tip hotspot (0.125, 0.125) went with the
+            // deleted one-glyph packs.
+            #expect(abs(entry.hot.x - 4.5 / 32) < 0.001)
+            #expect(abs(entry.hot.y - 3.0 / 32) < 0.001)
         }
     }
-    #expect(hashes.count == 3)
+    // All three studio packs migrate to the Standard rebuilt skin, so they
+    // now draw identical artwork (the distinct skins live in CursorSkin:
+    // standard/ink/bubblegum — see CursorSettingsPanel). The Inspector's
+    // legacy pack picker still lists studioSkins; that surface is flagged
+    // in PR #106 for a follow-up decision.
+    #expect(hashes.count == 1)
 }
