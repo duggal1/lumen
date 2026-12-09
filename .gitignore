@@ -66,3 +66,6 @@ audio-code-all.md
 /runs/
 /Tools/perfprobe-debug
 /Tools/perfprobe-release
+
+__pycache__/
+*.pyc
