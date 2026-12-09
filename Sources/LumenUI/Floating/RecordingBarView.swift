@@ -16,8 +16,9 @@ private struct AnchorKey: PreferenceKey {
     }
 }
 
-/// The floating recorder. One white glass bar, three capture modes on the
-/// left, the three inputs in the middle, settings on the right, record last.
+/// The floating recorder. One white glass bar, the single Screen capture
+/// source on the left, the three inputs in the middle, settings on the
+/// right, record last. (A17 integration patch: Window/Area modes removed.)
 struct FloatingBarView: View {
     let app: AppModel
     var onOptions: (BarAnchor) -> Void
@@ -59,12 +60,7 @@ struct FloatingBarView: View {
     private var idleBar: some View {
         HStack(spacing: 3) {
             BarItem(id: "screen", icon: "display", title: "Screen",
-                    active: app.kind == .display) { select(.display) }
-            BarItem(id: "window", icon: "macwindow", title: "Window",
-                    active: app.kind == .window) { select(.window) }
-            BarItem(id: "area", icon: "rectangle.dashed", title: "Area",
-                    active: app.kind == .region,
-                    options: { anchor in onOptions(anchor) }) { select(.region) }
+                    active: true) {}
 
             gap
 
@@ -89,16 +85,6 @@ struct FloatingBarView: View {
     }
 
     private var gap: some View { Color.clear.frame(width: 10, height: 1) }
-
-    private func select(_ kind: AppModel.SourceKind) {
-        guard app.kind != kind else { return }
-        app.kind = kind
-        switch kind {
-        case .window: FloatingBarController.current?.present(options: "window", in: app)
-        case .region: FloatingBarController.current?.selectArea(openPicker: app.lastArea == nil)
-        case .display: break
-        }
-    }
 
     // MARK: Recording
 

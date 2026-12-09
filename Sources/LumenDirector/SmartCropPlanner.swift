@@ -3,14 +3,18 @@ import CoreGraphics
 import LumenCore
 import LumenProject
 
-/// Geometry helpers retained for the live Area-crop preview (`LiveCamera`).
+/// Pure aspect-fit geometry helpers.
 ///
-/// The browser-chrome detector and the offline crop planner that used to live
-/// here are superseded by `ViewportRecorder` (AXWebArea evidence) and
-/// `CropPlanner` (480 Hz crop track). What remains is the legacy aspect-fitting
-/// maths for the Area-crop ROI, which is not the same operation as
-/// `CropSpace.fit`/`baseView`: `aspectFit` grows a rect TO the source aspect,
-/// `fitInside` keeps the source aspect INSIDE a rect.
+/// Verified against the call graph: the browser-chrome detector and the
+/// offline crop planner that used to live here are superseded by
+/// `ViewportRecorder` (AXWebArea evidence) and `CropPlanner` (480 Hz crop
+/// track, incl. the `PxRect` `aspectFit` twin at the bottom of
+/// `CropPlanner.swift`). What remains is shared by `LiveCamera` and tests:
+/// `aspectFit` grows a rect TO the source aspect, `fitInside` keeps the
+/// source aspect INSIDE a rect — neither is `CropSpace.fit`/`baseView`.
+/// Screen-only capture note: the retired Area-ROI preview that consumed
+/// `revealRect` is gone from capture; `LiveCamera`'s ROI path is pending the
+/// Director owner's cleanup (patch requested, A17 report).
 /// Ownership: none. Threading: pure static functions, callable on any queue.
 public enum SmartCropPlanner {
     /// The compositor draws the visible crop into a content rect with the

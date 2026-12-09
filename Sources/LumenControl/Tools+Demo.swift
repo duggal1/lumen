@@ -255,13 +255,26 @@ public extension ToolRegistry {
                         return .object(["project_id": .string(project.identifier), "output": .string(output),
                                         "qa": qa, "corrections": .array(quality.corrections), "verification": proof, "markers": .int(markers.count)])
                     } catch {
+                        var recoveryFailure: String?
                         if isRecording {
-                            if let recovered = try? await runtime.stopRecording() { recoveryProject = recovered.path }
+                            do {
+                                let recovered = try await runtime.stopRecording()
+                                recoveryProject = recovered.path
+                            } catch {
+                                recoveryFailure = error.localizedDescription
+                            }
                         }
                         if error is CancellationError { throw error }
                         if let recoveryProject {
                             let hint = (error as? ToolError)?.hint ?? error.localizedDescription
                             throw ToolError(code: "DEMO_RECOVERABLE", hint: "\(hint) Recorded project retained at \(recoveryProject). Open it and resume editing/export; do not repeat capture automatically.")
+                        }
+                        if let recoveryFailure {
+                            // The recovery stop failed too: surface both
+                            // failures instead of hiding the second one.
+                            let hint = (error as? ToolError)?.hint ?? error.localizedDescription
+                            throw ToolError(code: (error as? ToolError)?.code ?? "FAILED",
+                                            hint: "\(hint) Recovery stopRecording also failed: \(recoveryFailure). Stop the recording manually and check for a retained project before retrying.")
                         }
                         throw error
                     }

@@ -101,12 +101,6 @@ struct SettingsSurface: View {
 
     private var capture: some View {
         VStack(spacing: 8) {
-            Row(label: "Default source") {
-                LSegmented(sel: Bindable(app).kind,
-                           items: AppModel.SourceKind.allCases.map { ($0, label($0)) },
-                           track: Tok.well, thumb: Tok.control)
-                    .frame(width: 240)
-            }
             Row(label: "Frame rate") {
                 LSegmented(sel: Bindable(app).fps, items: [(30, "30"), (60, "60"), (120, "120")],
                            track: Tok.well, thumb: Tok.control)
@@ -287,7 +281,4 @@ struct SettingsSurface: View {
         refreshAgentState()
     }
 
-    private func label(_ kind: AppModel.SourceKind) -> String {
-        switch kind { case .display: "Display"; case .window: "Window"; case .region: "Area" }
-    }
 }

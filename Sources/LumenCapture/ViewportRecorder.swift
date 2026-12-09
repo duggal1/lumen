@@ -40,10 +40,6 @@ public final class ViewportRecorder: @unchecked Sendable {
     private let signpost = OSLog(subsystem: "com.lumen.studio", category: "viewport")
     private let writer: ViewportLog.Writer
     private let geometry: Geometry
-    private let selectedWindowID: CGWindowID?
-    private var selectedOrigin: CGPoint?
-    private var lastSelectedFrame: CGRect?
-    private var lastSelectedPage: CGRect?
     /// Source seconds; `nil` while paused or before the first video frame.
     private let now: @Sendable () -> Double?
     private var timer: DispatchSourceTimer?
@@ -60,9 +56,9 @@ public final class ViewportRecorder: @unchecked Sendable {
     private var structuralPage: CGRect?
     private var structuralFrame: CGRect?
 
-    public init(writer: ViewportLog.Writer, geometry: Geometry, selectedWindowID: CGWindowID? = nil,
+    public init(writer: ViewportLog.Writer, geometry: Geometry,
                 now: @escaping @Sendable () -> Double?) {
-        self.writer = writer; self.geometry = geometry; self.selectedWindowID = selectedWindowID; self.now = now
+        self.writer = writer; self.geometry = geometry; self.now = now
     }
 
     public func start() {
@@ -96,9 +92,6 @@ public final class ViewportRecorder: @unchecked Sendable {
         defer { os_signpost(.end, log: signpost, name: "viewport.poll") }
         let sys = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(sys, 0.05)
-        if let selectedWindowID {
-            return pollSelectedWindow(selectedWindowID, at: t, system: sys)
-        }
         var foreground = NSWorkspace.shared.frontmostApplication
         if foreground == nil, let focused = element(sys, kAXFocusedApplicationAttribute as CFString) {
             var focusedPID: pid_t = 0
@@ -149,51 +142,19 @@ public final class ViewportRecorder: @unchecked Sendable {
             warnedNoWeb = true
             logger.warning("No verified page bounds for \(bid, privacy: .public); retaining full source until evidence arrives")
         } else if webFrame != nil { warnedNoWeb = false }
+        // Chrome focus = the focused element sits inside the browser window
+        // but outside the web area (omnibox, tab strip, find bar, toolbar).
+        // A focused page field is inside the web area, so `ui` stays false and
+        // page typing never uncrops. Focus in another app's window overlapping
+        // the browser cannot set `ui` either: the centre must be contained by
+        // THIS browser window's frame.
         var ui = false
         if let wf = webFrame, let fe = element(sys, kAXFocusedUIElementAttribute as CFString), let ff = frame(of: fe),
            ff.width > 0, ff.height > 0 {
-            ui = !wf.contains(CGPoint(x: ff.midX, y: ff.midY))
+            let centre = CGPoint(x: ff.midX, y: ff.midY)
+            ui = winFrame.contains(centre) && !wf.contains(centre)
         }
         emit(t, front: true, window: winFrame, web: webFrame, ui: ui)
-    }
-
-    /// Selected-window recordings must not follow an unrelated foreground app.
-    private func pollSelectedWindow(_ id: CGWindowID, at t: Double, system: AXUIElement) {
-        guard let windows = CGWindowListCopyWindowInfo([.optionIncludingWindow], id) as? [[String: Any]],
-              let item = windows.first,
-              let pid = (item[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
-              let bid = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
-              Self.browsers.contains(bid),
-              let bounds = item[kCGWindowBounds as String] as? NSDictionary,
-              let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
-              rect.width > 8, rect.height > 8 else {
-            selectedOrigin = nil; lastSelectedFrame = nil; lastSelectedPage = nil
-            return emit(t, front: false)
-        }
-        selectedOrigin = rect.origin
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 0.08)
-        if pid != enabledPID {
-            enabledPID = pid; lastSelectedPage = nil; lastAXEnable = -10
-        }
-        if Self.chromium.contains(bid), lastSelectedPage == nil, t - lastAXEnable >= 2 {
-            lastAXEnable = t
-            _ = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-            _ = AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
-        }
-        if lastSelectedFrame != rect || t - lastSearch >= 0.5 {
-            lastSearch = t
-            lastSelectedFrame = rect
-            lastSelectedPage = WindowContent.resolveContent(windowID: id, processID: pid, frame: rect)?.rect
-        }
-        var ui = false
-        if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
-           let page = lastSelectedPage,
-           let focus = element(system, kAXFocusedUIElementAttribute as CFString),
-           let f = frame(of: focus), rect.contains(CGPoint(x: f.midX, y: f.midY)) {
-            ui = !page.contains(CGPoint(x: f.midX, y: f.midY))
-        }
-        emit(t, front: true, window: rect, web: lastSelectedPage, ui: ui)
     }
 
     private func emitWindowFallback(_ t: Double, pid: pid_t) {
@@ -213,7 +174,7 @@ public final class ViewportRecorder: @unchecked Sendable {
 
     private func emit(_ t: Double, front: Bool, window: CGRect? = nil, web: CGRect? = nil, ui: Bool = false) {
         let origin = geometry.originPt()
-        let o = selectedOrigin ?? CGPoint(x: origin.x, y: origin.y)
+        let o = CGPoint(x: origin.x, y: origin.y)
         let current = geometry.currentScale?() ?? geometry.pixelsPerPoint
         let k = current.isFinite && current > 0 ? current : geometry.pixelsPerPoint
         func px(_ r: CGRect?) -> PxRect {
