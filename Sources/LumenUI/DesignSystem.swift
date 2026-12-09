@@ -33,7 +33,10 @@ enum AppKitToken {
     }
 }
 
-/// Lumen design tokens. Surfaces separate by one luminance step; no hex outside this file.
+/// Lumen design tokens. Identity (readme "Design language"): neutral black,
+/// bright blue and light blue. Surfaces separate by one luminance step; no hex
+/// outside this file. The timeline accent is the bright-blue accent itself —
+/// never signal orange — so actions, selection and timeline read as one hue.
 enum Tok {
     // Surfaces: the dark ladder is pitch black chrome on neutral steps —
     // bg #000 (canvas), card neutral-950 #0A0A0A, select/track neutral-925
@@ -55,7 +58,7 @@ enum Tok {
     // Blue accents identify actions and selection on neutral surfaces.
     static let action = Color(light: 0x0067D5, dark: 0x46A4FF)
     static let accent = Color(light: 0x0067D5, dark: 0x46A4FF)
-    static let timelineAccent = Color(light: 0xF05A00, dark: 0xFF6A00)
+    static let timelineAccent = Color(light: 0x0067D5, dark: 0x46A4FF)
     static let selection = Color(light: 0x0067D5, dark: 0x46A4FF)
     static let accentHover = Color(light: 0x0055B5, dark: 0x80C4FF)
     static let accentPressed = Color(light: 0x004B9E, dark: 0x1688FF)
@@ -65,18 +68,18 @@ enum Tok {
     static let activity = Color(hex: 0x1688FF)
     static let onAccent = Color(hex: 0x0A0A0A)     // near-black against the bright accent
     // Timeline lanes. One hue only: auto zoom, manual taps and click ticks
-    // are steps of the same orange ramp, never violet, fuchsia or blue.
+    // are steps of the same bright-blue ramp as the accent, never orange.
     static let zoom = timelineAccent
-    static let zoomSoft = Color(light: 0xFFEDD5, dark: 0xFF6A00, darkAlpha: 0.17)
-    static let zoomText = Color(light: 0xBF3F00, dark: 0xFF8A3D)
-    static let tap = Ramp.orange[4]
-    static let tapSoft = Color(light: 0xFFEDD5, dark: 0xFF6A00, darkAlpha: 0.50)
-    static let tapText = Ramp.orange[4]
+    static let zoomSoft = Color(light: 0xE3F2FF, dark: 0x1688FF, darkAlpha: 0.17)
+    static let zoomText = Color(light: 0x0057B8, dark: 0xA7DFFF)
+    static let tap = Ramp.blue[4]
+    static let tapSoft = Color(light: 0xE3F2FF, dark: 0x1688FF, darkAlpha: 0.50)
+    static let tapText = Ramp.blue[4]
     // status, diff
     static let statusOK = Color(light: 0x16A34A, dark: 0x4ADE80)
     static let statusBad = Color(light: 0xE11D48, dark: 0xFB7185)   // rose, never red
-    static let diffStrong = Color(light: 0xFDBA74, dark: 0xC2410C)
-    static let diffSoft = Color(light: 0xFFEDD5, dark: 0x7C2D12)
+    static let diffStrong = Color(light: 0x0067D5, dark: 0x46A4FF)
+    static let diffSoft = Color(light: 0xE3F2FF, dark: 0x10365A)
     static let diffInk = Color(light: 0x0A0A0A, dark: 0xFFFFFF)
     // alpha washes, scrims (translucent backdrops only)
     static let wash = Color(washLight: 0.05, washDark: 0.07)
@@ -91,18 +94,18 @@ enum Tok {
 }
 
 enum Ramp {   // rest, dust, quiet, body, tip
-    static let orange: [Color] = [
-        Color(light: 0xE9E9E9, dark: 0x101010), Color(light: 0xFFEDD5, dark: 0x431407),
-        Color(light: 0xFDBA74, dark: 0x7C2D12), Color(light: 0xF05A00, dark: 0xFF6A00),
-        Color(light: 0x9A3412, dark: 0xFFA14D)]
-    /// Recording activity. Zero activity is a gap, never a colour.
-    static let heat: [Color] = [
-        Color(light: 0x0067D5, dark: 0x1688FF), Color(light: 0x1688FF, dark: 0x46A4FF),
-        Color(light: 0x46A4FF, dark: 0x80C4FF), Color(light: 0x80C4FF, dark: 0xA7DFFF)]
     static let blue: [Color] = [
         Color(light: 0xE9E9E9, dark: 0x101010), Color(light: 0xE3F2FF, dark: 0x10365A),
         Color(light: 0xA7DFFF, dark: 0x1765A4), Color(light: 0x0067D5, dark: 0x46A4FF),
         Color(light: 0x004B9E, dark: 0xA7DFFF)]
+    /// Legacy name kept for strip consumers (StripInk) outside the token file.
+    /// Its values ARE the blue ramp: the timeline identity is bright blue,
+    /// so this alias must never diverge from `blue` again.
+    static let orange: [Color] = blue
+    /// Recording activity. Zero activity is a gap, never a colour.
+    static let heat: [Color] = [
+        Color(light: 0x0067D5, dark: 0x1688FF), Color(light: 0x1688FF, dark: 0x46A4FF),
+        Color(light: 0x46A4FF, dark: 0x80C4FF), Color(light: 0x80C4FF, dark: 0xA7DFFF)]
     static let o = blue
 }
 
