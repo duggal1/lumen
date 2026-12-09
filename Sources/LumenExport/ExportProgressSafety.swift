@@ -7,6 +7,19 @@ public enum ExportStage: String, Sendable, Codable {
 
 public enum ExportFailureReason: String, Sendable, Codable {
     case stalled, gpuFailed, proofFailed
+    /// The requested codec/resolution/frame-rate/alpha combination cannot be
+    /// encoded on this Mac (static level limits or the hardware probe).
+    /// Thrown at preflight, before any frame is rendered or file written.
+    case unsupportedCombination
+    /// The destination volume cannot hold the estimated export.
+    case insufficientDiskSpace
+    /// The request itself is malformed (unknown folder, unverifiable volume,
+    /// non-positive duration…), so no honest encode can even be attempted.
+    case invalidExportRequest
+    /// Writing/publishing the finished staged file failed. The previous
+    /// destination file (if any) is left untouched.
+    case publishFailed
+    case encodingFailed
 }
 
 /// Additive typed error; existing ExportError callers and presets remain valid.

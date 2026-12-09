@@ -18,6 +18,19 @@ import LumenAudio
 private let exportLog = OSLog(subsystem: "com.lumen.studio", category: "export")
 
 public enum ExportError: Error { case writer(String), render, noTimeline }
+
+extension ExportError: LocalizedError {
+    /// Without this, `error.localizedDescription` at UI boundaries bridged
+    /// to a generic NSError string and the actionable writer message (the
+    /// whole point of `.writer(String)`) never reached the user.
+    public var errorDescription: String? {
+        switch self {
+        case .writer(let message): message
+        case .render: "Export rendering failed."
+        case .noTimeline: "The timeline has not been derived yet, so there is nothing to export."
+        }
+    }
+}
 public struct ExportProgress: Sendable {
     public var frame: Int, total: Int, notice: String?
     public init(frame: Int, total: Int, notice: String?) { self.frame = frame; self.total = total; self.notice = notice }
@@ -72,7 +85,11 @@ public enum FrameImage {
     }
     public static func writePNG(_ pb: CVPixelBuffer, to url: URL) throws {
         guard let img = cgImage(pb), let d = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { throw ExportError.render }
-        CGImageDestinationAddImage(d, img, nil); CGImageDestinationFinalize(d)
+        CGImageDestinationAddImage(d, img, nil)
+        guard CGImageDestinationFinalize(d) else {
+            throw ExportStageFailure(stage: .finalize, reason: .encodingFailed,
+                                     detail: "PNG writing failed (the destination volume may be full).")
+        }
     }
 }
 
@@ -109,6 +126,37 @@ private final class AudioFeeder: @unchecked Sendable {
 }
 
 public enum Exporter {
+    /// Atomic staged publish used by every delivery path: the staged file
+    /// sits in the destination directory, is fully written and verified,
+    /// and only here replaces (or becomes) the destination. Cancellation is
+    /// checked before anything moves; a failure throws a typed
+    /// `.publishFailed` error and the previous destination is untouched
+    /// (`replaceItemAt`/`moveItem` on the same volume do not half-write).
+    /// During a multi-file publish phase callers pass a no-op
+    /// `checkCancellation` so the commit sequence cannot be interrupted
+    /// between files.
+    static func publishStaged(_ staged: URL, to destination: URL,
+                                checkCancellation: () throws -> Void = { try Task.checkCancellation() }) throws {
+        try checkCancellation()
+        let directory = destination.deletingLastPathComponent()
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDirectory),
+              isDirectory.boolValue else {
+            throw ExportStageFailure(stage: .publish, reason: .publishFailed,
+                                     detail: "Could not publish the export: '\(directory.path)' is not an existing folder. The previous file was kept.")
+        }
+        do {
+            if FileManager.default.fileExists(atPath: destination.path) {
+                _ = try FileManager.default.replaceItemAt(destination, withItemAt: staged)
+            } else {
+                try FileManager.default.moveItem(at: staged, to: destination)
+            }
+        } catch {
+            throw ExportStageFailure(stage: .publish, reason: .publishFailed,
+                                     detail: "Could not publish the export to '\(destination.lastPathComponent)': \(error.localizedDescription) The previous file was kept.")
+        }
+    }
+
     private static func finish(_ writer: AVAssetWriter, duration: Double) async throws {
         let latch = Latch()
         // AVAssetWriter exposes no byte-level finalization progress here.
@@ -124,9 +172,35 @@ public enum Exporter {
                            includeAudio: Bool = true, audioBitrate: Int = 320_000, exportStems: Bool = false,
                            exportCursorLayer: Bool = false,
                            progress: @escaping @Sendable (ExportProgress) -> Void) async throws -> ExportMediaProof {
+        try await runCore(session: session, timeline: tl, preset: p, to: url,
+                          includeAudio: includeAudio, audioBitrate: audioBitrate,
+                          exportStems: exportStems, exportCursorLayer: exportCursorLayer,
+                          diskSpace: SystemExportDiskSpaceProvider(), progress: progress)
+    }
+
+    /// As `run`, with an injectable disk-space provider so disk-full
+    /// preflight behaviour can be tested without filling a real volume.
+    @discardableResult
+    public static func run(session: ProjectSession, timeline tl: Timeline, preset p: ExportPreset, to url: URL,
+                           includeAudio: Bool = true, audioBitrate: Int = 320_000, exportStems: Bool = false,
+                           exportCursorLayer: Bool = false,
+                           diskSpace: ExportDiskSpaceProvider,
+                           progress: @escaping @Sendable (ExportProgress) -> Void) async throws -> ExportMediaProof {
+        try await runCore(session: session, timeline: tl, preset: p, to: url,
+                          includeAudio: includeAudio, audioBitrate: audioBitrate,
+                          exportStems: exportStems, exportCursorLayer: exportCursorLayer,
+                          diskSpace: diskSpace, progress: progress)
+    }
+
+    private static func runCore(session: ProjectSession, timeline tl: Timeline, preset p: ExportPreset, to url: URL,
+                           includeAudio: Bool, audioBitrate: Int, exportStems: Bool,
+                           exportCursorLayer: Bool, diskSpace: ExportDiskSpaceProvider,
+                           progress: @escaping @Sendable (ExportProgress) -> Void) async throws -> ExportMediaProof {
         guard let d = tl.derived else { throw ExportError.noTimeline }
+        _ = d
         if p.alpha && !p.codec.supportsAlpha {
-            throw ExportError.writer("Transparent delivery needs ProRes 4444.")
+            throw ExportStageFailure(stage: .preflight, reason: .unsupportedCombination,
+                                     detail: "Transparent (alpha) delivery needs ProRes 4444; \(p.codec.title) has no alpha channel. Choose ProRes 4444 or turn alpha off.")
         }
         let benchmark = ProcessInfo.processInfo.environment["LUMEN_BENCHMARK"] == "1"
         let startedAt = HostClock.now()
@@ -140,15 +214,43 @@ public enum Exporter {
         var mixSeconds = 0.0, finishSeconds = 0.0
         var lastProgress = 0.0
         let aspect = tl.style.aspectRatio
-        let (preset, notice) = ExportCapabilityMatrix.shared.resolve(p, aspect: aspect)
-        // An export must never silently alter the selected codec, fps, or dimensions.
-        guard preset == p, ExportCapabilityMatrix.shared.supports(p, aspect: aspect) else {
-            throw ExportError.writer("This Mac cannot encode the selected resolution, frame rate and codec.")
+        // Fail-loud preflight, before any renderer/writer work: the selected
+        // codec/resolution/fps/alpha must encode on this Mac (static level
+        // limits, then the hardware probe) and the estimated size must fit
+        // the destination volume. An export must never silently alter the
+        // selected codec, fps, or dimensions — `resolve()` downgrades are a
+        // UI suggestion surface only and are deliberately not applied here.
+        let compositionDuration = tl.compositionDuration
+        try ExportPreflight.validateVideo(preset: p, aspect: aspect, durationSeconds: compositionDuration,
+                                          destinationDirectory: url.deletingLastPathComponent(),
+                                          includeAudio: includeAudio, audioBitrate: audioBitrate,
+                                          diskSpace: diskSpace)
+        if exportCursorLayer {
+            // The cursor sidecar is a second full-size ProRes 4444 render
+            // staged alongside the main movie; probe it and reserve its
+            // estimated bytes up front instead of failing after the main
+            // encode. Width is pinned via customWidth so the probe uses
+            // exactly the canvas the cursor writer will use.
+            let cursorPreset = ExportPreset(name: "cursor-prores4444", codec: .prores4444,
+                                            height: p.height, fps: p.fps,
+                                            customWidth: p.width(aspect: aspect), alpha: true)
+            try ExportCapabilityMatrix.shared.validate(cursorPreset, aspect: aspect)
+            let mainEstimate = ExportPreflight.estimatedBytes(preset: p, aspect: aspect,
+                                                              durationSeconds: compositionDuration,
+                                                              includeAudio: includeAudio, audioBitrate: audioBitrate)
+            let cursorEstimate = ExportPreflight.estimatedBytes(preset: cursorPreset, aspect: aspect,
+                                                                durationSeconds: compositionDuration,
+                                                                includeAudio: false)
+            let combined = (mainEstimate == Int64.max || cursorEstimate == Int64.max)
+                ? Int64.max : mainEstimate + cursorEstimate
+            try ExportPreflight.validateDiskSpace(directory: url.deletingLastPathComponent(),
+                                                  estimatedBytes: combined, provider: diskSpace)
         }
+        let preset = p
+        let notice: String? = nil
         let renderer = try Renderer(); renderer.setCustomCursors(session.cursors)
         let reader = try await session.makeExportFrameReader()
         let h = preset.height, w = preset.width(aspect: aspect), fps = preset.fps
-        let compositionDuration = tl.compositionDuration
         let total = max(Int(ceil(compositionDuration * Double(fps) - 1e-8)), 1)
 
         let caf = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".caf")
@@ -369,28 +471,53 @@ public enum Exporter {
             }
         }
 
-        if FileManager.default.fileExists(atPath: url.path) {
-            _ = try FileManager.default.replaceItemAt(url, withItemAt: stagedURL)
-        } else {
-            try FileManager.default.moveItem(at: stagedURL, to: url)
-        }
-        for stem in stagedStems {
-            try Task.checkCancellation()
-            if FileManager.default.fileExists(atPath: stem.final.path) {
-                _ = try FileManager.default.replaceItemAt(stem.final, withItemAt: stem.temporary)
-            } else {
-                try FileManager.default.moveItem(at: stem.temporary, to: stem.final)
-            }
+        // Stage every other deliverable BEFORE publishing anything: the
+        // cursor layer is another full render, and previously it ran after
+        // the main movie had already replaced the destination — a cursor
+        // failure (or a cancel landing between the per-stem publishes)
+        // left a half-new delivery on disk while reporting failure.
+        var stagedCursor: URL?
+        var stagedSidecar: (temporary: URL, final: URL)?
+        defer {
+            if let stagedCursor { try? FileManager.default.removeItem(at: stagedCursor) }
+            if let stagedSidecar { try? FileManager.default.removeItem(at: stagedSidecar.temporary) }
         }
         if exportCursorLayer {
             try Task.checkCancellation()
+            let directory = url.deletingLastPathComponent()
+            let cursorStaged = directory.appendingPathComponent(".lumen-cursor-\(UUID().uuidString).mov")
+            try await cursorLayerStaged(session: session, timeline: tl, preset: preset,
+                                        to: cursorStaged, progress: progress)
+            stagedCursor = cursorStaged
             let sidecar = url.deletingPathExtension().appendingPathExtension("cursor.mov")
-            try await cursorLayer(session: session, timeline: tl, preset: preset, to: sidecar, progress: progress)
-            // Best-effort relink sidecar: the movie is the deliverable, the
-            // sidecar only documents how to swap the screen under the cursor.
-            try? CursorRelink.writeSidecar(mainExport: url, cursorFile: sidecar,
-                                         duration: tl.compositionDuration, fps: preset.fps,
-                                         width: preset.width(aspect: aspect), height: preset.height)
+            let relink = CursorRelink.make(projectName: url.deletingPathExtension().lastPathComponent,
+                                           mainExport: url, cursorFile: sidecar,
+                                           duration: tl.compositionDuration, fps: preset.fps,
+                                           width: preset.width(aspect: aspect), height: preset.height)
+            let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let sidecarTemporary = directory.appendingPathComponent(".lumen-cursor-relink-\(UUID().uuidString).json")
+            try encoder.encode(relink).write(to: sidecarTemporary)
+            stagedSidecar = (temporary: sidecarTemporary, final: CursorRelink.sidecarURL(mainExport: url))
+        }
+
+        // Publish phase: one cancellation check, then a short non-cancellable
+        // commit sequence (same-volume renames). A cancel arriving during
+        // the commit is honoured by the next operation, never by leaving
+        // half the delivery published. Multi-file atomicity beyond this
+        // window would need a transaction log; renames on one volume do
+        // not fail for lack of space, so the residual risk is a permission
+        // change mid-commit, surfaced as a typed publish error.
+        try Task.checkCancellation()
+        try publishStaged(stagedURL, to: url, checkCancellation: {})
+        for stem in stagedStems {
+            try publishStaged(stem.temporary, to: stem.final, checkCancellation: {})
+        }
+        if let stagedCursor {
+            let sidecar = url.deletingPathExtension().appendingPathExtension("cursor.mov")
+            try publishStaged(stagedCursor, to: sidecar, checkCancellation: {})
+        }
+        if let stagedSidecar {
+            try publishStaged(stagedSidecar.temporary, to: stagedSidecar.final, checkCancellation: {})
         }
         if benchmark {
             let elapsed = HostClock.now() - startedAt
@@ -414,10 +541,25 @@ public enum Exporter {
     /// reliably readable outside Apple's own apps.
     public static func cursorLayer(session: ProjectSession, timeline tl: Timeline, preset p: ExportPreset, to url: URL,
                                    progress: @escaping @Sendable (ExportProgress) -> Void) async throws {
-        let fps = p.fps, w = p.width(aspect: tl.style.aspectRatio), h = p.height
-        let total = max(Int(ceil(tl.compositionDuration * Double(fps) - 1e-8)), 1)
         let staged = url.deletingLastPathComponent().appendingPathComponent(".lumen-cursor-\(UUID().uuidString).mov")
         defer { try? FileManager.default.removeItem(at: staged) }
+        try await cursorLayerStaged(session: session, timeline: tl, preset: p, to: staged, progress: progress)
+        try publishStaged(staged, to: url)
+    }
+
+    /// Renders the cursor layer to a staged file (caller publishes/cleans
+    /// up). Capability is probed before any rendering — previously this
+    /// path hard-coded ProRes 4444 at the main preset's size/rate with no
+    /// probe at all — and the staged movie is proof-verified before it is
+    /// eligible to replace anything.
+    static func cursorLayerStaged(session: ProjectSession, timeline tl: Timeline, preset p: ExportPreset, to staged: URL,
+                                   progress: @escaping @Sendable (ExportProgress) -> Void) async throws {
+        let fps = p.fps, w = p.width(aspect: tl.style.aspectRatio), h = p.height
+        let cursorPreset = ExportPreset(name: "cursor-prores4444", codec: .prores4444,
+                                        height: h, fps: fps, customWidth: w, alpha: true)
+        try ExportCapabilityMatrix.shared.validate(cursorPreset, aspect: tl.style.aspectRatio)
+        try ExportPreflight.validateDestinationDirectory(staged.deletingLastPathComponent())
+        let total = max(Int(ceil(tl.compositionDuration * Double(fps) - 1e-8)), 1)
         let writer = try AVAssetWriter(outputURL: staged, fileType: .mov)
         defer { if writer.status != .completed { writer.cancelWriting() } }
         let vi = AVAssetWriterInput(mediaType: .video, outputSettings: [
@@ -469,39 +611,94 @@ public enum Exporter {
         try await finish(writer, duration: tl.compositionDuration)
         if writer.status != .completed { throw ExportError.writer(writer.error?.localizedDescription ?? "cursor layer export failed") }
         try Task.checkCancellation()
-        if FileManager.default.fileExists(atPath: url.path) {
-            _ = try FileManager.default.replaceItemAt(url, withItemAt: staged)
-        } else {
-            try FileManager.default.moveItem(at: staged, to: url)
-        }
+        _ = try await ExportMediaProof.verify(staged, expectedDuration: tl.compositionDuration,
+            fps: fps, expectsAudio: false, expectedSize: CGSize(width: w, height: h))
+        try Task.checkCancellation()
     }
 
-    /// GIF via ImageIO's native palette quantization. Smaller dimensions and
-    /// lower sampling rates are explicit user choices, never silent degradation.
+    /// Two-pass GIF: pass 1 renders every frame into one global colour
+    /// histogram and derives a single shared palette; pass 2 re-renders
+    /// (the renderer is deterministic per timeline/timestamp), remaps each
+    /// frame to that palette, and encodes via ImageIO. This replaces the
+    /// previous single-pass path where ImageIO quantized each frame
+    /// independently (palette pumping between frames) and the uniform
+    /// `1.0 / fps` delay was silently re-rounded to centiseconds by the
+    /// encoder (15 fps became ~14.3 fps). Delays now distribute the
+    /// centisecond rounding cumulatively so the average rate is exact.
+    /// Smaller dimensions and lower sampling rates are explicit user
+    /// choices in `GIFExportOptions`, never silent degradation: the output
+    /// canvas, frame count, and loop count are proof-verified against the
+    /// request before the staged file may replace any previous GIF.
     public static func gif(session: ProjectSession, timeline tl: Timeline, to url: URL,
                            options: GIFExportOptions = GIFExportOptions(),
+                           progress: @escaping @Sendable (ExportProgress) -> Void) async throws {
+        try await gifCore(session: session, timeline: tl, to: url, options: options,
+                          diskSpace: SystemExportDiskSpaceProvider(), progress: progress)
+    }
+
+    /// As `gif`, with an injectable disk-space provider for tests.
+    public static func gif(session: ProjectSession, timeline tl: Timeline, to url: URL,
+                           options: GIFExportOptions,
+                           diskSpace: ExportDiskSpaceProvider,
+                           progress: @escaping @Sendable (ExportProgress) -> Void) async throws {
+        try await gifCore(session: session, timeline: tl, to: url, options: options,
+                          diskSpace: diskSpace, progress: progress)
+    }
+
+    private static func gifCore(session: ProjectSession, timeline tl: Timeline, to url: URL,
+                           options: GIFExportOptions,
+                           diskSpace: ExportDiskSpaceProvider,
                            progress: @escaping @Sendable (ExportProgress) -> Void) async throws {
         guard tl.derived != nil else { throw ExportError.noTimeline }
         let (w, h) = options.dimensions(aspect: tl.style.aspectRatio)
         let fps = options.fps
         let total = max(Int(ceil(tl.compositionDuration * Double(fps) - 1e-8)), 1)
+        let directory = url.deletingLastPathComponent()
+        try ExportPreflight.validateDestinationDirectory(directory)
+        try ExportPreflight.validateGIFVolume(directory: directory, provider: diskSpace)
         let renderer = try Renderer(); renderer.setCustomCursors(session.cursors)
         let reader = try await session.makeExportFrameReader()
-        let staged = url.deletingLastPathComponent().appendingPathComponent(".lumen-gif-\(UUID().uuidString).gif")
+
+        // Pass 1: global histogram over the whole animation.
+        var builder = GIFPaletteBuilder()
+        for i in 0..<total {
+            try Task.checkCancellation()
+            let pb = try await FrameImage.renderFrame(renderer: renderer, session: session, timeline: tl, t: Double(i) / Double(fps), canvas: SIMD2(w, h), fps: Double(fps), reader: reader)
+            builder.addFrame(pixelBuffer: pb)
+            progress(ExportProgress(frame: i + 1, total: total * 2, notice: "GIF palette pass 1 of 2"))
+        }
+        let palette = builder.palette(maxColors: options.paletteColors)
+        guard !palette.isEmpty else {
+            throw ExportStageFailure(stage: .render, reason: .encodingFailed,
+                                     detail: "GIF palette generation produced no colours.")
+        }
+        var mapper = GIFPaletteMapper(palette: palette)
+
+        // Pass 2: deterministic re-render, remap to the global palette.
+        let staged = directory.appendingPathComponent(".lumen-gif-\(UUID().uuidString).gif")
         defer { try? FileManager.default.removeItem(at: staged) }
-        guard let dest = CGImageDestinationCreateWithURL(staged as CFURL, UTType.gif.identifier as CFString, total, nil) else { throw ExportError.writer("gif") }
+        guard let dest = CGImageDestinationCreateWithURL(staged as CFURL, UTType.gif.identifier as CFString, total, nil) else {
+            throw ExportStageFailure(stage: .preflight, reason: .invalidExportRequest,
+                                     detail: "Could not create a GIF file in '\(directory.path)'. Choose an existing, writable output folder.")
+        }
         CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: options.loop ? 0 : 1]] as CFDictionary)
         for i in 0..<total {
             try Task.checkCancellation()
             let pb = try await FrameImage.renderFrame(renderer: renderer, session: session, timeline: tl, t: Double(i) / Double(fps), canvas: SIMD2(w, h), fps: Double(fps), reader: reader)
+            mapper.remap(pixelBuffer: pb)
             guard let img = FrameImage.cgImage(pb) else { throw ExportError.render }
-            CGImageDestinationAddImage(dest, img, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 1.0 / Double(fps)]] as CFDictionary)
-            progress(ExportProgress(frame: i + 1, total: total, notice: nil))
+            let delay = Double(GIFTiming.delayCentiseconds(frame: i, fps: fps)) / 100.0
+            CGImageDestinationAddImage(dest, img, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: delay]] as CFDictionary)
+            progress(ExportProgress(frame: total + i + 1, total: total * 2, notice: nil))
         }
-        guard CGImageDestinationFinalize(dest) else { throw ExportError.writer("gif finalize failed") }
+        guard CGImageDestinationFinalize(dest) else {
+            throw ExportStageFailure(stage: .finalize, reason: .encodingFailed,
+                                     detail: "GIF encoding failed while writing the file (the destination volume may be full). The previous GIF was kept.")
+        }
         try Task.checkCancellation()
-        if FileManager.default.fileExists(atPath: url.path) {
-            _ = try FileManager.default.replaceItemAt(url, withItemAt: staged)
-        } else { try FileManager.default.moveItem(at: staged, to: url) }
+        try GIFProof.verify(url: staged, expectedFrames: total, width: w, height: h,
+                            fps: fps, loop: options.loop)
+        try Task.checkCancellation()
+        try publishStaged(staged, to: url)
     }
 }

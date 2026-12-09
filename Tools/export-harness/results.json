@@ -1,0 +1,68 @@
+{
+  "label": "SYNTHETIC gradient+text frames; Python mirror of Lumen GIFPalette maths",
+  "frames": 24,
+  "width": 320,
+  "height": 180,
+  "maxColors": 256,
+  "globalTwoPass": {
+    "mse": 52.704,
+    "psnrDb": 30.91,
+    "worstFrameMse": 76.376,
+    "meanAbsoluteError": 5.777,
+    "maxStaticPumpingFraction": 0.0,
+    "pumpedStaticPixelsTotal": 0,
+    "paletteColors": 256,
+    "pillowGifBytes": 238727
+  },
+  "perFrameSinglePass": {
+    "mse": 16.826,
+    "psnrDb": 35.87,
+    "worstFrameMse": 17.9,
+    "meanAbsoluteError": 3.283,
+    "maxStaticPumpingFraction": 0.591689,
+    "pumpedStaticPixelsTotal": 14426,
+    "paletteColors": [
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256,
+      256
+    ],
+    "pillowGifBytes": 280791
+  },
+  "ffmpegTwoPassReference": {
+    "mse": 45.4,
+    "psnrDb": 31.56,
+    "worstFrameMse": 95.597,
+    "meanAbsoluteError": 4.994,
+    "maxStaticPumpingFraction": 0.0,
+    "pumpedStaticPixelsTotal": 0,
+    "available": true,
+    "bytes": 212354,
+    "frames": 24
+  },
+  "gates": {
+    "globalPumpingBelow0.1Percent": true,
+    "globalMseWithin4xPerFrame": true,
+    "globalPsnrAtLeast28dB": true
+  }
+}
