@@ -271,7 +271,10 @@ struct AgentBridgeTests {
         } catch BridgeError.rpc(let code, let message) {
             // INVALID_ARGUMENTS is reported as a JSON-RPC parameter error.
             #expect(code == -32602)
-            #expect(message.contains("Region"))
+            // A18 screen-only: region mode itself was removed, so the refusal
+            // names the removal (still before any capture starts).
+            #expect(message.contains("region"))
+            #expect(message.contains("removed"))
         }
         #expect(f.runtime.captured().target == nil, "invalid input must never start a capture")
     }
