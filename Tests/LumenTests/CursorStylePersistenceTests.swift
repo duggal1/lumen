@@ -288,9 +288,20 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
         }
     }
     guard atlasSW > 0 else { Issue.record("empty arrow atlas layer"); return }
+    // Offset as a fraction of the GLYPH's own bounding box (not the atlas
+    // box): the rendered sprite's box is the glyph box at render scale, so
+    // the two fractions are directly comparable.
+    var aMinX = Int.max, aMinY = Int.max, aMaxX = -1, aMaxY = -1
+    for y in 0..<atlasN {
+        for x in 0..<atlasN where atlasLayer[(y * atlasN + x) * 4 + 3] > 0 {
+            aMinX = min(aMinX, x); aMaxX = max(aMaxX, x); aMinY = min(aMinY, y); aMaxY = max(aMaxY, y)
+        }
+    }
+    guard aMaxX >= aMinX else { Issue.record("empty arrow atlas layer"); return }
+    let glyphBox = SIMD2<Double>(Double(aMaxX - aMinX + 1), Double(aMaxY - aMinY + 1))
     let glyphOffset = SIMD2<Double>(
-        atlasSX / atlasSW / Double(atlasN) - arrowEntry.hot.x,
-        atlasSY / atlasSW / Double(atlasN) - arrowEntry.hot.y)
+        (atlasSX / atlasSW - arrowEntry.hot.x * Double(atlasN)) / glyphBox.x,
+        (atlasSY / atlasSW - arrowEntry.hot.y * Double(atlasN)) / glyphBox.y)
     guard let frame = LumenTestRender.solidFrame(device: device) else { return }
     let canvas = SIMD2<Int>(960, 540)
     let g = Geometry(canvas: canvas, src: SIMD2(1920, 1080), style: tl.style)
