@@ -75,8 +75,8 @@ final class BackendFixTests: XCTestCase {
         let vad: [ClosedRange<Double>] = [0.0...2.0] // speech everywhere -> milder path
         // When speech overlaps, declick is milder but must not distort. The
         // invariant: length preserved, no NEW clicks beyond the input's own
-        // keystroke bursts (the bursts ARE clicks by construction, so absolute
-        // 0 is the wrong gate — see audio-RCA note on speech-transient false positives).
+        // keystroke bursts (the bursts ARE clicks by construction, so an
+        // absolute zero gate would fail on speech-transient false positives).
         let inClicks = AudioCheck.clickCount(x)
         let out = Declick.process(x, keyTimes: [0.5, 1.5], vad: vad, fs: fs, depthDb: -12)
         XCTAssertEqual(out.count, n)

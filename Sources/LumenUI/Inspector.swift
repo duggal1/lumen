@@ -47,11 +47,42 @@ enum Cinematic3D {
 }
 
 /// The right side of the editor. Rebuilt around the dieother theme: near-black
-/// neutral chrome, one accent (signal orange), breathing room, nothing that
+/// neutral chrome, one accent (bright blue), breathing room, nothing that
 /// exists without earning its place.
+///
+/// The rail stops are six `RailGroup`s over the ten `Tab` destinations: each
+/// group stacks its member pages under their own headings, so every control
+/// stays reachable (rail buttons are keyboard-focusable, labelled and
+/// Reduce-Motion aware) without a ten-stop sprawl. `Tab` cases are kept for
+/// persisted-tab compatibility (`lumen.inspector.tab`) and external callers
+/// that route straight to `.tools` / `.export`.
 struct Inspector: View {
     let model: EditorModel
     enum Tab: String, CaseIterable { case studio = "Studio", tools = "Tools", cursor = "Cursor", audio = "Audio", music = "Music", webcam = "Webcam", captions = "Captions", privacy = "Privacy", timeline = "Timeline", export = "Export" }
+
+    /// One rail stop. `primary` is the destination a click (or a restored
+    /// persisted tab inside the group) lands on; member pages stack below it.
+    enum RailGroup: String, CaseIterable {
+        case canvas = "Canvas", motion = "Motion", pointerSound = "Cursor & sound",
+             cameraText = "Camera & captions", privacy = "Privacy", export = "Export"
+
+        var tabs: [Tab] {
+            switch self {
+            case .canvas: [.studio]
+            case .motion: [.tools, .timeline]
+            case .pointerSound: [.cursor, .audio, .music]
+            case .cameraText: [.webcam, .captions]
+            case .privacy: [.privacy]
+            case .export: [.export]
+            }
+        }
+
+        var primary: Tab { tabs[0] }
+
+        static func of(_ tab: Tab) -> RailGroup {
+            allCases.first { $0.tabs.contains(tab) } ?? .canvas
+        }
+    }
 
     @Binding var tab: Inspector.Tab
     var width: CGFloat = Metrics.inspector
@@ -81,8 +112,8 @@ struct Inspector: View {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 10) {
-                        PixelSymbol(Self.icon(tab), size: 16).foregroundStyle(StudioInk.bright)
-                        Text(Self.title(tab)).font(.system(size: 15, weight: .medium)).tracking(-0.3)
+                        PixelSymbol(Self.icon(RailGroup.of(tab)), size: 16).foregroundStyle(StudioInk.bright)
+                        Text(RailGroup.of(tab).rawValue).font(.system(size: 15, weight: .medium)).tracking(-0.3)
                             .foregroundStyle(StudioInk.text)
                         Spacer(minLength: 0)
                     }.frame(height: 48).padding(.horizontal, 20)
@@ -106,10 +137,10 @@ struct Inspector: View {
                     .background(RoundedRectangle(cornerRadius: StudioInk.panelRadius).fill(StudioInk.panel))
                 ScrollView {
                     VStack(spacing: 6) {
-                        ForEach(Inspector.Tab.allCases, id: \.self) { route in
-                            StudioRailItem(icon: Self.icon(route), title: Self.title(route),
-                                           selected: tab == route, accent: StudioInk.bright) {
-                                withAnimation(reduceMotion ? nil : StudioInk.route) { tab = route }
+                        ForEach(Inspector.RailGroup.allCases, id: \.self) { group in
+                            StudioRailItem(icon: Self.icon(group), title: group.rawValue,
+                                           selected: RailGroup.of(tab) == group, accent: StudioInk.bright) {
+                                withAnimation(reduceMotion ? nil : StudioInk.route) { tab = group.primary }
                             }
                         }
                     }.padding(.vertical, 8)
@@ -122,35 +153,22 @@ struct Inspector: View {
         .environment(\.studioHue, StudioInk.blue)
     }
 
-    private static func title(_ route: Tab) -> String {
-        switch route { case .studio: "Canvas"; case .tools: "Motion"; case .webcam: "Camera"; default: route.rawValue }
-    }
-    private static func hue(_ route: Tab) -> Color {
-        switch route {
-        case .studio: StudioInk.blue
-        case .tools, .export: StudioInk.orange
-        case .cursor: StudioInk.violet
-        case .audio: StudioInk.cyan
-        case .music: StudioInk.pink
-        case .webcam: StudioInk.green
-        case .captions: StudioInk.blue
-        case .privacy: StudioInk.rose
-        case .timeline: StudioInk.violet
-        }
-    }
-
     @ViewBuilder private var tabBody: some View {
-        switch tab {
-        case .studio: studio
-        case .cursor: cursor
-        case .tools: tools
-        case .audio: audio
-        case .music: MusicPicker(model: model)
-        case .webcam:
+        // Member pages stack under their own headings; nothing is hidden
+        // behind a second level of tabs.
+        switch RailGroup.of(tab) {
+        case .canvas: studio
+        case .motion:
+            tools
+            StudioSection("Timeline edits") { timelineTab }
+        case .pointerSound:
+            cursor
+            audio
+            MusicPicker(model: model)
+        case .cameraText:
             if model.timeline.webcam != nil { webcam }
             else { Text("No camera track in this recording.").font(AppType.body).foregroundStyle(StudioInk.secondary) }
-        case .captions: captions
-        case .timeline: timelineTab
+            captions
         case .privacy: privacy
         case .export: export
         }
@@ -277,8 +295,11 @@ struct Inspector: View {
             StudioSection("Browser framing") {
                 StudioToggleRow(label: "Content crop", on: m.bind(\.cropSettings.enabled))
                 StudioPicker(sel: m.bind(\.cropSettings.uncrop), options: [
-                    (.anyTyping, "Reveal when typing", "keyboard"), (.chromeTyping, "Browser chrome only", "rectangle.topthird.inset.filled"), (.never, "Never reveal", "rectangle")
+                    (.chromeTyping, "Browser chrome only", "rectangle.topthird.inset.filled"), (.never, "Never reveal", "rectangle")
                 ]).frame(maxWidth: .infinity)
+                // Legacy `anyTyping` values still decode (migrating to chrome-only
+                // behaviour) but are no longer offered: page typing must never
+                // reveal chrome.
                 StudioToggleRow(label: "3D motion", on: Binding(get: { Cinematic3D.isEnabled(m.timeline.camera.tilt) },
                     set: { enabled in m.edit { $0.camera.tilt = Cinematic3D.mode($0.camera.tilt, enabling: enabled) } }))
             }
@@ -290,7 +311,7 @@ struct Inspector: View {
     private var audio: some View {
         let m = model
         return VStack(alignment: .leading, spacing: 24) {
-            VStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Studio Audio").font(AppType.title).foregroundStyle(Tok.text)
                 StudioSliderRow(label: "Voice level", v: m.bind(\.audio.voiceBoostDb), range: 0...6,
                           fmt: { String(format: "%+.1f dB", $0) })
@@ -506,13 +527,14 @@ struct Inspector: View {
     private static func canvasIcon(_ c: CanvasAspect) -> String {
         switch c { case .r16x9: "rectangle"; case .r16x10: "rectangle"; case .r4x3: "rectangle.righthalf.inset.filled"; case .r5x4: "rectangle"; case .r3x2: "rectangle"; case .r1x1: "square"; case .r4x5: "rectangle.portrait"; case .r9x16: "rectangle.portrait"; case .r21x9: "aspectratio" }
     }
-    private static func icon(_ t: Inspector.Tab) -> String {
-        switch t {
-        case .studio: "photo.stack"
-        case .cursor: "cursorarrow"
-        case .tools: "slider.horizontal.3"
-        case .audio: "waveform"; case .music: "music.note"; case .webcam: "person.crop.circle"
-        case .captions: "captions.bubble"; case .timeline: "timeline.selection"; case .privacy: "lock"; case .export: "square.and.arrow.up"
+    private static func icon(_ g: RailGroup) -> String {
+        switch g {
+        case .canvas: "photo.stack"
+        case .motion: "slider.horizontal.3"
+        case .pointerSound: "cursorarrow"
+        case .cameraText: "person.crop.circle"
+        case .privacy: "lock"
+        case .export: "square.and.arrow.up"
         }
     }
 
@@ -711,8 +733,8 @@ struct Inspector: View {
                 .clipShape(RoundedRectangle(cornerRadius: Radius.field))
             }
             .buttonStyle(.plain)
-            .help(url.lastPathComponent)
-            .accessibilityLabel(url.lastPathComponent)
+            .help(Inspector.humanizedName(for: url))
+            .accessibilityLabel(Inspector.humanizedName(for: url))
             .task(id: url) {
                 let thumbnail = await StudioThumbnailCache.shared.thumbnail(url)
                 guard !Task.isCancelled, let thumbnail else { return }

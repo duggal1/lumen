@@ -149,9 +149,9 @@ struct CinematicRender3DGPUTests {
         #expect(C3DGPU.difference(start, settled) > 200, "reveal entrance must be tilted")
         #expect(C3DGPU.difference(start, again) == 0, "same request must render identically")
         // The 0.92 content-rect entrance scale was deliberately removed: it
-        // was the reported "Zoom shrinks" defect (REBUILD-FORENSICS.md 3.3,
-        // commit e95283b). Reveal's entrance now lives in the tilt track
-        // (yaw 12 -> 0), applied by the real shader like any other tilt.
+        // was the reported "Zoom shrinks" defect (commit e95283b). Reveal's
+        // entrance now lives in the tilt track (yaw 12 -> 0), applied by the
+        // real shader like any other tilt.
         // At equal tilt Lean/Reveal must be identical (no hidden shrink); at
         // the larger entrance yaw Reveal must visibly differ — tilt, not scale.
         let lean = C3DGPU.pixels(renderer, C3DGPU.timeline(.lean), tilt: SIMD2(8, 0),

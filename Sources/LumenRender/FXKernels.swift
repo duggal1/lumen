@@ -21,7 +21,11 @@ public final class FXKernels {
             library = lib
         } else if let url = Bundle.module.url(forResource: "Shaders", withExtension: "metal"),
                   let source = try? String(contentsOf: url, encoding: .utf8) {
-            library = try device.makeLibrary(source: source, options: nil)
+            do {
+                library = try device.makeLibrary(source: source, options: nil)
+            } catch {
+                throw FXError.library("Shaders.metal compile failed: \(error)")
+            }
         } else {
             throw FXError.library("Missing default.metallib and Shaders.metal")
         }
@@ -45,7 +49,11 @@ public final class FXKernels {
                               let text = try? String(contentsOf: url, encoding: .utf8) else {
                             throw FXError.library("Missing \(source).metal resource")
                         }
-                        lib = try device.makeLibrary(source: text, options: nil)
+                        do {
+                            lib = try device.makeLibrary(source: text, options: nil)
+                        } catch {
+                            throw FXError.library("\(source).metal compile failed: \(error)")
+                        }
                         extraLibraries[source] = lib
                     }
                     if let found = lib.makeFunction(name: name) {
@@ -56,7 +64,12 @@ public final class FXKernels {
             }
 
             guard let function else { throw FXError.noPipeline(name) }
-            let state = try device.makeComputePipelineState(function: function)
+            let state: MTLComputePipelineState
+            do {
+                state = try device.makeComputePipelineState(function: function)
+            } catch {
+                throw FXError.library("Pipeline \(name) creation failed: \(error)")
+            }
             pipelines[name] = state
             return state
         }
@@ -64,6 +77,8 @@ public final class FXKernels {
 
     public func dispatch(_ encoder: MTLComputeCommandEncoder, pipeline: MTLComputePipelineState,
                          width: Int, height: Int) {
+        // A zero/negative grid is a caller bug, not a silent no-op launch.
+        guard width > 0, height > 0 else { return }
         encoder.setComputePipelineState(pipeline)
         let tg = MTLSize(width: min(16, pipeline.threadExecutionWidth),
                         height: min(16, max(1, pipeline.maxTotalThreadsPerThreadgroup / max(1, pipeline.threadExecutionWidth))),

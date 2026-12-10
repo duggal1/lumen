@@ -41,6 +41,12 @@ cp "$bin_dir/Lumen" "$app/Contents/MacOS/Lumen"
 if [ -x "$bin_dir/lumen-cli" ]; then
   cp "$bin_dir/lumen-cli" "$app/Contents/MacOS/lumen-cli"
 fi
+# Ship stripped: local symbol tables are disk weight with no runtime use.
+# Runs before every codesign below (strip invalidates prior signatures).
+strip -x "$app/Contents/MacOS/Lumen"
+if [ -x "$app/Contents/MacOS/lumen-cli" ]; then
+  strip -x "$app/Contents/MacOS/lumen-cli"
+fi
 cp App/Info.plist "$app/Contents/Info.plist"
 # The native app ships the music library and the curated studio click tiles.
 # Legacy interaction MP3s and the generic touches folder are retired: the
@@ -60,8 +66,16 @@ if [ -d App/public/assets/wallpapers ]; then
 fi
 for bundle in "$bin_dir/"*.bundle; do
     [ -d "$bundle" ] || continue
+    case "$(basename "$bundle")" in
+        *Tests*.bundle) continue ;; # dev/test payloads never ship in release
+    esac
     ditto "$bundle" "$app/Contents/Resources/$(basename "$bundle")"
 done
+# DeepFilterNet is staged explicitly at Contents/Resources/DeepFilterNet
+# below, and DeepFilterNet.executable resolves that Bundle.main path first
+# (Sources/LumenAudio/DeepFilterNet.swift), so the identical copy SwiftPM
+# embeds in Lumen_LumenAudio.bundle is unreachable dead weight (~27 MB).
+rm -rf "$app/Contents/Resources/Lumen_LumenAudio.bundle/Contents/Resources/DeepFilterNet"
 if ! find "$app/Contents/Resources" -name default.metallib -print -quit | /usr/bin/grep -q .; then
     echo 'Missing default.metallib after packaging.' >&2
     exit 1
@@ -94,7 +108,11 @@ iconutil -c icns "$icon_dir" -o "$app/Contents/Resources/Lumen.icns"
 mkdir -p "$app/Contents/Frameworks"
 cp Vendor/moonshine/lib/*.dylib "$app/Contents/Frameworks/" 2>/dev/null || true
 install_name_tool -add_rpath "@executable_path/../Frameworks" "$app/Contents/MacOS/Lumen" 2>/dev/null || true
-for f in "$app"/Contents/Frameworks/*.dylib; do [ -e "$f" ] && codesign --force --sign "${LUMEN_SIGN_ID:--}" "$f"; done
+for f in "$app"/Contents/Frameworks/*.dylib; do
+    [ -e "$f" ] || continue
+    strip -x "$f" # dynamic exports untouched; verified symbol parity (Track 12)
+    codesign --force --sign "${LUMEN_SIGN_ID:--}" "$f"
+done
 
 signing_identity="${CODE_SIGN_IDENTITY:-}"
 if [ -z "$signing_identity" ]; then
@@ -112,6 +130,7 @@ df_dest="$app/Contents/Resources/DeepFilterNet"
 if [ "$(uname -m)" = arm64 ]; then
     [ -x "$df_source/deep-filter" ] || { echo 'Missing executable DeepFilterNet helper' >&2; exit 1; }
     ditto "$df_source" "$df_dest"
+    strip -x "$df_dest/deep-filter"
     chmod 755 "$df_dest/deep-filter"
     codesign --force --sign "$signing_identity" "$df_dest/deep-filter"
     codesign --verify --strict "$df_dest/deep-filter"

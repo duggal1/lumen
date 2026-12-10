@@ -278,10 +278,9 @@ public actor RecordingSession {
             unit = ClockCalibration.eventUnit()
             if let info = e.info {
                 let clock = RecordingClock(originHostSeconds: 0, eventUnit: unit)
-                let windowID: CGWindowID? = if case .window(let id) = config.source { id } else { nil }
                 let i = await MainActor.run {
                     InputRecorder(url: b.eventsURL, axURL: b.axURL, origin: CGPoint(x: info.originX, y: info.originY),
-                                  scale: info.backingScale, clock: clock, windowID: windowID)
+                                  scale: info.backingScale, clock: clock)
                 }
                 input = i
                 e.setInputScaleHook { [weak i] scale in i?.setSourceScale(scale) }
@@ -292,14 +291,12 @@ public actor RecordingSession {
             if let info = e.info {
                 do {
                     let ox = info.originX, oy = info.originY, scale = info.backingScale
-                    let selectedWindow: CGWindowID? = if case .window(let id) = config.source { id } else { nil }
                     let paused = OSAllocatedUnfairLock(initialState: false)
                     let writer = try ViewportLog.Writer(url: b.url.appendingPathComponent("viewport.bin"))
                     let recorder = ViewportRecorder(
                         writer: writer,
                         geometry: .init(originPt: { (x: ox, y: oy) }, pixelsPerPoint: scale,
                                         currentScale: { e.info?.backingScale ?? scale }),
-                        selectedWindowID: selectedWindow,
                         now: { paused.withLock { $0 } ? nil : (e.firstPTS == nil ? nil : e.elapsed) })
                     viewportPaused = paused
                     viewport = recorder
@@ -423,8 +420,7 @@ public actor RecordingSession {
                                  pauseIntervals: e.pauseIntervals,
                                  lastFramePTS: pts.last,
                                  firstFramePTS: pts.first,
-                                 droppedFrames: e.droppedFrames,
-                                 smartCrop: cfg?.smartCrop.isActive == true ? cfg?.smartCrop : nil)
+                                 droppedFrames: e.droppedFrames)
         j.eventUnit = unit
         j.micStart = e.mic?.first.withLock { $0 }
         j.systemStart = e.system?.first.withLock { $0 }
@@ -642,7 +638,9 @@ public actor RecordingSession {
         if let t = webcam?.first.withLock({ $0 }) { meta.webcam = TrackMeta(file: "webcam.mov", startHostSeconds: t) }
         meta.additionalMicrophones = extraMicrophones.compactMap(\.track)
         var tl = Timeline(duration: info.duration)
-        tl.smartCrop = cfg?.smartCrop ?? SmartCropConfig()
+        // Screen-only: no Area ROI is ever written. Legacy projects may carry
+        // a Timeline.smartCrop; it decodes inert (patch-requested removal in
+        // Models/Director, A17 report).
         tl.overlays.privacy.rawRetentionDays = cfg?.rawRetentionDays ?? 7
         tl.overlays.privacy.deleteRawAfterExport = cfg?.deleteRawAfterExport ?? false
         let pauses = engine.pauseIntervals.compactMap { p -> CutRange? in

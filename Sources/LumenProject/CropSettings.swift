@@ -1,21 +1,68 @@
 import Foundation
 
-/// When the crop opens back up to the whole browser window.
+/// When the crop opens back up to the full screen.
 /// Ownership: persisted intent in `Timeline`. Threading: value type, `Sendable`.
-public enum UncropPolicy: String, Codable, Sendable, Equatable {
+public enum UncropPolicy: String, Sendable, Equatable {
     /// Typing or clicking in browser chrome (address bar, tabs) only. Typing in
     /// a page form keeps the crop because the page content is the subject.
     case chromeTyping
-    /// Any typing reveals the chrome.
+    /// Legacy shim, kept so persisted projects and the Inspector's existing
+    /// segmented control keep compiling/decoding. Behaviourally identical to
+    /// `chromeTyping` since A17: the old "any keystroke reveals chrome"
+    /// semantics (including page typing) are deleted — see CropPlanner.
+    /// Patch request: Inspector owner removes this option (A17 report).
     case anyTyping
     case never
 }
 
-/// Source-time crop mode. `full` shows the source, `content` the AXWebArea,
-/// `window` the browser window (used for the uncropped reveal).
+extension UncropPolicy: Codable {
+    /// Tolerant decode for legacy projects: unknown values fall back to the
+    /// default policy rather than failing the whole project decode. The
+    /// legacy `anyTyping` value decodes losslessly but the planner treats it
+    /// as chrome-typing only (page typing never uncrops).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        let raw = try c.decode(String.self)
+        self = switch raw {
+        case "never": .never
+        case "anyTyping": .anyTyping
+        case "chromeTyping": .chromeTyping
+        default: .chromeTyping
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+    }
+}
+
+/// Source-time crop mode. `full` shows the whole screen (the only uncrop
+/// target), `content` the AXWebArea page.
 /// Ownership: persisted intent and derived state. Threading: value, `Sendable`.
-public enum CropMode: String, Codable, Sendable, Equatable {
-    case full, content, window
+public enum CropMode: String, Sendable, Equatable {
+    case full, content
+}
+
+extension CropMode: Codable {
+    /// Tolerant decode for legacy projects: the removed `window` mode (the
+    /// browser-window rect used as the old uncrop target) migrates to `full`,
+    /// because uncropped now always means the whole screen. Unknown values
+    /// also migrate to `full` (never guess a crop) instead of failing decode.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        let raw = try c.decode(String.self)
+        self = switch raw {
+        case "content": .content
+        case "full", "window": .full
+        default: .full
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+    }
 }
 
 /// A manual crop span that replaces the automatic mode inside `[start, end)`.

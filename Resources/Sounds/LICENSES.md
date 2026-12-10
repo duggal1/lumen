@@ -180,3 +180,131 @@ and 3 ms boundary fades at 48 kHz. No per-take loudness compression.
 | `typing/space/space-up-2.wav` | space | up | [fs-topre](https://freesound.org/s/546033/) | `a644dc177d09e95b13f403b9618008946a81af37e2df5c3d2493ab2f48f58feb` |
 | `typing/space/space-up-3.wav` | space | up | [fs-topre](https://freesound.org/s/546033/) | `6e8e762aa572bdc927aaa44160bf76849152e5afbe489ae8f8768ebb4dd34fd7` |
 | `typing/space/space-up-4.wav` | space | up | [fs-topre](https://freesound.org/s/546033/) | `f4f925994bd25d33a9ef4dfed5fdf6e25354939ea4fd2abab07325cac0b354e3` |
+
+## Sound-Library keyboard map (`keyboard/`, added 2026-12-09, Track 7)
+
+61 recorded strikes copied verbatim (48 kHz mono PCM16) from the local
+Sound-Library collection (`~/side-projects/Sound-Library/public/sounds/collection/`,
+checkout `fc2672d0975f985e6e6ad4502afdf08f1c1138a1` at copy time). The machine-readable
+`manifest.json` (`keyboardMap` section) records, per macOS virtual keycode: the W3C
+code (`Sources/LumenAudio/TypingPacks.swift` `macToMechvibes`), the file, its
+SHA-256, byte count, measured peak, source take and licence. Down is always this
+recorded strike. There is no separate per-key key-up recording in Sound-Library,
+so every recorded key is honestly **single-strike** (release = silence, never a
+synthesised or replayed-down release). Listening review is `pending` upstream;
+that flag is carried in the manifest, not hidden.
+
+### Sources
+
+| Source | Creator | Licence | Material |
+|---|---|---|---|
+| [Keyboard Soundpack #1](https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes) | unicaegames | CC0 1.0 | 61 strikes (Cherry KC 1000, Shure SM7B) |
+| [51 UI sound effects](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) | Kenney | CC0 1.0 | mouse-down/up, click-light, click-soft-contact (available assets below) |
+
+Upstream credits file: Sound-Library `licenses/sound-collection.md` (source archives
+`unicae_games_keyboard_soundpack_1.zip` SHA-256
+`96507fc9aeec34cdff0e7c558dabb96afec4156c06532a38d7006b9acdf31f06`;
+`UI_SFX_Set.zip` `66026b9e39859b85964dbb3ee7a2d1fc46a6a406bb3e97c8b0defee0e25fb369`).
+
+### Recorded keys (61) — down recorded, up single-strike
+
+| File | W3C code | macOS keycode | Up | SHA-256 |
+|---|---|---|---|---|
+| `keyboard/key-a.wav` | KeyA | 0 | single-strike | `3b1b33ee40ae492008dc27f4172fafb9464cf15547a88b28bb4bb8728e8a3209` |
+| `keyboard/key-s.wav` | KeyS | 1 | single-strike | `43b935e58fba91279ab6c7c82d70dad39d1dbadd2796437490c1e7cc4010d128` |
+| `keyboard/key-d.wav` | KeyD | 2 | single-strike | `c768aecd930dc4244c2041152b719f615f8c88dba018f802bf422e5c501112d2` |
+| `keyboard/key-f.wav` | KeyF | 3 | single-strike | `c1c52df23b1f130c51a33bebdb435e662dcf2591915c2fa40d32452205200d0d` |
+| `keyboard/key-h.wav` | KeyH | 4 | single-strike | `31752f1783f262d01b5384d3a72f0a9b84d5f6ab5bfc687e04756393583d93cb` |
+| `keyboard/key-g.wav` | KeyG | 5 | single-strike | `6e2909971748ff9e0ae8bffb32acea7503bc3448464559fcadb5501ed9891465` |
+| `keyboard/key-z.wav` | KeyZ | 6 | single-strike | `d925832e8e8a0ac375dc671ba8d551f1b7ff7e609f3fbb541c982d5dc6dbd634` |
+| `keyboard/key-x.wav` | KeyX | 7 | single-strike | `ca9452f3fe8c21edddb3a66dfef6a2c88f5824454817a41fc2fe46974fea92c9` |
+| `keyboard/key-c.wav` | KeyC | 8 | single-strike | `f074b42927d2d6c43cf0262b23d272a941b005f43177143caa211710869495a7` |
+| `keyboard/key-v.wav` | KeyV | 9 | single-strike | `b639b370e02fce6a52d7f178363c966132346f8613d4a8c7bddfd99c04ef7208` |
+| `keyboard/key-b.wav` | KeyB | 11 | single-strike | `2d3efaa43bf033f24ee8e4e02a8ca7aadc66d885c8463799191ee506accbedd1` |
+| `keyboard/key-q.wav` | KeyQ | 12 | single-strike | `135f998d16e6e540295fd0fe9a26fa997bb519417f227ac1b12ee6bfa9b318cc` |
+| `keyboard/key-w.wav` | KeyW | 13 | single-strike | `1216498fc9495eea15e3ef994c2a31611cff5647cea8fa3a3a5b6839cac20206` |
+| `keyboard/key-e.wav` | KeyE | 14 | single-strike | `dae1f24e2e3ee9b2d41fa8c40e942bf1e60512f24542e9b4588df57018808cdd` |
+| `keyboard/key-r.wav` | KeyR | 15 | single-strike | `700fa6b58e5765dec7d9518a761b9d403d8a9dcc8923f731a00d89bcc088a2f3` |
+| `keyboard/key-y.wav` | KeyY | 16 | single-strike | `4aac6e6e58ab89ea157f7ddef0bb6bbf1ae55e395e974f7c6e02c6b67b392e7d` |
+| `keyboard/key-t.wav` | KeyT | 17 | single-strike | `a6e409288028e806b591d2274e4686b1227cad40042ae3c0f5ecaa598a422f16` |
+| `keyboard/key-1.wav` | Digit1 | 18 | single-strike | `07f79fd91348c24c04e41bf08180b0fdbc6727efc11cd079aca3154978003f06` |
+| `keyboard/key-2.wav` | Digit2 | 19 | single-strike | `225adef25a0e9774dc274eba4dfc72e1ca450cbbef43e24ecfc3bf4fa1ef4705` |
+| `keyboard/key-3.wav` | Digit3 | 20 | single-strike | `d14f8829cf61bb6e2afd99f83fc9958f9b7d1974b337bfa24a8e02e80d963d16` |
+| `keyboard/key-4.wav` | Digit4 | 21 | single-strike | `60d7a79f49cb9aeb452c613e380af5a3c8042e61a663c5e71f55c53c9a67880a` |
+| `keyboard/key-6.wav` | Digit6 | 22 | single-strike | `599a6d51d4d0249f6f586f47a03aacae8f15625ff50a4fa58f434f89ddf452c0` |
+| `keyboard/key-5.wav` | Digit5 | 23 | single-strike | `0b54ffe60777b5643df2d106dbbccefae81245528d36485b73b763155175c11e` |
+| `keyboard/key-equal.wav` | Equal | 24 | single-strike | `3f730dec65dfcb23f631c74c757bb0cb16004382edb46e6ddd8d5c03c3d009d3` |
+| `keyboard/key-9.wav` | Digit9 | 25 | single-strike | `66fbd88694acb84abf74f8c3d557a1a852518852e61c206ff13518d949270b84` |
+| `keyboard/key-7.wav` | Digit7 | 26 | single-strike | `53bc499d81102aa90c4d993390a857dacedee6107cc9307973455958879a0fae` |
+| `keyboard/key-minus.wav` | Minus | 27 | single-strike | `3b7316cd7d7e317acd925c3869a5c3d5cb6c097905b0f82bea80a98d1ebd6e65` |
+| `keyboard/key-8.wav` | Digit8 | 28 | single-strike | `7f6b74574098ba5853dc196b01b2c5cad5a56d5de98ddead6406ca7d575564e7` |
+| `keyboard/key-0.wav` | Digit0 | 29 | single-strike | `d1f371c2439b89d6815d3fbc2c3356fc5a312d5e43924493b241e7f88afd7a2e` |
+| `keyboard/key-bracket-right.wav` | BracketRight | 30 | single-strike | `366521c6ec0dc0c2e802ca6fc271337f03a439d6955e6b818677df59c52607e8` |
+| `keyboard/key-o.wav` | KeyO | 31 | single-strike | `eee8d9363746ebadc6c79c95115ac88602feac971face1dfe52b1019fb1e8f8a` |
+| `keyboard/key-u.wav` | KeyU | 32 | single-strike | `b1532f19d98a4e3e5812085971c394e82d2a3fe9516a4dded43a22ff856955f0` |
+| `keyboard/key-bracket-left.wav` | BracketLeft | 33 | single-strike | `24e8d4813657076466b004eeac719e111e31d321c6a5d150c17eba43fb11f0d6` |
+| `keyboard/key-i.wav` | KeyI | 34 | single-strike | `9a1ed5a1a079b5cfc15a67667ce7739cff918c1d3dbca103c38b54c78a21da94` |
+| `keyboard/key-p.wav` | KeyP | 35 | single-strike | `cf62f7aa7f03ec1be4b65a8e58b0db34d8639cb8a24b1128038ef00f3182defc` |
+| `keyboard/key-enter.wav` | Enter | 36 | single-strike | `4df6254b7184ed3e315d6b0f9ef054d76dec8001d7a47109732f267af31d7ea3` |
+| `keyboard/key-l.wav` | KeyL | 37 | single-strike | `197f9b7579513a40b63dd41bd3762b53f6663e737817ca75d31ea0f1debd6723` |
+| `keyboard/key-j.wav` | KeyJ | 38 | single-strike | `3e766338f91af2fb1d90507f38a979b1239592bc92fef6c51093cdb14af5d4d4` |
+| `keyboard/key-quote.wav` | Quote | 39 | single-strike | `5414b0d92243a3faa207b656036dac33b1a8388ec54ca8ef3c0fe6f62ae5e7aa` |
+| `keyboard/key-k.wav` | KeyK | 40 | single-strike | `2e093eeeecc83458ec283cec3c8cf020218cab986564452267a062affc9b7fa5` |
+| `keyboard/key-semicolon.wav` | Semicolon | 41 | single-strike | `71acd53b009a77e9ed01aa47f3d4acef275d25bfcd9f8882c7b67504ee48d290` |
+| `keyboard/key-backslash.wav` | Backslash | 42 | single-strike | `5f6d6865338e2958ca6a9758d01ba21a8fee7725c467e74b66ace816c31c3612` |
+| `keyboard/key-comma.wav` | Comma | 43 | single-strike | `5361820f0a03ae46c9ea18e3d0ea8f301094abb32f100b5b5e6243bf98079a6f` |
+| `keyboard/key-slash.wav` | Slash | 44 | single-strike | `5d53bf01614e74a8b6d49a70d9bdbd32a936b7e74a80de512d71e8c1b988c1f0` |
+| `keyboard/key-n.wav` | KeyN | 45 | single-strike | `4d7d3f040cf679149b3dc1abdf799976b1046c18208933c9ea122c324103a6ea` |
+| `keyboard/key-m.wav` | KeyM | 46 | single-strike | `a643bb27663e5047b7d658e8a12bb00fd7ce1afbb085ee128d6cdae0a3f08adf` |
+| `keyboard/key-period.wav` | Period | 47 | single-strike | `a1c3c1dbff320b4ea8360142700d4b0e9e7d3e189cc5e0542f6cb85bc6a45a07` |
+| `keyboard/key-tab.wav` | Tab | 48 | single-strike | `325ac5595ad956b55be2ce5d63d5b30a1653184894499f27a9b92148bdebc826` |
+| `keyboard/key-space.wav` | Space | 49 | single-strike | `a757dde08c3e4dd8477a95c595e24e2a618c5364fdd8052fce4f396109515940` |
+| `keyboard/key-backspace.wav` | Backspace | 51 | single-strike | `6c527d21e15bbc095ff72463b4555bcae9cc8b52fa25eb32364266bb64adca02` |
+| `keyboard/key-escape.wav` | Escape | 53 | single-strike | `f7a48c9bcbaee87dfc4a1b4f3f45cbeba0d55f5f92ac3dbe30b19e7d5233f8f9` |
+| `keyboard/key-meta-right.wav` | MetaRight | 54 | single-strike | `aedbf36671f047fea475376e0bbd42c5ded3864eae17804771428b216295b985` |
+| `keyboard/key-meta-left.wav` | MetaLeft | 55 | single-strike | `d0cb39190332905d07c4e2840918c7f6ec1e7fc7d1b333649cd426f962a32f12` |
+| `keyboard/key-shift-left.wav` | ShiftLeft | 56 | single-strike | `c2f2b66a62c9a41f5deaa96e9f94f96396995ca4569a1b2f7a8f51f56327e241` |
+| `keyboard/key-caps-lock.wav` | CapsLock | 57 | single-strike | `0398c2fd53164de64d26244a7dadd8b08062388311f35cbe4c5611cc1574805b` |
+| `keyboard/key-alt-left.wav` | AltLeft | 58 | single-strike | `2c8b8f0f2d17033fcb81eb1923f730824a3d1d34b7382db775d39bd809f59503` |
+| `keyboard/key-control-left.wav` | ControlLeft | 59 | single-strike | `f77a0b12b0a88c5c6cfd6da40c0d4595ad5d3dc06fc65dbf06107f728de5ccac` |
+| `keyboard/key-shift-right.wav` | ShiftRight | 60 | single-strike | `b7693980a68cb6c4d7956299b972a824fe2d1f08bc4019edf3cfb2a8a00e11e0` |
+| `keyboard/key-alt-right.wav` | AltRight | 61 | single-strike | `10f46fbec64389afd15fd2dc9b8585366bb3c5cd4c9bf0dd2917ad5c7d5e3c55` |
+| `keyboard/key-control-right.wav` | ControlRight | 62 | single-strike | `52595b4183f5997efc570a37767132a861490b073f64c4ab64411dbd02cfeca3` |
+| `keyboard/key-context-menu.wav` | ContextMenu | 110 | single-strike | `f12c8a7bfbe9a313eefed2d2c9e4758e653c55dd5c9deccdcb32efda45c35b9d` |
+
+### Class-fallback keys (44) — no Sound-Library recording exists
+
+These macOS keycodes (nav cluster, F-row, keypad, Backquote, Fn) have no recorded
+strike in Sound-Library's 61-key compact map. Each maps to the first down/up variant
+of its existing verified class pool above (`KeyClass.forCode` in
+`Sources/LumenAudio/KeySoundEngine.swift`); the up file is a measured secondary
+transient (`detected-secondary-transient` in `manifest.json` `files[]`). This is a
+documented fallback class, **not** a per-key recording, and it guarantees no
+mappable key is silent. Keys: Backquote(50), Fn(63), NumpadDecimal(65), NumpadMultiply(67), NumpadAdd(69), NumLock(71), NumpadDivide(75), NumpadEnter(76), NumpadSubtract(78), Numpad0(82), Numpad1(83), Numpad2(84), Numpad3(85), Numpad4(86), Numpad5(87), Numpad6(88), Numpad7(89), Numpad8(90), Numpad9(91), F5(96), F6(97), F7(98), F3(99), F8(100), F9(101), F10(102), F11(103), F12(104), PrintScreen(111), ScrollLock(112), Pause(113), Insert(114), Home(115), PageUp(116), Delete(117), F4(118), End(119), F2(120), PageDown(121), F1(122), ArrowLeft(123), ArrowRight(124), ArrowDown(125), ArrowUp(126).
+
+### Mouse theme assets for Track 8 (`clicks/`) — wired into Mixer themes
+
+Bundled under `clicks/` (the layout `Mixer.MouseSoundTheme.fileName(for:)`
+resolves; labelled `intendedFor: A08 mouse themes` in `manifest.json`
+`availableAssets`). Existing shipped click (`clicks/mouse-click-2.wav`,
+above) is unchanged.
+
+| File | Theme hint | Source take | SHA-256 |
+|---|---|---|---|
+| `clicks/mouse-down.wav` | recorded theme, switch press (down) | mouseclick1.wav (Kenney, CC0 1.0) | `20f27fbe5b50be5ab984d5ba2569839de8c80425128f254d50d767872bbd825d` |
+| `clicks/mouse-up.wav` | recorded theme, switch release (up) | mouserelease1.wav (Kenney, CC0 1.0) | `3ca950faa30280e232a715fe14cded9b4f646b8bee24a7ac47ad4d8b1d217045` |
+| `clicks/click-light.wav` | soft theme, light contact | click4.wav (Kenney, CC0 1.0) | `d5b820b8f59220a8d5594db7ce917d1db3cfc974c93a25683f945da5db76091e` |
+| `clicks/click-soft-contact.wav` | soft theme, soft contact | click1.wav (Kenney, CC0 1.0) | `eee60c8e9cb9c28d2a4599c7465865488e30ab87c8bea264e7b463e362a7c81e` |
+| `clicks/drop-snap.wav` | recorded theme, drag release | drop_003.wav (Interface Sounds, Kenney, CC0 1.0) | `f1d4be42325212d7f76135e9a2f31946a4d20de3f1fd587e7144e1dcb86887c5` |
+| `clicks/drop-soft.wav` | soft theme, drag release | drop_001.wav (Interface Sounds, Kenney, CC0 1.0) | `4ffec699b17fc0dacffbe0ab96d4ca18da1a4c72343489a2ebb60f89640396f5` |
+
+### Excluded by licence (preview-only — NOT bundled, do not copy)
+
+| Asset | Why excluded |
+|---|---|
+| Modern keyboard preview — Sound-Library `public/sounds/catalog/config.json` + `audio.ogg` ("Custom Keyboard" by remains) | Preview-only; no licence declared in the supplied config. See `licenses/sound-collection.md`. |
+| Mechvibes mouse packs sound-1…sound-4 — Sound-Library `public/sounds/catalog/mouse/collection/` | Preview-only imports: sound-3 is explicit personal-use-only; the other three declare no licence. Excluded from Sound-Library's own distributable archive; excluded here too. |
+
+Note: Lumen's bundled `mechvibes-default` **keyboard** pack (MIT-licensed Cherry MX Blue
+PBT, under `App/public/assets/typing/` and `Resources/TypingPacks/`) is a different asset
+from the excluded Sound-Library mouse packs above and is untouched by this change.

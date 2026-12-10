@@ -133,6 +133,33 @@ extension TimeMap {
 }
 
 public enum Director {
+    /// Label carried by a live user zoom-intent marker (Recordly
+    /// Ctrl+Alt+Z concept, plan §3.6). Capture-side creation of the
+    /// underlying CaptureMarker is a patch request (see PR body): this
+    /// helper builds the planner-side DirectorMarker with the same
+    /// provenance (host/source seconds + normalized rect) so the
+    /// planner consumes it as ground truth (§5.4), never as a hint.
+    public static let liveZoomMarkerLabel = "live-zoom"
+
+    /// Build a DirectorMarker for a live zoom intent at a source-pixel
+    /// cursor position. Returns nil for non-finite/out-of-source input —
+    /// a live marker with no location must invent nothing (planner
+    /// marker rules already enforce this; fail here earlier and louder).
+    /// The rect is a small clamp-inside frame around the cursor so the
+    /// marker frames its subject without needing a coincident click.
+    public static func liveZoomMarker(start: Double, end: Double, cursorX: Double, cursorY: Double,
+                                      source: SourceInfo) -> DirectorMarker? {
+        let w = Double(source.width), h = Double(source.height)
+        guard start.isFinite, end.isFinite, end >= start,
+              cursorX.isFinite, cursorY.isFinite, w > 0, h > 0,
+              cursorX >= 0, cursorX <= w, cursorY >= 0, cursorY <= h else { return nil }
+        let rw = min(0.08 * w, w), rh = min(0.08 * h, h)
+        let x = min(max(cursorX - rw / 2, 0), w - rw)
+        let y = min(max(cursorY - rh / 2, 0), h - rh)
+        let rect = CGRect(x: x / w, y: y / h, width: rw / w, height: rh / h)
+        return DirectorMarker(start: start, end: max(end, start + 0.4), rect: rect, label: liveZoomMarkerLabel)
+    }
+
     /// Convert stored markers into planner markers: screen points become
     /// normalized source coordinates. Rects that are too small, off-screen or
     /// implausible are dropped instead of inventing a target.
@@ -204,6 +231,20 @@ public enum Director {
     public static func deriveCancellable(_ tl: Timeline, input: DirectorInput, revision: Int,
                                          cache: inout DeriveCache, cancelled: () -> Bool) -> Timeline? {
         var t = tl
+        // Hostile-input law (A15 battery): events that cannot be placed in
+        // time or space (non-finite t/x/y — e.g. t = ∞/1e300 from a corrupt
+        // stream) must never reach the Int conversions downstream, where
+        // Int(1e300) traps and kills the whole derive. Drop those, and
+        // clamp the rest into the recording window.
+        var input = input
+        let recordWindow: Double? = input.source.duration.isFinite && input.source.duration > 0
+            ? input.source.duration : nil
+        input.events = input.events.compactMap { event -> InputEvent? in
+            guard event.t.isFinite, event.x.isFinite, event.y.isFinite else { return nil }
+            var placed = event
+            if let recordWindow { placed.t = min(max(placed.t, 0), recordWindow) }
+            return placed
+        }
         let src = input.source
         var followPaths: [UUID: [(t: Double, c: SIMD2<Double>)]] = [:]
         if cancelled() { return nil }
@@ -265,7 +306,7 @@ public enum Director {
             if cache.planKey == pkey, let cached = cache.plan {
                 planned = cached
             } else {
-                planned = ZoomPlanner.plan(events: input.events, ax: input.ax, typing: [], activity: [], src: src, p: t.camera, tm: tm, avoid: avoid, markers: input.markers, crop: viewportPlan.track, canvasAspect: t.style.aspectRatio)
+                planned = ZoomPlanner.plan(events: input.events, ax: input.ax, typing: input.typing, activity: [], src: src, p: t.camera, tm: tm, avoid: avoid, markers: input.markers, activityShots: activityResult.shots, crop: viewportPlan.track, canvasAspect: t.style.aspectRatio)
                 cache.planKey = pkey; cache.plan = planned
             }
             autoKinds = planned.kinds

@@ -27,10 +27,15 @@ public struct GIFExportOptions: Sendable {
     public let width: Int
     public let fps: Int
     public let loop: Bool
-    public init(width: Int = 800, fps: Int = 15, loop: Bool = true) {
+    /// Global palette colours for the two-pass GIF build (2...256).
+    /// 256 is the GIF format maximum and the default; fewer colours trade
+    /// quality for smaller files only when the caller explicitly asks.
+    public let paletteColors: Int
+    public init(width: Int = 800, fps: Int = 15, loop: Bool = true, paletteColors: Int = 256) {
         self.width = min(max(width, 160), 1600) & ~1
         self.fps = min(max(fps, 5), 30)
         self.loop = loop
+        self.paletteColors = min(max(paletteColors, 2), 256)
     }
     public func dimensions(aspect: Double) -> (Int, Int) {
         let a = aspect.isFinite && aspect > 0 ? min(max(aspect, 0.1), 10) : 16.0 / 9

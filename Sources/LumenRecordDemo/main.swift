@@ -1,8 +1,9 @@
 // LumenRecordDemo — headless Lumen recording for the zoom scripted demo.
-// Records a display, one window, or one display region plus the full input
-// event stream for N seconds from the first captured frame, then prints the
-// .lumen bundle path. Drive the fixture with Tools/Verify/drive while this
-// runs. No HUD, no countdown: timed by the caller.
+// Records the full display plus the full input event stream for N seconds
+// from the first captured frame, then prints the .lumen bundle path. Drive
+// the fixture with Tools/Verify/drive while this runs. No HUD, no countdown:
+// timed by the caller. (A17: --source/--window/--region args are accepted
+// for caller compatibility but all migrate to full-display capture.)
 import Foundation
 import CoreGraphics
 import LumenCapture
@@ -37,21 +38,9 @@ import LumenCapture
             }
             i += 1
         }
-        if source == "window", windowID == 0 {
-            windowID = frontWindowID(owner: "Google Chrome") ?? 0
-        }
-        if source == "window", windowID == 0 {
-            fputs("no window id: pass --window <id>\n", stderr); exit(2)
-        }
         try? FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
-        var cfg: RecordingConfig
-        switch source {
-        case "window": cfg = RecordingConfig(source: .window(windowID))
-        case "region":
-            guard region.width > 16, region.height > 16 else { fputs("bad --region x,y,w,h\n", stderr); exit(2) }
-            cfg = RecordingConfig(source: .region(CGMainDisplayID(), region))
-        default: cfg = RecordingConfig(source: .display(CGMainDisplayID()))
-        }
+        _ = (source, windowID, region)   // legacy args: ignored, screen-only
+        var cfg = RecordingConfig(source: .display(CGMainDisplayID()))
         cfg.fps = fps
         cfg.mic = false
         cfg.systemAudio = false
@@ -81,22 +70,4 @@ import LumenCapture
         }
     }
 
-    /// Largest normal-layer on-screen window owned by `owner` (front to back).
-    static func frontWindowID(owner: String) -> CGWindowID? {
-        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        let matches = list.filter { item in
-            (item[kCGWindowOwnerName as String] as? String) == owner
-                && (item[kCGWindowLayer as String] as? Int ?? 0) == 0
-                && (item[kCGWindowBounds as String] as? [String: Any]) != nil
-        }
-        let best = matches.max { a, b in
-            func area(_ item: [String: Any]) -> Double {
-                guard let d = item[kCGWindowBounds as String] as? [String: Any],
-                      let w = d["Width"] as? Double, let h = d["Height"] as? Double else { return 0 }
-                return w * h
-            }
-            return area(a) < area(b)
-        }
-        return best.flatMap { $0[kCGWindowNumber as String] as? Int }.map { CGWindowID($0) }
-    }
 }

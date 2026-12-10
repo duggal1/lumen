@@ -1,7 +1,6 @@
 import Foundation
 import ApplicationServices
 import CoreGraphics
-import os
 
 /// A frontmost surface Lumen can resolve to a real frame: a window, a sheet,
 /// a modal dialog or a popover. Produced by `WindowContent.visibleSurfaces()`
@@ -53,17 +52,18 @@ public struct AXSurface: Sendable, Equatable {
     }
 }
 
-/// Finds the part of a window that is *content*: everything below the title
-/// bar and any top toolbar. ScreenCaptureKit hands back the whole window frame
-/// (traffic lights, title, toolbar), so the capture engine crops this band out
-/// and the recording contains only what the app drew below it.
+/// Resolves the *content* area of the frontmost browser window: the
+/// AXWebArea rect (page body, below tab strip/address bar) in global points,
+/// with a structural AX-children fallback. Screen-only capture records the
+/// whole display; this rect only drives the derived crop track, so a `nil`
+/// result keeps the full frame rather than guessing.
 ///
 /// Resolution is done through the Accessibility tree, which is the only
 /// public source of window layout in points. Threading: pure queries, call
 /// from any queue, never from the video queue (AX can block for a frame).
 public enum WindowContent {
-    /// Where the content bounds came from. Reported on `Geometry` so a caller
-    /// can decide how much confidence to place in the crop (AX beats a guess).
+    /// Where the content bounds came from, so a caller can decide how much
+    /// confidence to place in the crop (AX beats a guess).
     public enum ContentSource: String, Sendable, Equatable {
         case axWebArea, axChildren, estimated, fullFrame, manual
     }
@@ -73,77 +73,6 @@ public enum WindowContent {
         public var rect: CGRect
         public var source: ContentSource
         public init(rect: CGRect, source: ContentSource) { self.rect = rect; self.source = source }
-    }
-
-    /// Browser bundle identifiers whose AX tree exposes `AXWebArea` directly.
-    /// Chrome-family browsers need `AXManualAccessibility` (set by
-    /// `ViewportRecorder`); Safari and Arc expose it on demand. Any other app
-    /// that publishes an AXWebArea is handled too — the list only governs how
-    /// eagerly we search, never a hard exclusion.
-    public static let webBrowsers: Set<String> = [
-        "com.google.Chrome", "com.google.Chrome.beta", "com.google.Chrome.dev", "com.google.Chrome.canary",
-        "company.thebrowser.Browser", "com.brave.Browser", "com.microsoft.edgemac",
-        "com.vivaldi.Vivaldi", "com.operasoftware.Opera", "com.apple.Safari"
-    ]
-
-    public struct Geometry: Sendable, Equatable {
-        /// Chrome height in points measured from the window frame's top edge.
-        public var topInset: Double
-        /// Window frame in points.
-        public var width: Double
-        public var height: Double
-        /// Full detected content rect in the same (global, point) space as the
-        /// captured window frame. `nil` when nothing better than an estimate
-        /// was available.
-        public var contentFrame: CGRect?
-        /// Provenance of `contentFrame`.
-        public var source: ContentSource
-
-        public init(topInset: Double, width: Double, height: Double,
-                    contentFrame: CGRect? = nil, source: ContentSource = .axChildren) {
-            self.topInset = topInset
-            self.width = width
-            self.height = height
-            self.contentFrame = contentFrame
-            self.source = source
-        }
-
-        /// Fraction of the window height occupied by chrome. Stable across
-        /// window resizes because a title bar keeps its point height.
-        public var insetFraction: Double {
-            guard height > 1 else { return 0 }
-            return min(max(topInset / height, 0), 0.6)
-        }
-
-        public var contentWidth: Double { max(width, 1) }
-        public var contentHeight: Double { max(height - topInset, 1) }
-    }
-
-    private static let log = Logger(subsystem: "com.lumen.studio", category: "window-content")
-
-    /// Resolves chrome for a captured window. Returns `nil` when the window is
-    /// gone or Accessibility is off, in which case the caller keeps the whole
-    /// frame rather than guessing wrong.
-    public static func resolve(windowID: CGWindowID, processID: pid_t, frame: CGRect) -> Geometry? {
-        guard frame.width > 8, frame.height > 8 else { return nil }
-        guard AXIsProcessTrusted() else {
-            log.notice("accessibility is off: window capture keeps the full frame")
-            return nil
-        }
-        guard let window = axWindow(processID: processID, title: windowTitle(windowID), frame: frame) else {
-            log.notice("no accessibility window matched \(windowID)")
-            return nil
-        }
-        // Keep the historical chrome-band inset here: Capture uses it to trim
-        // the physical frame, and the viewport recorder supplies the precise
-        // AXWebArea crop separately. Cropping the physical frame to the web
-        // area would leave no pixels for the typing/chrome uncrop reveal.
-        guard let top = contentTop(window, frame: frame) else { return nil }
-        let inset = min(max(top - frame.minY, 0), frame.height * 0.6)
-        guard inset > 1 else { return nil }
-        let full = resolveContent(windowID: windowID, processID: processID, frame: frame)
-        return Geometry(topInset: inset, width: frame.width, height: frame.height,
-                        contentFrame: full?.rect, source: full?.source ?? .estimated)
     }
 
     /// Resolves the true content area of a window: AXWebArea for browsers
@@ -174,12 +103,6 @@ public enum WindowContent {
                                    manualOverride: ((CGRect) -> CGRect?)? = nil) -> CGRect? {
         resolveContent(windowID: windowID, processID: processID, frame: frame,
                        manualOverride: manualOverride)?.rect
-    }
-
-    /// Point height of the chrome band for a window we can describe but cannot
-    /// inspect (used only to keep an estimate while the window is off-screen).
-    public static func estimatedInset(for frame: CGRect) -> Double {
-        min(52, max(frame.height * 0.05, 28))
     }
 
     // MARK: AX helpers

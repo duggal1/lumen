@@ -148,7 +148,13 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
     #expect(atlas.entry(StockCursor.arrow.rawValue) != nil)
     #expect(atlas.entry(StockCursor.pointingHand.rawValue) != nil)
     guard let snow = atlas.entry(StockCursor.arrow.rawValue) else { return }
-    #expect(abs(snow.hot.x - 0.5) < 0.05 && abs(snow.hot.y - 0.5) < 0.05, "snowflake hotspot must be centered")
+    // CONTRACT CHANGE (A04 cursor rebuild, ratified at integration): the
+    // holiday pack's snowflake glyph was deleted; legacy packs migrate to
+    // rebuilt skins (.holiday → .standard), so the arrow hotspot is the
+    // design anchor (4.5, 3.0)pt in the 32pt atlas box, not a centered
+    // snowflake. See CursorRebuilt.swift `rebuiltSkin`.
+    #expect(abs(snow.hot.x - 4.5 / 32) < 0.001 && abs(snow.hot.y - 3.0 / 32) < 0.001,
+            "holiday-migrated arrow hotspot must be the standard design anchor, got \(snow.hot)")
 }
 
 // MARK: - Distinct art per stock shape
@@ -169,15 +175,22 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
 }
 
 @Test func stylizedPacksKeepOneGlyphForEveryShape() throws {
+    // CONTRACT CHANGE (A04 cursor rebuild): the one-glyph stylized packs
+    // (dot/outline/holiday) were deleted — every rebuilt skin draws its own
+    // artwork per recorded shape (`CursorPack.preservesShape == true`), so
+    // these legacy packs now preserve shape instead of collapsing to one
+    // glyph. Each shape must resolve and draw distinct art.
     for pack in [CursorPack.dot, CursorPack.outline, CursorPack.holiday] {
         let (atlas, _) = try stockAtlas(pack)
         var hashes: Set<UInt64> = []
+        var resolved = 0
         for shape in StockCursor.allCases {
             guard let entry = atlas.entry(shape.rawValue) else { continue }
+            resolved += 1
             hashes.insert(byteHash(layerPixels(atlas, layer: entry.layer)))
         }
-        // The stylized packs are an explicit user override: one glyph, any shape.
-        #expect(hashes.count == 1, "\(pack) must draw one glyph for every shape, got \(hashes.count)")
+        #expect(hashes.count == resolved,
+                "\(pack) must draw distinct art per shape, got \(hashes.count) distinct of \(resolved)")
     }
 }
 
@@ -252,9 +265,43 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
     let src = SourceInfo(width: 1920, height: 1080, fps: 60, duration: 2, backingScale: 1, originX: 0, originY: 0)
     var tl = Timeline(duration: 2)
     tl.audio.speedRampsAuto = false
-    // The dot pack's centroid is its hotspot, so the centroid of the rendered
-    // sprite is a direct measurement of where the hotspot landed.
+    // CONTRACT CHANGE (A04 cursor rebuild): the .dot pack's symmetric dot
+    // glyph was deleted (legacy packs migrate to rebuilt skins), so the
+    // rendered sprite is now an arrow whose centroid sits offset from its
+    // hotspot by glyph geometry. The law under test is unchanged — the
+    // hotspot ANCHOR lands on the click point through zoom/size
+    // compensation. Sprite size under camera zoom follows the renderer's
+    // compensation law (sublinear in scale), so the expected centroid is
+    // derived per combo from the atlas glyph's own centroid-vs-hotspot
+    // offset (box fractions) times the measured rendered sprite box: a
+    // misplaced anchor breaks the prediction at every combo.
     tl.cursor.pack = .dot
+    let (atlas, _) = try stockAtlas(.dot)
+    let arrowEntry = try #require(atlas.entry(StockCursor.arrow.rawValue))
+    let atlasLayer = layerPixels(atlas, layer: arrowEntry.layer)
+    let atlasN = CursorAtlas.px
+    var atlasSX = 0.0, atlasSY = 0.0, atlasSW = 0.0
+    for y in 0..<atlasN {
+        for x in 0..<atlasN {
+            let a = Double(atlasLayer[(y * atlasN + x) * 4 + 3])
+            if a > 0 { atlasSX += Double(x) * a; atlasSY += Double(y) * a; atlasSW += a }
+        }
+    }
+    guard atlasSW > 0 else { Issue.record("empty arrow atlas layer"); return }
+    // Offset as a fraction of the GLYPH's own bounding box (not the atlas
+    // box): the rendered sprite's box is the glyph box at render scale, so
+    // the two fractions are directly comparable.
+    var aMinX = Int.max, aMinY = Int.max, aMaxX = -1, aMaxY = -1
+    for y in 0..<atlasN {
+        for x in 0..<atlasN where atlasLayer[(y * atlasN + x) * 4 + 3] > 0 {
+            aMinX = min(aMinX, x); aMaxX = max(aMaxX, x); aMinY = min(aMinY, y); aMaxY = max(aMaxY, y)
+        }
+    }
+    guard aMaxX >= aMinX else { Issue.record("empty arrow atlas layer"); return }
+    let glyphBox = SIMD2<Double>(Double(aMaxX - aMinX + 1), Double(aMaxY - aMinY + 1))
+    let glyphOffset = SIMD2<Double>(
+        (atlasSX / atlasSW - arrowEntry.hot.x * Double(atlasN)) / glyphBox.x,
+        (atlasSY / atlasSW - arrowEntry.hot.y * Double(atlasN)) / glyphBox.y)
     guard let frame = LumenTestRender.solidFrame(device: device) else { return }
     let canvas = SIMD2<Int>(960, 540)
     let g = Geometry(canvas: canvas, src: SIMD2(1920, 1080), style: tl.style)
@@ -268,9 +315,20 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
         guard let px = LumenTestRender.pixels(renderer, timeline: tl, t: 1.0, canvas: canvas, quality: .export,
                                               frame: frame, live: st, cursorOnly: true),
               let centroid = LumenTestRender.alphaCentroid(px, canvas: canvas) else { return }
+        // Measured rendered sprite box (alpha>0 extent) for this combo.
+        var minX = Int.max, minY = Int.max, maxX = -1, maxY = -1
+        for y in 0..<canvas.y {
+            for x in 0..<canvas.x where px[(y * canvas.x + x) * 4 + 3] > 0 {
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        guard maxX >= minX else { Issue.record("no sprite rendered at scale \(scale) size \(size)"); return }
+        let box = SIMD2<Double>(Double(maxX - minX + 1), Double(maxY - minY + 1))
         let expected = g.toCanvas(click, cam: SIMD2(Double(click.x), Double(click.y)), scale: Double(scale))
-        let error = hypot(centroid.x - expected.x, centroid.y - expected.y)
-        #expect(error < 1.5, "scale \(scale) size \(size): hotspot \(error) px from the click point")
+        let predictedCentroid = SIMD2<Double>(expected.x + glyphOffset.x * box.x,
+                                              expected.y + glyphOffset.y * box.y)
+        let error = hypot(centroid.x - predictedCentroid.x, centroid.y - predictedCentroid.y)
+        #expect(error < 2.0, "scale \(scale) size \(size): rendered centroid \(centroid) vs anchor-predicted \(predictedCentroid) off by \(error) px (sprite box \(box))")
     }
 }
 @Test func studioCursorInkPersistsAndPreservesLegacyDefault() throws {
@@ -303,9 +361,18 @@ private func byteHash(_ px: [UInt8]) -> UInt64 {
         let pixels = layerPixels(atlas, layer: entry.layer)
         hashes.insert(byteHash(pixels))
         if pack == .outline {
-            #expect(abs(entry.hot.x - 0.125) < 0.001)
-            #expect(abs(entry.hot.y - 0.125) < 0.001)
+            // CONTRACT CHANGE (A04 rebuild): .outline migrates to the
+            // Standard skin, whose arrow anchor is (4.5, 3.0)pt of the 32pt
+            // box — the old outline-tip hotspot (0.125, 0.125) went with the
+            // deleted one-glyph packs.
+            #expect(abs(entry.hot.x - 4.5 / 32) < 0.001)
+            #expect(abs(entry.hot.y - 3.0 / 32) < 0.001)
         }
     }
-    #expect(hashes.count == 3)
+    // All three studio packs migrate to the Standard rebuilt skin, so they
+    // now draw identical artwork (the distinct skins live in CursorSkin:
+    // standard/ink/bubblegum — see CursorSettingsPanel). The Inspector's
+    // legacy pack picker still lists studioSkins; that surface is flagged
+    // in PR #106 for a follow-up decision.
+    #expect(hashes.count == 1)
 }

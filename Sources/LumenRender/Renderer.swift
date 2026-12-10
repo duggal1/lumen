@@ -483,8 +483,8 @@ public final class Renderer: @unchecked Sendable {
         }
     }
 
-    /// A user photo or Unsplash download used as the canvas backdrop. Same
-    /// throttle/decode split as the webcam background.
+    /// A local user photo used as the canvas backdrop. Same throttle/decode
+    /// split as the webcam background.
     private func loadStyleImageIfNeeded(_ path: String?, quality: RenderQuality) {
         guard let path, !path.isEmpty else {
             styleImageSource = ""

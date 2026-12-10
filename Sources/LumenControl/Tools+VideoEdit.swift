@@ -166,8 +166,12 @@ private func uuid(_ raw: String?, _ name: String) throws -> UUID {
     return value
 }
 
-private func clock(_ raw: String?, fallback: String) throws -> String {
-    let value = raw ?? fallback
+/// §10.3 documented default: an omitted `basis` means the source clock. The
+/// published schema carries that default (`VideoEditSchemas.basis` def) and
+/// MCPVideoEditToolsTests exercises omitted-basis calls, so this is a named,
+/// visible default — not a silent guess. An explicit unknown value throws.
+private func clock(_ raw: String?, documentedDefault: String) throws -> String {
+    let value = raw ?? documentedDefault
     guard value == "source" || value == "output" else {
         throw ToolError.invalidArguments("basis must be \"source\" or \"output\".")
     }
@@ -180,16 +184,21 @@ private func zoomFocus(_ input: VideoEditInput) throws -> Focus? {
     guard ["follow", "fixed", "element"].contains(mode) else {
         throw ToolError.invalidArguments("focus_mode must be follow, fixed or element.")
     }
-    let x = try finite(input.focusX ?? 0.5, "focus_x", 0...1)
-    let y = try finite(input.focusY ?? 0.5, "focus_y", 0...1)
     switch mode {
-    case "fixed": return .fixed(x: x, y: y)
-    case "element": return .element(x: x, y: y, w: 0, h: 0)
-    default:
+    case "follow":
         guard input.focusX == nil, input.focusY == nil else {
             throw ToolError.invalidArguments("Specify focus_mode fixed or element when changing focus coordinates.")
         }
         return .follow
+    case "fixed":
+        // Both coordinates are required: inventing the missing one (the old
+        // centre default) silently reframed the zoom at the wrong point.
+        return .fixed(x: try finite(need(input.focusX, "focus_x"), "focus_x", 0...1),
+                      y: try finite(need(input.focusY, "focus_y"), "focus_y", 0...1))
+    default:
+        return .element(x: try finite(need(input.focusX, "focus_x"), "focus_x", 0...1),
+                        y: try finite(need(input.focusY, "focus_y"), "focus_y", 0...1),
+                        w: 0, h: 0)
     }
 }
 
@@ -305,7 +314,7 @@ public extension ToolRegistry {
                                            required: ["start", "end"]),
             destructive: true, outputSchema: VideoEditSchemas.editResult, customDryRun: true) { input, ctx in
             try await videoEdit(input: input, ctx: ctx, describe: "cut span") { timeline in
-                let basis = try clock(input.basis, fallback: "source")
+                let basis = try clock(input.basis, documentedDefault: "source")
                 let start = try timeline.sourceSeconds(TimeRef.legacy(seconds: need(input.start, "start"), basis: basis))
                 let end = try timeline.sourceSeconds(TimeRef.legacy(seconds: need(input.end, "end"), basis: basis))
                 let a = timeline.timeMap.output(atSource: start)
@@ -325,7 +334,7 @@ public extension ToolRegistry {
                 // Splitting an imported clip happens past the recording's own
                 // output duration, so validate against the composition, not the
                 // recording time map.
-                let at = try finite(need(input.at ?? input.start, "at"), "at", 0...timeline.compositionDuration)
+                let at = try finite(need(input.at, "at"), "at", 0...timeline.compositionDuration)
                 try applyCommand(.splitClip(atOutput: at), to: &timeline)
             }
         })
@@ -416,7 +425,7 @@ public extension ToolRegistry {
             ], required: ["start", "end"]),
             idempotent: true, outputSchema: VideoEditSchemas.editResult, customDryRun: true) { input, ctx in
             try await videoEdit(input: input, ctx: ctx, describe: "set speed") { timeline in
-                let basis = try clock(input.basis, fallback: "source")
+                let basis = try clock(input.basis, documentedDefault: "source")
                 let start = try timeline.sourceSeconds(TimeRef.legacy(seconds: need(input.start, "start"), basis: basis))
                 let end = try timeline.sourceSeconds(TimeRef.legacy(seconds: need(input.end, "end"), basis: basis))
                 let speed = try finite(input.speed ?? 2, "speed", 0.25...16)
@@ -444,7 +453,10 @@ public extension ToolRegistry {
                 "revision": J.int("Expected revision.", min: 0),
             ]),
             idempotent: true, outputSchema: VideoEditSchemas.editResult, customDryRun: true) { input, ctx in
-            try await videoEdit(input: input, ctx: ctx, describe: "set zoom") { timeline in
+            // Validate the focus request before touching the project so a bad
+            // focus_mode/coordinates combination fails identically on every path.
+            _ = try zoomFocus(input)
+            return try await videoEdit(input: input, ctx: ctx, describe: "set zoom") { timeline in
                 if let rawID = input.id {
                     let id = try uuid(rawID, "id")
                     guard let existing = timeline.zoom.first(where: { $0.id == id }) else {
@@ -457,7 +469,7 @@ public extension ToolRegistry {
                         }
                     }
                     if let start = input.start, let end = input.end {
-                        let basis = try clock(input.basis, fallback: "source")
+                        let basis = try clock(input.basis, documentedDefault: "source")
                         let s = try timeline.sourceSeconds(TimeRef.legacy(seconds: start, basis: basis))
                         let e = try timeline.sourceSeconds(TimeRef.legacy(seconds: end, basis: basis))
                         guard e > s else { throw ToolError.invalidArguments("end must be after start.") }
@@ -470,7 +482,7 @@ public extension ToolRegistry {
                         try applyCommand(.setZoomFocus(id, focus), to: &timeline)
                     }
                 } else {
-                    let basis = try clock(input.basis, fallback: "source")
+                    let basis = try clock(input.basis, documentedDefault: "source")
                     let start = try timeline.sourceSeconds(TimeRef.legacy(seconds: need(input.start, "start"), basis: basis))
                     let end = try timeline.sourceSeconds(TimeRef.legacy(seconds: need(input.end, "end"), basis: basis))
                     let scale = try finite(input.scale ?? 2, "scale", 1.1...4)
@@ -532,21 +544,24 @@ public extension ToolRegistry {
 
         register(ToolDefinition<VideoEditInput>(name: "add_caption",
             description: "Adds a manual caption text block in source seconds and turns captions on. Text is capped at 500 characters.",
-            capability: .edit, required: ["project_id", "text"], mutating: true,
+            capability: .edit, required: ["project_id", "text", "start", "end"], mutating: true,
             schema: VideoEditSchemas.input([
                 "text": J.str("Caption text, at most 500 characters."),
                 "start": VideoEditSchemas.time, "end": VideoEditSchemas.time,
                 "basis": VideoEditSchemas.basis, "revision": J.int("Expected revision.", min: 0),
-            ], required: ["text"]),
+            ], required: ["text", "start", "end"]),
             outputSchema: VideoEditSchemas.editResult, customDryRun: true) { input, ctx in
             try await videoEdit(input: input, ctx: ctx, describe: "add caption") { timeline in
                 let text = try need(input.text, "text")
                 guard !text.isEmpty, text.count <= 500 else {
                     throw ToolError.invalidArguments("text must be 1…500 characters.")
                 }
-                let basis = try clock(input.basis, fallback: "source")
-                let start = try timeline.sourceSeconds(TimeRef.legacy(seconds: input.start ?? 0, basis: basis))
-                let end = try timeline.sourceSeconds(TimeRef.legacy(seconds: input.end ?? (start + 2), basis: basis))
+                let basis = try clock(input.basis, documentedDefault: "source")
+                // start/end are required: a caption with invented times (the
+                // old 0 / start+2 defaults) landed somewhere the caller never
+                // asked for, with no signal.
+                let start = try timeline.sourceSeconds(TimeRef.legacy(seconds: need(input.start, "start"), basis: basis))
+                let end = try timeline.sourceSeconds(TimeRef.legacy(seconds: need(input.end, "end"), basis: basis))
                 guard end > start else { throw ToolError.invalidArguments("end must be after start.") }
                 try applyCommand(.addText(TextBlock(start: start, end: end, text: text)), to: &timeline)
                 if !timeline.captions.enabled {
@@ -610,10 +625,13 @@ public extension ToolRegistry {
                 "time": .number(time),
             ]
             if count > 1 { payload["frames"] = .int(count) }
-            if let size = previewImageSize(data) {
-                payload["width"] = .int(size.width)
-                payload["height"] = .int(size.height)
+            // Undecodable pixels are an engine failure, not a successful
+            // preview with missing dimensions: say so instead of omitting them.
+            guard let size = previewImageSize(data) else {
+                throw ToolError.failed("render_preview produced an image that cannot be decoded (\(name), \(data.count) bytes).")
             }
+            payload["width"] = .int(size.width)
+            payload["height"] = .int(size.height)
             return .object(payload)
         })
 

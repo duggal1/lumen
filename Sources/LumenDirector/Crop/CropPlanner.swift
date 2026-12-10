@@ -8,19 +8,62 @@ import LumenProject
 public struct CropInputs: Sendable {
     public var keys: [Double]
     public var uiClicks: [Double]
+    /// Typing keys fired while browser chrome (omnibox/address/search) held
+    /// focus. `nil` means "not classified" (direct construction): the planner
+    /// then treats `keys` as chrome keys, preserving legacy callers/tests.
+    /// `make` always sets a non-nil value (possibly empty): page typing is
+    /// NEVER a chrome key, so page typing can never uncrop.
+    public var chromeKeys: [Double]?
 
-    public init(keys: [Double], uiClicks: [Double]) { self.keys = keys; self.uiClicks = uiClicks }
+    public init(keys: [Double], uiClicks: [Double], chromeKeys: [Double]? = nil) {
+        self.keys = keys; self.uiClicks = uiClicks; self.chromeKeys = chromeKeys
+    }
+
+    /// Keys usable as chrome-typing evidence by the planner.
+    public var effectiveChromeKeys: [Double] { chromeKeys ?? keys }
 
     /// A UI click is a mouse-down inside the browser window but outside its web
     /// area — i.e. on a tab or the address bar, not in page content.
     public static func make(events: [InputEvent], samples: [ViewportSample]) -> CropInputs {
-        var keys: [Double] = [], clicks: [Double] = []
+        make(events: events, samples: samples, ax: [])
+    }
+
+    /// Classifies every typing key by causal, fresh evidence only: the latest
+    /// viewport sample at or before the key (age <= `maxObservationAge`) with
+    /// browser-front + chrome focus, or the key's own AX focus frame centred
+    /// inside the browser window but outside the web area. A key with neither
+    /// signal is page typing and stays out of `chromeKeys`.
+    public static func make(events: [InputEvent], samples: [ViewportSample], ax: [AXFrame]) -> CropInputs {
+        var keys: [Double] = [], clicks: [Double] = [], chrome: [Double] = []
         var si = 0
         let samples = samples.filter { $0.t.isFinite }.sorted { $0.t < $1.t }
         for e in events.filter({ $0.t.isFinite }).sorted(by: { $0.t < $1.t }) {
             switch e.kind {
             case .keyDown where e.isTypingKey:
                 keys.append(e.t)
+                while si + 1 < samples.count && samples[si + 1].t <= e.t { si += 1 }
+                var isChrome = false
+                if samples.indices.contains(si) {
+                    let s = samples[si]
+                    if s.t.isFinite, e.t.isFinite, s.t <= e.t,
+                       e.t - s.t <= CropPlanner.maxObservationAge, s.front {
+                        if s.ui { isChrome = true }
+                        if !isChrome, s.webValid, s.window.isValid, s.web.isValid,
+                           e.axFrameIndex > 0, Int(e.axFrameIndex) <= ax.count {
+                            let f = ax[Int(e.axFrameIndex) - 1]
+                            if f.x.isFinite, f.y.isFinite, f.w.isFinite, f.h.isFinite, f.w > 0, f.h > 0 {
+                                let cx = f.x + f.w / 2, cy = f.y + f.h / 2
+                                // AXFrame coords are source pixels; a focused
+                                // field centred in chrome sits inside the
+                                // browser window but outside the web area.
+                                // A window-level frame (full window) contains
+                                // the web area, so it never classifies chrome.
+                                if s.window.contains(cx, cy), !s.web.contains(cx, cy) { isChrome = true }
+                            }
+                        }
+                    }
+                }
+                if isChrome { chrome.append(e.t) }
             case .down:
                 while si + 1 < samples.count && samples[si + 1].t <= e.t { si += 1 }
                 guard samples.indices.contains(si) else { continue }
@@ -38,7 +81,7 @@ public struct CropInputs: Sendable {
                 break
             }
         }
-        return CropInputs(keys: keys, uiClicks: clicks)
+        return CropInputs(keys: keys, uiClicks: clicks, chromeKeys: chrome)
     }
 }
 
@@ -148,7 +191,6 @@ public enum CropPlanner {
         }
         let n = Int((duration * hz).rounded(.up)) + 1
         let web = series(samples, duration, source, sigma: s.trackSigma) { $0.webValid ? $0.web : nil }
-        let win = series(samples, duration, source, sigma: s.trackSigma) { $0.window.isValid ? $0.window : nil }
         var runs = baseRuns(samples, s, duration)
         mergeShortRuns(&runs, s.minDwell)
         let spans = uncropSpans(samples, inputs, s, duration)
@@ -171,7 +213,6 @@ public enum CropPlanner {
                 // Layout fits the card to this page. Expanding the source rect
                 // to the desktop aspect can bring the address bar back in.
                 return contained(web.at(t).insetBy(s.insetPx))
-            case .window: return contained(win.at(t))
             }
         }
         var rects: [SIMD4<Float>] = []
@@ -219,9 +260,20 @@ public enum CropPlanner {
                 raw[k] = a.v + (b.v - a.v) * u
             }
         }
-        guard sigma.isFinite, sigma > 0 else { return Smoothed(data: raw) }
+        // Quantize to whole source pixels. A stable AXWebArea then bakes to
+        // bit-identical rects instead of breathing by subpixel amounts as the
+        // Gaussian tail follows ±1px AX jitter (the aspectFit note at the
+        // bottom of this file). Quintic mode blends stay continuous because
+        // they interpolate BETWEEN quantized endpoints.
+        func quantized(_ v: SIMD4<Double>) -> SIMD4<Double> {
+            SIMD4(v.x.rounded(.toNearestOrAwayFromZero),
+                  v.y.rounded(.toNearestOrAwayFromZero),
+                  max(v.z.rounded(.toNearestOrAwayFromZero), 1),
+                  max(v.w.rounded(.toNearestOrAwayFromZero), 1))
+        }
+        guard sigma.isFinite, sigma > 0 else { return Smoothed(data: raw.map(quantized)) }
         let sd = max(min(sigma, 2) * srate, 0.01), r = Int((3 * sd).rounded(.up))
-        guard r >= 1 else { return Smoothed(data: raw) }
+        guard r >= 1 else { return Smoothed(data: raw.map(quantized)) }
         var kern = (-r...r).map { exp(-Double($0 * $0) / (2 * sd * sd)) }
         let ks = kern.reduce(0, +)
         kern = kern.map { $0 / ks }
@@ -236,7 +288,7 @@ public enum CropPlanner {
             }
             out[k] = acc / ws
         }
-        return Smoothed(data: out)
+        return Smoothed(data: out.map(quantized))
     }
 
     fileprivate static let maxObservationAge = 1.0
@@ -293,26 +345,28 @@ public enum CropPlanner {
         }
     }
 
-    /// Intervals where the whole window is revealed while the user works in
-    /// browser chrome. Two policies: chrome typing only, or any typing.
+    /// Intervals where the full screen is revealed while the user works in
+    /// browser chrome. Chrome typing only: a ui-focus span needs at least one
+    /// classified chrome key, and page typing never opens a span. (The legacy
+    /// any-typing policy that revealed chrome for page keystrokes is deleted;
+    /// persisted values migrate to `chromeTyping` at decode.)
     static func uncropSpans(_ samples: [ViewportSample], _ inp: CropInputs, _ s: CropSettings,
                             _ duration: Double) -> [(Double, Double)] {
         guard s.uncrop != .never else { return [] }
         var raw: [(Double, Double)] = []
+        let ckeys = inp.effectiveChromeKeys
         var keyIndex = 0
-        // Focused browser chrome should be visible from the first key, even
-        // with the broader any-typing policy selected.
         var start: Double?
         var last = 0.0
         func close() {
             guard let st = start else { return }
-            while keyIndex < inp.keys.count, inp.keys[keyIndex] < st - 0.2 { keyIndex += 1 }
+            while keyIndex < ckeys.count, ckeys[keyIndex] < st - 0.2 { keyIndex += 1 }
             let first = keyIndex
-            while keyIndex < inp.keys.count, inp.keys[keyIndex] <= last + 0.5 { keyIndex += 1 }
+            while keyIndex < ckeys.count, ckeys[keyIndex] <= last + 0.5 { keyIndex += 1 }
             if first < keyIndex {
-                let firstKey = inp.keys[first], lastKey = inp.keys[keyIndex - 1]
-                let reveal = s.uncrop == .chromeTyping ? min(st, firstKey) : firstKey
-                let release = s.uncrop == .chromeTyping ? max(last, lastKey) : lastKey
+                let firstKey = ckeys[first], lastKey = ckeys[keyIndex - 1]
+                let reveal = min(st, firstKey)
+                let release = max(last, lastKey)
                 raw.append((reveal - max(s.uncropLead, s.uncropDuration), release + s.holdAfterTyping))
             }
             start = nil
@@ -326,20 +380,6 @@ public enum CropPlanner {
         }
         close()
 
-        if s.uncrop == .anyTyping {
-            var group: [Double] = []
-            func flush() {
-                if group.count >= 4, let f = group.first, let l = group.last {
-                    raw.append((f - max(s.uncropLead, s.uncropDuration), l + s.holdAfterTyping))
-                }
-                group = []
-            }
-            for k in inp.keys {
-                if let g = group.last, k - g > 1.2 { flush() }
-                group.append(k)
-            }
-            flush()
-        }
         for c in inp.uiClicks { raw.append((c - max(s.uncropLead, s.uncropDuration), c + s.holdAfterUIClick)) }
         raw.sort { $0.0 < $1.0 }
         var merged: [(Double, Double)] = []
@@ -358,7 +398,7 @@ public enum CropPlanner {
         func modeAt(_ t: Double) -> CropMode {
             if let o = s.overrides.last(where: { t >= $0.start && t < $0.end }) { return o.mode }
             let base = runs.last(where: { $0.start <= t })?.mode ?? .full
-            if base == .content, spans.contains(where: { t >= $0.0 && t < $0.1 }) { return .window }
+            if base == .content, spans.contains(where: { t >= $0.0 && t < $0.1 }) { return .full }
             return base
         }
         var marks = Set<Double>()
@@ -372,8 +412,8 @@ public enum CropPlanner {
             guard m != prev.mode else { continue }
             let (start, dur): (Double, Double)
             switch (prev.mode, m) {
-            case (_, .window):        (start, dur) = (b, s.uncropDuration)
-            case (.window, .content): (start, dur) = (b, s.recropDuration)
+            case (.content, .full):   (start, dur) = (b, s.uncropDuration)
+            case (.full, .content):   (start, dur) = (b, s.recropDuration)
             default:                  (start, dur) = (b - 0.05, s.appSwitchDuration)
             }
             out.append(ViewportCropStateChange(

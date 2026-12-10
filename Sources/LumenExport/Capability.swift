@@ -97,6 +97,23 @@ public enum ExportPresets {
 
     /// "4k120-hevc", "1080p60-h264"
     public static func parse(_ s: String) -> ExportPreset? { all.first { $0.name == s.lowercased() } }
+
+    /// Presets that pass the deterministic static level limits at this aspect.
+    /// This is a cheap filter only: it does NOT prove the hardware encoder
+    /// accepts the combination (that is `ExportCapabilityMatrix.supports`,
+    /// which probes). Fantasy combinations such as 8K240 are removed here
+    /// before any probe is attempted, with the reason available from
+    /// `ExportCapabilityMatrix.failureDetail(for:aspect:)`.
+    public static func staticallyViable(aspect: Double = 16.0 / 9) -> [ExportPreset] {
+        all.filter { ExportCapabilityMatrix.staticallySupported($0, aspect: aspect) }
+    }
+
+    /// Presets removed by the static filter at this aspect (level limits,
+    /// invalid dimensions, alpha/codec mismatch). Kept in `all`/`parse` for
+    /// name compatibility; selecting one fails loudly at preflight.
+    public static func staticallyFilteredOut(aspect: Double = 16.0 / 9) -> [ExportPreset] {
+        all.filter { !ExportCapabilityMatrix.staticallySupported($0, aspect: aspect) }
+    }
 }
 
 /// Which (codec, resolution, fps) combos actually encode on THIS machine.
@@ -148,6 +165,39 @@ public final class ExportCapabilityMatrix: @unchecked Sendable {
     }
     public func valid(_ ps: [ExportPreset]) -> [ExportPreset] { ps.filter { supports($0) } }
 
+    /// Static checks only (level limits, dimensions, alpha): deterministic on
+    /// every machine and never touches VideoToolbox. `false` here means the
+    /// combination is impossible for any encoder claiming those levels.
+    public static func staticallySupported(_ p: ExportPreset, aspect: Double = 16.0 / 9) -> Bool {
+        if p.alpha && !p.codec.supportsAlpha { return false }
+        return staticRejection(p.codec, p.width(aspect: aspect), p.height, p.fps) == nil
+    }
+
+    /// Why this preset cannot be encoded on this Mac, in user-actionable
+    /// words, or `nil` if it can. Static rejection is reported without
+    /// probing; otherwise the (cached) hardware probe decides. Probe results
+    /// are never silently substituted with a different combination.
+    public func failureDetail(for p: ExportPreset, aspect: Double = 16.0 / 9) -> String? {
+        if p.alpha && !p.codec.supportsAlpha {
+            return "Transparent (alpha) delivery needs ProRes 4444; \(p.codec.title) has no alpha channel. Choose ProRes 4444 or turn alpha off."
+        }
+        let w = p.width(aspect: aspect)
+        if let rejection = Self.staticRejection(p.codec, w, p.height, p.fps) {
+            return "\(rejection) Choose a lower resolution or frame rate, or another codec."
+        }
+        if supports(p.codec, w, p.height, p.fps) { return nil }
+        return "\(p.codec.title) \(w)×\(p.height)@\(p.fps) was rejected by this Mac's hardware encoder when probed with a test frame. Choose a lower resolution or frame rate, or another codec."
+    }
+
+    /// Fail-loud preflight: throws a typed `ExportStageFailure`
+    /// (stage `.preflight`, reason `.unsupportedCombination`) carrying the
+    /// reason from `failureDetail(for:aspect:)`.
+    public func validate(_ p: ExportPreset, aspect: Double = 16.0 / 9) throws {
+        if let detail = failureDetail(for: p, aspect: aspect) {
+            throw ExportStageFailure(stage: .preflight, reason: .unsupportedCombination, detail: detail)
+        }
+    }
+
     /// One step at a time: same resolution first (8-bit HEVC for 10-bit, then lower fps), then drop resolution and retry.
     /// Returns a user-visible notice when it falls back.
     public func resolve(_ p: ExportPreset, aspect: Double = 16.0 / 9) -> (ExportPreset, String?) {
@@ -182,45 +232,95 @@ public final class ExportCapabilityMatrix: @unchecked Sendable {
 
     /// H.264 level 5.2 (MaxFS 36864 MBs, MaxMBPS 2,073,600); HEVC level 6.2 (MaxLumaPs 35,651,584, MaxLumaSr 4,278,190,080).
     static func withinLevelLimits(_ c: VideoCodec, _ w: Int, _ h: Int, _ fps: Int) -> Bool {
-        guard w > 0, h > 0, fps > 0, w % 2 == 0, h % 2 == 0, w <= 8192, h <= 8192 else { return false }
+        staticRejection(c, w, h, fps) == nil
+    }
+
+    /// Deterministic rejection reason, or `nil` when the combination passes
+    /// the static gates. ProRes has no H.264/HEVC-style level ceiling here:
+    /// its only static gates are sane dimensions/fps, and capability is
+    /// decided by the real VideoToolbox probe plus the disk preflight.
+    static func staticRejection(_ c: VideoCodec, _ w: Int, _ h: Int, _ fps: Int) -> String? {
+        guard w > 0, h > 0, w % 2 == 0, h % 2 == 0, w <= 8192, h <= 8192 else {
+            return "Invalid frame size \(w)×\(h): encoders need positive even dimensions up to 8192×8192."
+        }
+        guard fps > 0 else {
+            return "Invalid frame rate \(fps) fps for a \(w)×\(h) \(c.title) export."
+        }
         switch c {
         case .h264:
             let mbs = Double((w + 15) / 16 * ((h + 15) / 16))
-            return mbs <= 36_864 && mbs * Double(fps) <= 2_073_600
+            guard mbs <= 36_864 && mbs * Double(fps) <= 2_073_600 else {
+                return "\(w)×\(h)@\(fps) exceeds H.264 level 5.2 limits (\(Int(mbs)) macroblocks/frame at \(Int(mbs * Double(fps))) macroblocks/sec; level 5.2 allows 36864 and 2073600)."
+            }
+            return nil
         case .hevc, .hevc10:
             let px = Double(w) * Double(h)
-            return px <= 35_651_584 && px * Double(fps) <= 4_278_190_080
+            guard px <= 35_651_584 && px * Double(fps) <= 4_278_190_080 else {
+                return "\(w)×\(h)@\(fps) exceeds HEVC level 6.2 limits (\(Int(px)) luma samples/frame at \(Int(px * Double(fps))) samples/sec; level 6.2 allows 35651584 and 4278190080)."
+            }
+            return nil
         case .prores, .prores4444:
-            return true
+            return nil
         }
     }
 
     // MARK: Real probe
 
     static func probe(_ c: VideoCodec, _ w: Int, _ h: Int, _ fps: Int) -> Bool {
+        probeResult(c, w, h, fps).ok
+    }
+
+    /// Bounded probe: one real encode attempt, with the failing OSStatus (or
+    /// a timeout) reported instead of a bare `false`. The callback wait is
+    /// bounded so a wedged encoder session cannot hang export preflight
+    /// forever; a timeout is a conservative `false` with its own reason.
+    static func probeResult(_ c: VideoCodec, _ w: Int, _ h: Int, _ fps: Int,
+                            timeoutSeconds: Double = 10) -> (ok: Bool, reason: String?) {
         let spec: [CFString: Any] = c.isProRes ? [:] : [kVTVideoEncoderSpecification_RequireHardwareAcceleratedVideoEncoder: true]
         var session: VTCompressionSession?
-        guard VTCompressionSessionCreate(allocator: nil, width: Int32(w), height: Int32(h), codecType: c.cm,
+        let createStatus = VTCompressionSessionCreate(allocator: nil, width: Int32(w), height: Int32(h), codecType: c.cm,
                                          encoderSpecification: spec as CFDictionary, imageBufferAttributes: nil,
                                          compressedDataAllocator: nil, outputCallback: nil, refcon: nil,
-                                         compressionSessionOut: &session) == noErr, let s = session else { return false }
+                                         compressionSessionOut: &session)
+        guard createStatus == noErr, let s = session else {
+            return (false, "VTCompressionSessionCreate failed (OSStatus \(createStatus))")
+        }
         defer { VTCompressionSessionInvalidate(s) }
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: fps as CFNumber)
         if c == .hevc10 { VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_HEVC_Main10_AutoLevel) }
-        guard VTCompressionSessionPrepareToEncodeFrames(s) == noErr else { return false }
+        let prepareStatus = VTCompressionSessionPrepareToEncodeFrames(s)
+        guard prepareStatus == noErr else {
+            return (false, "VTCompressionSessionPrepareToEncodeFrames failed (OSStatus \(prepareStatus))")
+        }
 
         var pbo: CVPixelBuffer?
         CVPixelBufferCreate(nil, w, h, c.pixelFormat, [kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &pbo)
-        guard let pb = pbo else { return false }
+        guard let pb = pbo else {
+            return (false, "probe pixel buffer allocation failed for \(w)×\(h)")
+        }
 
-        let ok = OSAllocatedUnfairLock(initialState: false)
-        let st = VTCompressionSessionEncodeFrame(s, imageBuffer: pb, presentationTimeStamp: .zero,
+        let callback = OSAllocatedUnfairLock<(arrived: Bool, status: OSStatus, hasBuffer: Bool)>(
+            initialState: (false, 0, false))
+        let submitStatus = VTCompressionSessionEncodeFrame(s, imageBuffer: pb, presentationTimeStamp: .zero,
                                                  duration: CMTime(value: 1, timescale: CMTimeScale(fps)),
                                                  frameProperties: nil, infoFlagsOut: nil) { status, _, buf in
-            let succeeded = status == noErr && buf != nil
-            ok.withLock { $0 = succeeded }
+            callback.withLock { $0 = (true, status, buf != nil) }
+        }
+        guard submitStatus == noErr else {
+            return (false, "VTCompressionSessionEncodeFrame failed (OSStatus \(submitStatus))")
+        }
+        let deadline = Date().addingTimeInterval(timeoutSeconds)
+        while !callback.withLock({ $0.arrived }) && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.002)
+        }
+        let result = callback.withLock { $0 }
+        guard result.arrived else {
+            return (false, "hardware encoder probe timed out after \(Int(timeoutSeconds))s without producing a frame")
         }
         VTCompressionSessionCompleteFrames(s, untilPresentationTimeStamp: .invalid)
-        return st == noErr && ok.withLock { $0 }
+        guard result.status == noErr, result.hasBuffer else {
+            return (false, "probe frame encode failed (OSStatus \(result.status))")
+        }
+        return (true, nil)
     }
 }

@@ -34,9 +34,9 @@ Strong defaults over feature sprawl. Manual control where automation gets it wro
 
 ## Design language
 
-![Dieother timeline, semantic media colors and blue pixel controls.](readme-assets/design.svg)
+![Orange timeline, semantic media colors and blue controls.](readme-assets/design.svg)
 
-Neutral black, bright blue and light blue. A 4-point lattice with deterministic Bayer cells; real audio peaks in the editor and no continuous idle raster loop.
+Neutral black surfaces, blue for actions and selection, signal orange for the timeline and zooms. A 4-point lattice with deterministic Bayer cells; real audio peaks in the editor and no continuous idle raster loop.
 
 ## The first failure
 
@@ -59,15 +59,16 @@ make probe
 
 If needed: `xcodebuild -downloadComponent MetalToolchain`. Local signing is ad hoc unless `CODE_SIGN_IDENTITY` is set; the bundle is not notarized. Clean-machine permissions and physical-device acceptance are not certified by `make verify`.
 
-[Core features](CORE-FEATURES.MD) · [Design contract](DESIGN.md) · [MCP and agent permissions](Docs/agent-platform.md) · [Verification](Docs/Verification/)
+[Core features](CORE-FEATURES.MD) · [MCP and agent guide](Docs/AGENT-MCP-EDITING.md) · [Verification](Docs/validation.md) · [Open work](todo.md)
 
 <details>
 <summary>Implementation notes</summary>
 
-- DeepFilterNet3 failures pass through original microphone audio; CLI sync reports offsets, not render-level validation.
-- Music uses loop/trim crossfades rather than beat detection; mesh backgrounds are static.
-- Unsplash backgrounds need an access key; email opens a draft, not SMTP.
-- The in-app MCP server is opt-in, localhost-only and token-protected. The daemon uses a private socket and explicit capability approvals.
+- When the bundled DeepFilterNet3 binary is missing or fails, voice cleanup falls back to bounded spectral suppression (logged and counted), never to raw passthrough presented as cleaned; CLI sync reports offsets, not render-level validation.
+- Music beds loop/trim rather than beat-detecting.
+- iPhone/iPad screen capture over USB is unsupported (no public API path); email notifications open a `mailto:` draft, not SMTP.
+- The Moonshine Medium speech model is not bundled: captions need it installed first (folder import or explicit download in Live Captions).
+- Agents talk to a headless daemon over a private Unix socket (`~/.lumen/run/agent.sock`) or stdio via `lumen mcp`; capabilities are granted per client by a human (`read` only by default). See [the agent guide](Docs/AGENT-MCP-EDITING.md).
 - Regenerate diagrams: `python3 scripts/generate_readme_svgs.py`.
 
 </details>

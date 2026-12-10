@@ -14,7 +14,9 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
 
 @MainActor @Observable public final class AppModel {
     public enum Phase: Equatable { case idle, preparing, countdown(Int), recording, finishing }
-    enum SourceKind: String, CaseIterable { case display, window, region }
+    // A17: SourceKind deleted. Screen is the only capture source; legacy
+    // persisted values ("window"/"region") in UserDefaults are never read
+    // again and migrate inertly to display capture.
     private enum RecoveryResult: Sendable { case recovered, noUsableFrames, failed(String) }
     private enum RecoveryDiscardResult: Sendable { case discarded, failed(String) }
     struct ProjectRow: Identifiable {
@@ -77,14 +79,11 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
     /// Bundles that crashed mid-recording and can be rebuilt from their journal.
     var recoverable: [ProjectBundle] = []
     private var recoveryOperations: Set<URL> = []
-    var kind = SourceKind(rawValue: UserDefaults.standard.string(forKey: "LumenDefaultSource") ?? "") ?? .display {
-        didSet { UserDefaults.standard.set(kind.rawValue, forKey: "LumenDefaultSource") }
-    }
+    // A17: `kind` deleted — recordings are always the full display. The
+    // legacy "LumenDefaultSource" key is left unread (migration: any old
+    // value, including "window"/"region", simply records the screen).
     var displayID = CGMainDisplayID()
-    /// Intelligent Area crop settings for the next recording. Kept in memory;
-    /// the derived crop is persisted in the project's Timeline.
-    var smartCrop = SmartCropConfig()
-    var windowID: CGWindowID = 0
+    // A17: Area ROI (`smartCrop`) and window-picker (`windowID`) state deleted.
     var fps = UserDefaults.standard.object(forKey: "LumenDefaultFPS") as? Int ?? 60 {
         didSet { UserDefaults.standard.set(fps, forKey: "LumenDefaultFPS") }
     }
@@ -122,11 +121,8 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
     var countdownSeconds = UserDefaults.standard.object(forKey: "LumenCountdown") as? Int ?? 3 {
         didSet { UserDefaults.standard.set(countdownSeconds, forKey: "LumenCountdown") }
     }
-    /// The last area the user picked, and the short list they can return to.
-    var lastArea: AreaPreset? {
-        didSet { if let lastArea { addAreaPreset(lastArea) } }
-    }
-    private(set) var areaPresets: [AreaPreset] = AreaPreset.load()
+    // A17: lastArea/areaPresets deleted. Legacy "LumenAreaPresets" defaults
+    // are never read again; they orphan harmlessly (no decode, no crash).
     var livePreview = false
     private var livePreviewController: LivePreviewController?
     var displays: [(id: CGDirectDisplayID, name: String)] = []
@@ -135,7 +131,7 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
     /// deliver and a 120 fps project timeline.
     var maxFPS = 60
     var supportedFPS: [Int] { [24, 30, 60, 120] }
-    var windows: [(id: CGWindowID, name: String, appID: String, appName: String)] = []
+    // A17: the window-picker list is deleted (no Window capture mode).
     var error: String?
     var stats: CaptureStats?
     var captureQualityNotice: String?
@@ -230,10 +226,6 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
             }.value
             self.projects = rows
             self.recoverable = await Task.detached(priority: .userInitiated) { RecoveryScanner.scan(library: library) }.value
-            let c = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
-            self.windows = (c?.windows ?? []).filter { $0.isOnScreen && ($0.title?.isEmpty == false) && $0.owningApplication?.bundleIdentifier != Bundle.main.bundleIdentifier }
-                .map { ($0.windowID, "\($0.owningApplication?.applicationName ?? "") — \($0.title ?? "")", $0.owningApplication?.bundleIdentifier ?? "", $0.owningApplication?.applicationName ?? "") }
-            if self.windowID == 0 { self.windowID = self.windows.first?.id ?? 0 }
         }
     }
 
@@ -263,7 +255,6 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
         FloatingBarVisibility.show()
         presentBar(on: NSScreen.main)
         FloatingBarMenuBarToggle.shared.syncAccessibility()
-        Task { await refreshWindows() }
     }
 
     /// Menu-bar toggle. Flips persisted state first, then applies it, so a
@@ -307,52 +298,6 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
         AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external],
                                          mediaType: .audio, position: .unspecified)
             .devices.map { ($0.uniqueID, $0.localizedName) }
-    }
-
-    /// Normalizes a saved Area (display-relative top-left points) into the
-    /// source-relative coordinates the crop planner uses.
-    private func normalizedSmartCrop(for area: AreaPreset) -> SmartCropConfig {
-        var config = smartCrop
-        let screen = NSScreen.screens.first {
-            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID) == area.displayID
-        } ?? NSScreen.main
-        if let screen, screen.frame.width > 0, screen.frame.height > 0 {
-            config.roi = CGRect(x: area.x / screen.frame.width, y: area.y / screen.frame.height,
-                                width: area.width / screen.frame.width, height: area.height / screen.frame.height)
-        }
-        return config
-    }
-
-    func setArea(display: CGDirectDisplayID, rect: CGRect) {
-        lastArea = AreaPreset.make(display: display, rect: rect)
-        kind = .region
-    }
-
-    private func addAreaPreset(_ preset: AreaPreset) {
-        var list = areaPresets.filter { $0.displayID != preset.displayID || $0.rect != preset.rect }
-        list.insert(preset, at: 0)
-        areaPresets = Array(list.prefix(5))
-        preset.save(areaPresets)
-    }
-
-    func removeAreaPreset(_ id: UUID) {
-        areaPresets.removeAll { $0.id == id }
-        if lastArea?.id == id { lastArea = nil }
-        AreaPreset(name: "", displayID: 0, x: 0, y: 0, width: 0, height: 0).save(areaPresets)
-    }
-
-    /// The window list the bar's picker shows, refreshed on demand so it is
-    /// never a stale snapshot from launch.
-    func refreshWindows() async {
-        guard let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true) else { return }
-        let own = Bundle.main.bundleIdentifier
-        windows = content.windows
-            .filter { $0.isOnScreen && ($0.title?.isEmpty == false) && $0.owningApplication?.bundleIdentifier != own }
-            .sorted { ($0.owningApplication?.applicationName ?? "") < ($1.owningApplication?.applicationName ?? "") }
-            .map { ($0.windowID, $0.title ?? "", $0.owningApplication?.bundleIdentifier ?? "", $0.owningApplication?.applicationName ?? "") }
-        if windowID == 0 || !windows.contains(where: { $0.id == windowID }) {
-            windowID = windows.first?.id ?? 0
-        }
     }
 
     static func defaultLibrary() -> URL {
@@ -727,42 +672,10 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
             permissions = perms
         }
         guard !cancelRequested else { return }
-        var cfg: RecordingConfig
-        switch kind {
-        case .display: cfg = RecordingConfig(source: .display(displayID))
-        case .window: cfg = RecordingConfig(source: .window(windowID))
-        case .region:
-            // AGENT: an agent's explicit region must not invoke the human region picker.
-            // Intelligent crop captures the whole display and carries the chosen
-            // rectangle as a normalized ROI instead of a hard sourceRect.
-            let useSmart = smartCrop.enabled && agentTarget == nil
-            if let target = agentTarget { cfg = RecordingConfig(source: .display(target.displayID ?? CGMainDisplayID())) }
-            else if let area = lastArea {
-                cfg = useSmart ? RecordingConfig(source: .display(area.displayID)) : RecordingConfig(source: .region(area.displayID, area.rect))
-            } else {
-                guard let picked = await AreaSelector.pick() else { return }
-                setArea(display: picked.displayID, rect: picked.rect)
-                guard let area = lastArea else { return }
-                cfg = useSmart ? RecordingConfig(source: .display(area.displayID)) : RecordingConfig(source: .region(area.displayID, area.rect))
-            }
-            if useSmart, let area = lastArea {
-                cfg.smartCrop = normalizedSmartCrop(for: area)
-            }
-        }
-        // An agent may ask for an exact target; it wins over the UI selection.
-        if let target = agentTarget {
-            switch target.kind {
-            case .display:
-                cfg = RecordingConfig(source: .display(target.displayID ?? CGMainDisplayID()))
-            case .window:
-                let id = target.windowID ?? windows.first { $0.appID == (target.bundleID ?? "") }?.id ?? 0
-                guard id != 0 else { error = "That window is not on screen."; return }
-                cfg = RecordingConfig(source: .window(id))
-            case .region:
-                cfg = RecordingConfig(source: .region(target.displayID ?? CGMainDisplayID(),
-                                                       target.rect ?? CGRect(x: 0, y: 0, width: 1, height: 1)))
-            }
-        }
+        // A17 screen-only: every recording is the full display. An agent
+        // target's legacy window/region kind migrates to its display
+        // (displayID when supplied, else the main display) — never a picker.
+        var cfg = RecordingConfig(source: .display(agentTarget?.displayID ?? displayID))
         cfg.fps = fps; cfg.mic = mic && perms.mic; cfg.systemAudio = system
         cfg.rawRetentionDays = RawRetention.normalize(UserDefaults.standard.integer(forKey: "LumenRawRetentionDays"))
         cfg.deleteRawAfterExport = UserDefaults.standard.bool(forKey: "LumenDeleteRawAfterExport")
@@ -782,11 +695,7 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
             cfg.privacyAutoMask = options.privacyAutoMask
         }
         guard !cancelRequested else { return }
-        let sourceDisplay: CGDirectDisplayID?
-        switch cfg.source {
-        case .display(let id), .region(let id, _): sourceDisplay = id
-        case .window: sourceDisplay = nil
-        }
+        let sourceDisplay: CGDirectDisplayID? = if case .display(let id) = cfg.source { id } else { nil }
         let recordingScreen = NSScreen.screens.first {
             ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID) == sourceDisplay
         } ?? NSScreen.main
@@ -796,7 +705,7 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
             presentBar(on: recordingScreen)
             hideLibraryForRecording()
             if livePreview {
-                livePreviewController = LivePreviewController(config: cfg.smartCrop.isActive ? cfg.smartCrop : nil)
+                livePreviewController = LivePreviewController(config: nil)
                 livePreviewController?.show()
             }
         }
@@ -831,8 +740,7 @@ public enum WebcamQuality: String, CaseIterable, Sendable { case auto, q4k, q108
             try await session.start()
             phase = .recording
             let usage = RecordingAppUsage()
-            let selectedWindow = kind == .window ? windows.first(where: { $0.id == windowID }) : nil
-            usage.start(fixedApp: selectedWindow.map { (id: $0.appID, name: $0.appName) })
+            usage.start(fixedApp: nil)
             appUsageRecorder = usage
             if showCameraPreview { CameraBubbleController.shared.setVisible(true) }
             poll = Task {

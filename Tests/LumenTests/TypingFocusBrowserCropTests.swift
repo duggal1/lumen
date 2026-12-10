@@ -267,17 +267,23 @@ enum BCProbe {
 }
 
 @Test func pageTypingKeepsChromeHiddenByDefault() {
+    // A17: page keystrokes never uncrop — under the default policy AND under
+    // the legacy `anyTyping` shim (the old any-typing reveal is deleted;
+    // uncrop now means the full screen via chrome-classified keys only).
     let duration = 8.0
     let observations = BCProbe.samples(duration)
-    let inputs = CropInputs(keys: [2, 2.1, 2.2, 2.3, 2.4], uiClicks: [])
+    let inputs = CropInputs.make(
+        events: [2, 2.1, 2.2, 2.3, 2.4].map { InputEvent(t: $0, kind: .keyDown, keyCode: 0) },
+        samples: observations)
+    #expect(inputs.chromeKeys?.isEmpty == true)
     let source = PxRect(x: 0, y: 0, w: BCProbe.W, h: BCProbe.H)
     var settings = CropSettings()
     #expect(settings.uncrop == .chromeTyping)
-    let page = CropPlanner.plan(samples: observations, inputs: inputs, duration: duration,
-                                source: source, settings: settings)
-    #expect(!page.changes.contains { $0.mode == .window })
-    settings.uncrop = .anyTyping
-    let legacy = CropPlanner.plan(samples: observations, inputs: inputs, duration: duration,
-                                  source: source, settings: settings)
-    #expect(legacy.changes.contains { $0.mode == .window })
+    for policy in [UncropPolicy.chromeTyping, .anyTyping] {
+        settings.uncrop = policy
+        let page = CropPlanner.plan(samples: observations, inputs: inputs, duration: duration,
+                                    source: source, settings: settings)
+        #expect(page.changes.allSatisfy { $0.mode == .content },
+                "policy \(policy) uncroped on page typing: \(page.changes)")
+    }
 }

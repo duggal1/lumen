@@ -212,6 +212,9 @@ public final class UnixSocketServer: @unchecked Sendable {
                 let lineData = buffer[buffer.startIndex..<index]
                 buffer.removeSubrange(buffer.startIndex...index)
                 guard let line = String(data: lineData, encoding: .utf8), !line.isEmpty else { continue }
+                // Peek-only parse (cancellation + request id extraction).
+                // MCPServer.handle re-parses the line authoritatively and
+                // answers malformed lines with the real parse error.
                 let request = (try? JSONSerialization.jsonObject(with: lineData)) as? [String: Any]
                 if request?["method"] as? String == "notifications/cancelled",
                    let params = request?["params"] as? [String: Any], let id = params["requestId"] {

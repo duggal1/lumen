@@ -7,11 +7,15 @@ import LumenCapture
 // MARK: - Record tools
 
 public struct RecordStartInput: ToolInput {
-    public var target: String = "display"          // display | window | region
+    /// Screen-only: the only accepted value is "display" (or omitted).
+    /// "window"/"region" are typed refusals, never silent fallbacks.
+    public var target: String = "display"
     public var displayID: Int = 0
+    // Legacy window/region fields, retained ONLY so their presence can be
+    // refused loudly instead of silently recording the wrong thing.
     public var bundleID: String = ""
     public var windowID: Int = 0
-    /// Normalized region (0...1) of the target display.
+    /// Normalized region (0...1) of the target display. Legacy; see above.
     public var regionX: Double = 0
     public var regionY: Double = 0
     public var regionWidth: Double = 1
@@ -41,7 +45,7 @@ public struct RecordStartInput: ToolInput {
     }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-    self.target = try c.decodeIfPresent(String.self, forKey: .target) ?? "display"          // display | window | region
+    self.target = try c.decodeIfPresent(String.self, forKey: .target) ?? "display"
     self.displayID = try c.decodeIfPresent(Int.self, forKey: .displayID) ?? 0
     self.bundleID = try c.decodeIfPresent(String.self, forKey: .bundleID) ?? ""
     self.windowID = try c.decodeIfPresent(Int.self, forKey: .windowID) ?? 0
@@ -54,6 +58,33 @@ public struct RecordStartInput: ToolInput {
     self.systemAudio = try c.decodeIfPresent(Bool.self, forKey: .systemAudio) ?? false
     self.webcam = try c.decodeIfPresent(Bool.self, forKey: .webcam) ?? false
     self.privacyAutoMask = try c.decodeIfPresent(Bool.self, forKey: .privacyAutoMask) ?? true
+    }
+}
+
+public extension RecordStartInput {
+    /// Screen-only validation. Window/region targets and their legacy fields
+    /// (`window_id`, `bundle_id`, `region_*` at non-default values) are typed
+    /// refusals: the caller must learn the modes are gone instead of silently
+    /// receiving a full-display recording it did not ask for. Fields carrying
+    /// exactly the old defaults mean "full display" either way and are not
+    /// refused, so schema-default-filling clients keep working.
+    func validatedTarget() throws -> RecordingTarget {
+        let removed = "Window and region recording were removed — Lumen records the full display only (target: \"display\")."
+        switch target {
+        case "display", "":
+            break
+        case "window", "region":
+            throw ToolError.invalidArguments(removed)
+        default:
+            throw ToolError.invalidArguments("target must be \"display\". \(removed)")
+        }
+        let legacyFieldsPresent = windowID != 0 || !bundleID.isEmpty
+            || regionX != 0 || regionY != 0 || regionWidth != 1 || regionHeight != 1
+        guard !legacyFieldsPresent else {
+            throw ToolError.invalidArguments("window_id, bundle_id and region_* belong to the removed window/region modes. \(removed)")
+        }
+        return RecordingTarget(kind: .display,
+                               displayID: displayID > 0 ? UInt32(clamping: displayID) : CGMainDisplayID())
     }
 }
 
@@ -88,43 +119,15 @@ public struct RecordStopInput: ToolInput {
 public extension ToolRegistry {
     func registerRecordTools() {
         register(ToolDefinition<RecordStartInput>(name: "record_start",
-            description: "Starts a recording of a display, window, or normalized region. Automatic privacy masking is on by default.",
+            description: "Starts a recording of the full display (screen-only; window/region targets were removed and are refused). Automatic privacy masking is on by default.",
             capability: .record, required: ["target"], mutating: true) { input, ctx in
+                // Screen-only law first: refuse removed modes before touching
+                // permissions or the runtime, so the refusal is never masked.
+                let target = try input.validatedTarget()
                 // AGENT: recording cannot proceed safely without the permissions needed for capture and event logging.
                 let permissions = await ctx.engine.runtime.runtimeStatus().permissions
                 guard permissions.screenRecording else { throw ToolError.permission("screen recording", pane: "ScreenCapture") }
                 guard permissions.inputMonitoring else { throw ToolError.permission("input monitoring", pane: "ListenEvent") }
-                var target = RecordingTarget(kind: .display)
-                switch input.target {
-                case "window":
-                    target.kind = .window
-                    target.bundleID = input.bundleID.isEmpty ? nil : input.bundleID
-                    target.windowID = input.windowID > 0 ? UInt32(input.windowID) : nil
-                case "region":
-                    target.kind = .region
-                    let display = input.displayID > 0 ? UInt32(input.displayID) : CGMainDisplayID()
-                    target.displayID = display
-                    // AGENT: region_x/y/w/h are documented as 0...1 fractions but
-                    // were passed straight through as points, so a "half screen"
-                    // region was a half-pixel square.
-                    // AGENT: reject invalid fractions rather than silently moving or resizing the region.
-                    let values = [input.regionX, input.regionY, input.regionWidth, input.regionHeight]
-                    guard values.allSatisfy({ $0.isFinite && (0...1).contains($0) }),
-                          input.regionWidth > 0, input.regionHeight > 0,
-                          input.regionX + input.regionWidth <= 1, input.regionY + input.regionHeight <= 1 else {
-                        throw ToolError.invalidArguments(
-                            "Region coordinates must describe a nonempty rectangle inside the display using fractions from 0 to 1.")
-                    }
-                    let bounds = CGDisplayBounds(display)
-                    // AGENT: ScreenCaptureKit sourceRect is relative to the selected display, including on secondary monitors.
-                    target.rect = CGRect(x: bounds.width * input.regionX, y: bounds.height * input.regionY,
-                                         width: bounds.width * input.regionWidth, height: bounds.height * input.regionHeight)
-                case "display":
-                    target.kind = .display
-                    target.displayID = input.displayID > 0 ? UInt32(input.displayID) : CGMainDisplayID()
-                default:
-                    throw ToolError.invalidArguments("target must be display, window, or region.")
-                }
                 var options = RecordingOptions()
                 options.fps = max(24, min(input.fps, 120))
                 options.microphone = input.microphone
@@ -138,7 +141,7 @@ public extension ToolRegistry {
                 } catch {
                     throw ToolError.failed("Recording could not start: \(error)")
                 }
-                return .object(["recording": .bool(true), "target": .string(input.target),
+                return .object(["recording": .bool(true), "target": .string(target.kind.rawValue),
                                 "privacy_auto_mask": .bool(options.privacyAutoMask)])
             })
 
